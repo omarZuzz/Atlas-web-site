@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+deploy
+coverage
+legacy
+package-lock.json
+apps/api/src/generated
+apps/api/prisma/migrations

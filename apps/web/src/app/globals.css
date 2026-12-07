@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens de Atlas Travel (extraídos del Figma, ver legacy/vite-front/docs/DESIGN_SPEC.md).
+ * Regla: los colores, fuentes, radios y sombras SOLO se definen aquí. En los componentes
+ * se usan las utilidades que Tailwind genera (bg-navy, text-gold, font-serif, rounded-pill...).
+ */
+@theme {
+  --color-navy: #142654;
+  --color-navy-deep: #08243b;
+  --color-navy-light: #26468c;
+  --color-gold: #cc9b54;
+  --color-gold-bright: #f8c654;
+  --color-gold-light: #fde16d;
+  --color-cyan: #12e6f5;
+  --color-online: #3fdf3f;
+  --color-bg-soft: #f5f5f5;
+  --color-gray-200: #d9d9d9;
+  --color-gray-400: #9d9d9d;
+  --color-gray-600: #6e6f70;
+
+  --font-sans: 'Biryani', system-ui, sans-serif;
+  --font-serif: 'Bona Nova', Georgia, serif;
+
+  --radius-card: 23px;
+  --radius-pill: 23px;
+
+  --shadow-card: 0 2px 13px rgb(0 0 0 / 0.2);
+  --shadow-soft: 0 3px 34px rgb(0 0 0 / 0.18);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-white font-sans text-gray-600;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-gold-bright;
+  }
+}
+
+/* Biryani tiene un ascender alto: centrado óptico en botones y chips. */
+@utility optical-center {
+  padding-top: 0.2em;
+}

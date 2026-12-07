@@ -1,4 +1,28 @@
-node_modules
-dist
-*.local
+# Dependencias
+node_modules/
+
+# Builds
+dist/
+.next/
+out/
+deploy/
+*.tsbuildinfo
+coverage/
+
+# Prisma (cliente generado)
+apps/api/src/generated/
+
+# Variables de entorno: nunca se suben
+.env
+.env.*
+!.env.example
+
+# Sistema / editores
 .DS_Store
+Thumbs.db
+*.log
+*.local
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.claude/settings.local.json

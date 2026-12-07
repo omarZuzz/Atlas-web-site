@@ -1,0 +1,25 @@
+# MySQL 8 para desarrollo local. Producción usa la base MySQL/MariaDB del hosting (cPanel).
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: atlas-mysql
+    restart: unless-stopped
+    ports:
+      - '3306:3306'
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_only
+      MYSQL_DATABASE: atlas
+      MYSQL_USER: atlas
+      MYSQL_PASSWORD: atlas_dev_only
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    volumes:
+      - atlas-mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-grants.sql:ro
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-uroot', '-proot_dev_only']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  atlas-mysql-data:
