@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import type { Env } from './config/env.schema.js';
 import { validateEnv } from './config/env.validation.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { SessionAuthGuard } from './modules/auth/interface/session-auth.guard.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { DeparturesModule } from './modules/departures/departures.module.js';
 import { DestinationsModule } from './modules/destinations/destinations.module.js';
@@ -18,7 +20,8 @@ import { RolesModule } from './modules/roles/roles.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { AppInfoModule } from './shared/app-info/app-info.module.js';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js';
-import { JwtAuthGuard } from './shared/guards/jwt-auth.guard.js';
+import { SENSITIVE_RATE_LIMIT_KEY } from './shared/decorators/sensitive-rate-limit.decorator.js';
+import { OriginGuard } from './shared/guards/origin.guard.js';
 import { RolesGuard } from './shared/guards/roles.guard.js';
 import { LoggerModule } from './shared/logger/logger.module.js';
 import { PrismaModule } from './shared/prisma/prisma.module.js';
@@ -28,8 +31,24 @@ import { SecurityModule } from './shared/security/security.module.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, cache: true, validate: validateEnv }),
     LoggerModule,
-    // Rate limiting global: 100 peticiones por minuto por IP (ajustable por endpoint con @Throttle).
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
+    // Rate limiting por IP: 100 peticiones por minuto en general, y un límite estricto
+    // (LOGIN_RATE_LIMIT_PER_IP por LOGIN_LOCK_WINDOW) en los endpoints con @SensitiveRateLimit().
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        errorMessage: 'Demasiadas solicitudes. Intenta de nuevo en unos minutos.',
+        throttlers: [
+          { name: 'default', ttl: 60_000, limit: 100 },
+          {
+            name: 'sensitive',
+            ttl: config.get('LOGIN_LOCK_WINDOW', { infer: true }) * 1000,
+            limit: config.get('LOGIN_RATE_LIMIT_PER_IP', { infer: true }),
+            skipIf: (context) =>
+              Reflect.getMetadata(SENSITIVE_RATE_LIMIT_KEY, context.getHandler()) !== true,
+          },
+        ],
+      }),
+    }),
     AppInfoModule,
     PrismaModule,
     SecurityModule,
@@ -50,9 +69,10 @@ import { SecurityModule } from './shared/security/security.module.js';
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
-    // Orden de los guards globales: rate limit → sesión (salvo @Public) → roles (@Roles).
+    // Orden de los guards globales: rate limit → origen (CSRF) → sesión (salvo @Public) → roles (@Roles).
     { provide: APP_GUARD, useClass: ThrottlerGuard },
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: OriginGuard },
+    { provide: APP_GUARD, useClass: SessionAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })

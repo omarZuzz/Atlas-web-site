@@ -27,7 +27,8 @@
     "db:migrate": "npm run db:migrate -w @atlas/api",
     "db:deploy": "npm run db:deploy -w @atlas/api",
     "db:seed": "npm run db:seed -w @atlas/api",
-    "db:studio": "npm run db:studio -w @atlas/api"
+    "db:studio": "npm run db:studio -w @atlas/api",
+    "user:create": "npm run user:create -w @atlas/api --"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

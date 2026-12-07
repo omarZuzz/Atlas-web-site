@@ -1,13 +1,11 @@
 import { Module } from '@nestjs/common';
+import { AuditService } from './application/audit.service.js';
+import { AUDIT_REPOSITORY } from './domain/audit-entry.js';
+import { PrismaAuditRepository } from './infrastructure/prisma-audit.repository.js';
 
-/**
- * Módulo audit. Ver README.md.
- * TODO(audit): registrar controllers, casos de uso y repositorios al implementar sus historias.
- */
+/** Bitácora de auditoría. Ver README.md. Exporta `AuditService` para los demás módulos. */
 @Module({
-  imports: [],
-  controllers: [],
-  providers: [],
-  exports: [],
+  providers: [AuditService, { provide: AUDIT_REPOSITORY, useClass: PrismaAuditRepository }],
+  exports: [AuditService],
 })
 export class AuditModule {}

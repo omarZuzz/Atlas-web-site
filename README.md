@@ -97,7 +97,7 @@ Tests: la API usa **Jest**, con tests unitarios `*.spec.ts` y e2e en `apps/api/t
 │   │   │   ├── config/           validación de variables de entorno con Zod
 │   │   │   ├── database/         lógica del seed
 │   │   │   ├── shared/           prisma, logger (pino), filtro de errores, paginación,
-│   │   │   │                     guards (JWT, roles), decorators, seguridad (argon2, JWT, cifrado 2FA)
+│   │   │   │                     guards (origen/CSRF, roles), decorators, seguridad (argon2, cifrado 2FA)
 │   │   │   └── modules/          health (completo) · auth · users · roles · packages · destinations ·
 │   │   │                         departures · fares · promotions · bookings · payments · partners · audit
 │   │   └── test/                 e2e
@@ -168,7 +168,7 @@ El script elimina cualquier archivo `.env` de la salida.
 2. Agrega las **Environment variables** de `apps/api/.env.example` con los valores de producción:
    - `NODE_ENV=production`
    - `DATABASE_URL`
-   - los secretos JWT y 2FA
+   - la clave de cifrado 2FA y los tiempos de sesión
    - `WEB_REVALIDATE_URL=https://atlastravel.cl/_internal/revalidate`
    - `REVALIDATE_SECRET`
    - `CORS_ORIGINS` vacío (mismo dominio)
@@ -226,8 +226,8 @@ Decisiones que el prompt original dejaba abiertas o que hubo que ajustar:
 6. **El cliente de Prisma generado** se compila con la API (`src/generated`, ignorado en git). En el servidor no hace falta `prisma generate`.
 7. **La migración inicial** (`prisma/migrations/20261207000000_init`) se generó con `prisma migrate diff`, sin base de datos, para que `migrate deploy` funcione desde el primer despliegue.
 8. **Seed en producción.** Se compila a `dist/seed.js`, así que no requiere `tsx` en el servidor. En desarrollo, `npm run db:seed` usa `prisma/seed.ts`. Si el admin ya existe, el seed no cambia su contraseña.
-9. **Seguro por defecto.** `JwtAuthGuard`, `RolesGuard` y `ThrottlerGuard` (100 req/min por IP) se aplican de forma **global**; las rutas públicas se marcan con `@Public()`. `trust proxy` está activado para obtener la IP real detrás de Passenger.
-10. **Sesión con cookies.** Las cookies son `atlas_at` (access) y `atlas_rt` (refresh), definidas en `@atlas/shared`. El guard acepta la cookie o `Authorization: Bearer`. La emisión de cookies queda para el módulo `auth`.
+9. **Seguro por defecto.** `ThrottlerGuard`, `OriginGuard` (CSRF por verificación de Origin), `SessionAuthGuard` y `RolesGuard` se aplican de forma **global**; las rutas públicas se marcan con `@Public()`. Límite general de 100 req/min por IP y uno estricto en login (`@SensitiveRateLimit()`). `trust proxy` está activado para obtener la IP real detrás de Passenger.
+10. **Sesiones en base de datos, no JWT.** El documento de requerimientos pide sesiones revocables (RNF-02, HU-SEG-02), así que se reemplazó el esquema JWT + refresh token por una sesión opaca: cookie `atlas_admin_sid` con un token de 256 bits y su hash SHA-256 en la tabla `sessions`. La cookie de clientes (`atlas_sid`) queda reservada para EP-07. Ver `apps/api/src/modules/auth/README.md`.
 11. **Secretos 2FA** cifrados con AES-256-GCM (`TwoFactorSecretCipher`). La generación y verificación TOTP con `otplib` queda para el módulo `auth` (TODO).
 12. **`/health`.** Siempre responde `status: "ok"` si el proceso vive, con `db: "ok" | "error"` según la base (`SELECT 1`, timeout de 3 s). La conexión inicial a la base no bloquea el arranque: Passenger necesita que la app escuche rápido.
 13. **`middleware.ts` → `proxy.ts`.** Next.js 16 renombró la convención y avisa al usar `middleware.ts`. La lógica es la misma que pedía el prompt.
@@ -236,6 +236,7 @@ Decisiones que el prompt original dejaba abiertas o que hubo que ajustar:
 16. **Imágenes.** Se configuró `images.unoptimized: true` (sin CPU del hosting). `sharp` se excluye del paquete de despliegue.
 17. **Despliegue de la web.** Su `node_modules` va en `apps/web/node_modules` por la restricción de CloudLinux. La API se instala en el servidor con `npm install --omit=dev`, y `@atlas/shared` viaja en `vendor/`.
 18. **Swagger** solo fuera de producción. Helmet aplica su CSP solo en producción, para no romper Swagger UI en desarrollo.
+19. **Usuarios desde la consola.** `npm run user:create` crea o restablece usuarios del panel (en el servidor: `node dist/create-user.js`). La contraseña se pide oculta y nunca va como argumento.
 
 ## TODO principales
 

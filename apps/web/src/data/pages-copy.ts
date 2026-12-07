@@ -25,13 +25,6 @@ export const productCopy = {
 } as const;
 
 export const adminCopy = {
-  loginTitle: 'Ingresar al panel',
-  loginIntro: 'Acceso exclusivo para el equipo de Atlas Travel.',
-  emailLabel: 'Correo electrónico',
-  passwordLabel: 'Contraseña',
-  submit: 'Ingresar',
-  loginPending:
-    'El inicio de sesión se habilitará cuando el módulo auth de la API esté implementado.',
   dashboardTitle: 'Resumen',
   dashboardIntro: 'Aquí irán los reportes, estadísticas y métricas del sitio.',
   cards: ['Reservas del mes', 'Cotizaciones', 'Paquetes publicados', 'Visitas'],

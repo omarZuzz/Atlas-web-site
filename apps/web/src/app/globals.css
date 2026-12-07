@@ -19,14 +19,24 @@
   --color-gray-400: #9d9d9d;
   --color-gray-600: #6e6f70;
 
+  /* Panel administrador */
+  --color-navy-50: #eef1f8; /* fondo de las pantallas de acceso */
+  /* Dorado para TEXTO sobre blanco: #cc9b54 da 2.5:1 (no pasa AA); este da 5.3:1. */
+  --color-gold-deep: #8a6424;
+  --color-danger: #b3261e; /* 6.5:1 sobre blanco */
+  --color-danger-soft: #fdecea;
+
   --font-sans: 'Biryani', system-ui, sans-serif;
   --font-serif: 'Bona Nova', Georgia, serif;
 
   --radius-card: 23px;
   --radius-pill: 23px;
+  --radius-field: 14px;
+  --radius-panel: 32px;
 
   --shadow-card: 0 2px 13px rgb(0 0 0 / 0.2);
   --shadow-soft: 0 3px 34px rgb(0 0 0 / 0.18);
+  --shadow-panel: 0 24px 60px -20px rgb(20 38 84 / 0.35);
 }
 
 @layer base {

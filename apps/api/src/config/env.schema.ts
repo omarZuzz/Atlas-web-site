@@ -41,10 +41,17 @@ export const envSchema = z.object({
   DATABASE_URL: z
     .string()
     .regex(/^mysql:\/\/.+/, 'Debe ser una URL mysql://usuario:clave@host:puerto/base'),
-  JWT_ACCESS_SECRET: secret,
-  JWT_REFRESH_SECRET: secret,
-  JWT_ACCESS_TTL: duration.default(900),
-  JWT_REFRESH_TTL: duration.default(604800),
+  // ── Sesiones del panel (HU-SEG-01, HU-AUT-05). Duraciones: número + s, m, h o d.
+  SESSION_IDLE_TTL_ADMIN: duration.default(1800),
+  SESSION_IDLE_TTL: duration.default(3600),
+  SESSION_ABSOLUTE_TTL: duration.default(43200),
+  SESSION_REMEMBER_TTL: duration.default(2592000),
+  // ── Bloqueo por intentos fallidos (HU-AUT-04)
+  LOGIN_MAX_FAILED_ATTEMPTS: z.coerce.number().int().min(1).default(5),
+  LOGIN_LOCK_WINDOW: duration.default(900),
+  LOGIN_LOCK_DURATION: duration.default(900),
+  /** Intentos de login por IP en la ventana LOGIN_LOCK_WINDOW (rate limit, respuesta 429). */
+  LOGIN_RATE_LIMIT_PER_IP: z.coerce.number().int().min(1).default(20),
   TWO_FACTOR_ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'Debe tener 64 caracteres hexadecimales (32 bytes)'),

@@ -6,5 +6,7 @@
 
 **Depende de (solo vía servicios públicos exportados):** ninguno
 
-**Estado:** esqueleto. Solo existen las carpetas de las cuatro capas y `audit.module.ts`.
-Sigue la guía "Crear un módulo nuevo" de `AGENTS.md` y usa `health` como referencia.
+**Estado:** registro implementado (`AuditService.record()`), usado por `auth` para login, login fallido, bloqueo y logout.
+Pendiente: pantalla de consulta y exportación CSV (HU-SEG-03).
+
+**Acciones registradas hoy:** `auth.login`, `auth.login_failed`, `auth.locked`, `auth.logout`.

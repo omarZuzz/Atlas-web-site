@@ -4,7 +4,10 @@
  */
 export const ApiRoutes = {
   health: '/health',
-  // TODO(modulos): auth, packages, destinations, departures, fares, promotions, bookings...
+  adminAuthLogin: '/admin/auth/login',
+  adminAuthLogout: '/admin/auth/logout',
+  adminAuthMe: '/admin/auth/me',
+  // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;
 
 export type ApiRoute = (typeof ApiRoutes)[keyof typeof ApiRoutes];

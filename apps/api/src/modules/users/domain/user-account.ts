@@ -1,0 +1,23 @@
+import type { RoleName, UserStatus } from '@atlas/shared';
+
+/** Cuenta de un usuario interno del panel, con lo necesario para autenticarlo. */
+export interface UserAccount {
+  id: string;
+  email: string;
+  name: string;
+  status: UserStatus;
+  /** Hash argon2id. Nunca sale de la API. */
+  passwordHash: string;
+  mustChangePassword: boolean;
+  twoFactorEnabled: boolean;
+  roles: RoleName[];
+}
+
+export interface UserAccountRepository {
+  /** Busca por email ya normalizado (minúsculas, sin espacios). */
+  findByEmail(email: string): Promise<UserAccount | null>;
+  findById(id: string): Promise<UserAccount | null>;
+  recordLogin(id: string, at: Date): Promise<void>;
+}
+
+export const USER_ACCOUNT_REPOSITORY = Symbol('USER_ACCOUNT_REPOSITORY');

@@ -6,5 +6,9 @@
 
 **Depende de (solo vía servicios públicos exportados):** roles, audit
 
-**Estado:** esqueleto. Solo existen las carpetas de las cuatro capas y `users.module.ts`.
-Sigue la guía "Crear un módulo nuevo" de `AGENTS.md` y usa `health` como referencia.
+**Servicio público:** `UserAccountsService` (`findByEmail`, `findById`, `recordLogin`), usado por `auth`.
+
+**Nota:** el repositorio lee el nombre del rol a través de `user_roles → roles` (solo lectura).
+Cuando el módulo `roles` exponga su servicio, esa lectura pasará por él.
+
+**Estado:** lectura de cuentas para el login. Pendiente: CRUD del equipo (HU-USR-01 a 06).

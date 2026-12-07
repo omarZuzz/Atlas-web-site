@@ -8,7 +8,9 @@ const contextWith = (roles: RoleName[] | undefined): ExecutionContext =>
     getHandler: () => undefined,
     getClass: () => undefined,
     switchToHttp: () => ({
-      getRequest: () => ({ user: roles ? { id: '1', email: 'a@b.cl', roles } : undefined }),
+      getRequest: () => ({
+        user: roles ? { id: '1', email: 'a@b.cl', name: 'A', roles } : undefined,
+      }),
     }),
   }) as unknown as ExecutionContext;
 

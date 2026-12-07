@@ -10,8 +10,7 @@ export const setupSwagger = (app: INestApplication, prefix: string, version: str
       .setTitle('Atlas Travel API')
       .setDescription('API REST del sitio público y del panel administrador.')
       .setVersion(version)
-      .addCookieAuth(SESSION_COOKIES.access)
-      .addBearerAuth()
+      .addCookieAuth(SESSION_COOKIES.admin)
       .build(),
   );
   SwaggerModule.setup(`${prefix}/docs`, app, document);
