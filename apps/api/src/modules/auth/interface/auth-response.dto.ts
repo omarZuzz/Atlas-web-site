@@ -25,5 +25,6 @@ class SessionInfoDto {
 
 export class AdminMeResponseDto implements AdminMeResponse {
   @ApiProperty({ type: SessionUserDto }) user!: SessionUserDto;
+  @ApiProperty() mustChangePassword!: boolean;
   @ApiProperty({ type: SessionInfoDto }) session!: SessionInfoDto;
 }

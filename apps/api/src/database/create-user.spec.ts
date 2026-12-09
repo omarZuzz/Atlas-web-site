@@ -8,8 +8,12 @@ describe('create-user', () => {
       name: 'Ana',
       role: 'agente',
       resetPassword: false,
+      forceChange: true,
     });
-    expect(parseArgs(['--reset-password'])).toEqual({ resetPassword: true });
+    expect(parseArgs(['--reset-password', '--no-force-change'])).toEqual({
+      resetPassword: true,
+      forceChange: false,
+    });
     expect(parseArgs(['--help'])).toBe('help');
   });
 
@@ -25,8 +29,11 @@ describe('create-user', () => {
     expect(() => validateRole('ROOT')).toThrow('Rol inválido');
   });
 
-  it('exige contraseñas de al menos 12 caracteres', () => {
-    expect(() => validatePassword('corta')).toThrow('12 caracteres');
-    expect(() => validatePassword('una-clave-larga')).not.toThrow();
+  it('aplica la política de contraseñas del panel (HU-PWD-04)', () => {
+    const email = 'ana@atlas.cl';
+    expect(() => validatePassword('corta1', email)).toThrow('10 caracteres');
+    expect(() => validatePassword('una-clave-larga', email)).toThrow('un número');
+    expect(() => validatePassword('charlie123', email)).toThrow('muy común');
+    expect(() => validatePassword('una-clave-larga-2026', email)).not.toThrow();
   });
 });

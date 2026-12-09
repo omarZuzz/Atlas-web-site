@@ -44,4 +44,11 @@ export class PrismaSessionRepository implements SessionRepository {
       data: { revokedAt: at },
     });
   }
+
+  async revokeOthers(userId: string, keepId: string, at: Date): Promise<void> {
+    await this.prisma.session.updateMany({
+      where: { userId, revokedAt: null, id: { not: keepId } },
+      data: { revokedAt: at },
+    });
+  }
 }

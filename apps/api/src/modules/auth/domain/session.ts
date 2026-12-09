@@ -27,6 +27,8 @@ export interface SessionRepository {
   findById(id: string): Promise<Session | null>;
   touch(id: string, at: Date): Promise<void>;
   revoke(id: string, at: Date): Promise<void>;
+  /** Revoca todas las sesiones activas del usuario salvo `keepId` (HU-SEG-02 · criterio 2). */
+  revokeOthers(userId: string, keepId: string, at: Date): Promise<void>;
 }
 
 export const SESSION_REPOSITORY = Symbol('SESSION_REPOSITORY');

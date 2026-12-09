@@ -56,6 +56,12 @@ export class FakeUsers {
     this.logins.push(id);
     return Promise.resolve();
   }
+
+  changePassword(id: string, passwordHash: string): Promise<void> {
+    const user = this.users.find((candidate) => candidate.id === id);
+    if (user) Object.assign(user, { passwordHash, mustChangePassword: false });
+    return Promise.resolve();
+  }
 }
 
 export class FakeAudit {
@@ -88,6 +94,14 @@ export class InMemorySessions implements SessionRepository {
   revoke(id: string, at: Date): Promise<void> {
     const session = this.sessions.get(id);
     if (session && !session.revokedAt) session.revokedAt = at;
+    return Promise.resolve();
+  }
+  revokeOthers(userId: string, keepId: string, at: Date): Promise<void> {
+    for (const session of this.sessions.values()) {
+      if (session.userId === userId && session.id !== keepId && !session.revokedAt) {
+        session.revokedAt = at;
+      }
+    }
     return Promise.resolve();
   }
 }

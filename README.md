@@ -236,7 +236,8 @@ Decisiones que el prompt original dejaba abiertas o que hubo que ajustar:
 16. **Imágenes.** Se configuró `images.unoptimized: true` (sin CPU del hosting). `sharp` se excluye del paquete de despliegue.
 17. **Despliegue de la web.** Su `node_modules` va en `apps/web/node_modules` por la restricción de CloudLinux. La API se instala en el servidor con `npm install --omit=dev`, y `@atlas/shared` viaja en `vendor/`.
 18. **Swagger** solo fuera de producción. Helmet aplica su CSP solo en producción, para no romper Swagger UI en desarrollo.
-19. **Usuarios desde la consola.** `npm run user:create` crea o restablece usuarios del panel (en el servidor: `node dist/create-user.js`). La contraseña se pide oculta y nunca va como argumento.
+19. **Usuarios desde la consola.** `npm run user:create` crea o restablece usuarios del panel (en el servidor: `node dist/create-user.js`). La contraseña se pide oculta y nunca va como argumento. Por defecto el usuario deberá cambiarla en su primer ingreso (HU-PWD-02; `--no-force-change` lo evita). El admin del seed también.
+20. **Política de contraseñas (HU-PWD-04).** Reglas en `@atlas/shared` (`PASSWORD_POLICY`): mínimo 10 caracteres para el equipo interno (8 para clientes), máximo 128, al menos una letra y un número, distinta del correo. La API además rechaza las contraseñas comunes (lista SecLists top 10.000) y es la que valida de verdad.
 
 ## TODO principales
 

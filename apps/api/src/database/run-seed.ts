@@ -53,6 +53,8 @@ export const runSeed = async (): Promise<void> => {
         email,
         name: 'Administrador',
         passwordHash: await argon2.hash(password, ARGON2_OPTIONS),
+        // HU-PWD-02: la contraseña viene de una variable de entorno; se cambia al primer ingreso.
+        mustChangePassword: true,
         roles: { create: { roleId: adminRole.id } },
       },
     });

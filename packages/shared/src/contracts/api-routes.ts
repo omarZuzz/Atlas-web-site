@@ -7,6 +7,7 @@ export const ApiRoutes = {
   adminAuthLogin: '/admin/auth/login',
   adminAuthLogout: '/admin/auth/logout',
   adminAuthMe: '/admin/auth/me',
+  adminAuthChangePassword: '/admin/auth/change-password',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;
 

@@ -1,4 +1,4 @@
-import { type INestApplication, ValidationPipe } from '@nestjs/common';
+import { Controller, Get, type INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -7,6 +7,7 @@ import request from 'supertest';
 import { adminLoginResponseSchema, adminMeResponseSchema, SESSION_COOKIES } from '@atlas/shared';
 import { validateEnv } from '../src/config/env.validation.js';
 import { AuditService } from '../src/modules/audit/application/audit.service.js';
+import { ChangePasswordUseCase } from '../src/modules/auth/application/change-password.use-case.js';
 import { LoginUseCase } from '../src/modules/auth/application/login.use-case.js';
 import { LogoutUseCase } from '../src/modules/auth/application/logout.use-case.js';
 import { ValidateSessionUseCase } from '../src/modules/auth/application/validate-session.use-case.js';
@@ -30,7 +31,16 @@ import {
   testPolicy,
 } from './fakes/auth-fakes.js';
 
-/** HU-AUT-01 a 04 por HTTP, con repositorios en memoria (no requiere MySQL). */
+/** Endpoint cualquiera del panel para probar el bloqueo de HU-PWD-02. */
+@Controller('admin/demo')
+class DemoController {
+  @Get()
+  ok(): { ok: true } {
+    return { ok: true };
+  }
+}
+
+/** HU-AUT-01 a 04 y HU-PWD-02 por HTTP, con repositorios en memoria (no requiere MySQL). */
 describe('Autenticación del panel /api/v1/admin/auth (e2e)', () => {
   let app: INestApplication;
   const audit = new FakeAudit();
@@ -50,13 +60,20 @@ describe('Autenticación del panel /api/v1/admin/auth (e2e)', () => {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, validate: validateEnv }),
       ],
-      controllers: [AdminAuthController],
+      controllers: [AdminAuthController, DemoController],
       providers: [
         LoginUseCase,
         LogoutUseCase,
+        ChangePasswordUseCase,
         ValidateSessionUseCase,
         SessionCookie,
-        { provide: UserAccountsService, useValue: new FakeUsers([buildUser()]) },
+        {
+          provide: UserAccountsService,
+          useValue: new FakeUsers([
+            buildUser(),
+            buildUser({ id: 'user-2', email: 'nuevo@atlastravel.cl', mustChangePassword: true }),
+          ]),
+        },
         { provide: AuditService, useValue: audit },
         { provide: PASSWORD_HASHER, useValue: fakeHasher },
         { provide: SESSION_REPOSITORY, useValue: new InMemorySessions() },
@@ -178,5 +195,45 @@ describe('Autenticación del panel /api/v1/admin/auth (e2e)', () => {
       .send(bad)
       .expect(429);
     expect(res.body.message).toBe('Demasiados intentos. Intenta de nuevo en unos minutos.');
+  });
+
+  it('obliga a cambiar la contraseña inicial antes de usar el panel (HU-PWD-02)', async () => {
+    const server = app.getHttpServer();
+    const login = await request(server)
+      .post('/api/v1/admin/auth/login')
+      .send({ email: 'nuevo@atlastravel.cl', password: 'clave-segura-123' })
+      .expect(200);
+    expect(login.body.mustChangePassword).toBe(true);
+    const cookie = sessionCookieOf(login);
+
+    const me = await request(server).get('/api/v1/admin/auth/me').set('Cookie', cookie).expect(200);
+    expect(adminMeResponseSchema.parse(me.body).mustChangePassword).toBe(true);
+
+    const blocked = await request(server)
+      .get('/api/v1/admin/demo')
+      .set('Cookie', cookie)
+      .expect(403);
+    expect(blocked.body.message).toBe('Debes cambiar tu contraseña antes de continuar.');
+
+    const weak = await request(server)
+      .post('/api/v1/admin/auth/change-password')
+      .set('Cookie', cookie)
+      .send({ newPassword: 'clave-segura-123' })
+      .expect(400);
+    expect(weak.body.message).toBe('La nueva contraseña debe ser distinta de la actual.');
+
+    await request(server)
+      .post('/api/v1/admin/auth/change-password')
+      .set('Cookie', cookie)
+      .send({ newPassword: 'Mi nueva clave 2027' })
+      .expect(204);
+
+    const after = await request(server)
+      .get('/api/v1/admin/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(after.body.mustChangePassword).toBe(false);
+    await request(server).get('/api/v1/admin/demo').set('Cookie', cookie).expect(200);
+    expect(audit.actions()).toContain('auth.password_changed');
   });
 });

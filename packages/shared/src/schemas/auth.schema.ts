@@ -25,6 +25,8 @@ export type AdminLoginResponse = z.infer<typeof adminLoginResponseSchema>;
 /** GET /admin/auth/me */
 export const adminMeResponseSchema = z.object({
   user: sessionUserSchema,
+  /** HU-PWD-02: mientras sea verdadero, el panel solo permite cambiar la contraseña. */
+  mustChangePassword: z.boolean(),
   session: z.object({
     /** Momento (ISO, UTC) en que la sesión vence si no hay actividad. */
     expiresAt: z.string(),

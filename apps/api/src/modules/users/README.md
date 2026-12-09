@@ -6,9 +6,9 @@
 
 **Depende de (solo vía servicios públicos exportados):** roles, audit
 
-**Servicio público:** `UserAccountsService` (`findByEmail`, `findById`, `recordLogin`), usado por `auth`.
+**Servicio público:** `UserAccountsService` (`findByEmail`, `findById`, `recordLogin`, `changePassword`), usado por `auth`.
 
 **Nota:** el repositorio lee el nombre del rol a través de `user_roles → roles` (solo lectura).
 Cuando el módulo `roles` exponga su servicio, esa lectura pasará por él.
 
-**Estado:** lectura de cuentas para el login. Pendiente: CRUD del equipo (HU-USR-01 a 06).
+**Estado:** lectura de cuentas para el login y cambio de contraseña (HU-PWD-02). Pendiente: CRUD del equipo (HU-USR-01 a 06).

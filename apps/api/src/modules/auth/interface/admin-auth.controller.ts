@@ -11,14 +11,17 @@ import {
 } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { AllowPendingPasswordChange } from '../../../shared/decorators/allow-pending-password-change.decorator.js';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator.js';
 import { Public } from '../../../shared/decorators/public.decorator.js';
 import { SensitiveRateLimit } from '../../../shared/decorators/sensitive-rate-limit.decorator.js';
 import type { AuthenticatedUser } from '../../../shared/types/authenticated-user.js';
+import { ChangePasswordUseCase } from '../application/change-password.use-case.js';
 import { LoginUseCase } from '../application/login.use-case.js';
 import { LogoutUseCase } from '../application/logout.use-case.js';
 import { AdminLoginResponseDto, AdminMeResponseDto } from './auth-response.dto.js';
 import { toLoginResponse, toMeResponse } from './auth-response.mapper.js';
+import { ChangePasswordDto } from './change-password.dto.js';
 import { LoginDto } from './login.dto.js';
 import { SessionCookie } from './session-cookie.js';
 
@@ -34,6 +37,7 @@ export class AdminAuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
     private readonly logoutUseCase: LogoutUseCase,
+    private readonly changePasswordUseCase: ChangePasswordUseCase,
     private readonly cookie: SessionCookie,
   ) {}
 
@@ -76,10 +80,32 @@ export class AdminAuthController {
   }
 
   /** Usuario de la sesión actual. TODO(HU-ROL-01): agregar los permisos del rol. */
+  @AllowPendingPasswordChange()
   @Get('me')
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: AdminMeResponseDto })
   me(@CurrentUser() user: AuthenticatedUser): AdminMeResponseDto {
     return toMeResponse(user);
+  }
+
+  /** HU-PWD-02 (cambio forzado) y base de HU-PWD-03. Cierra las demás sesiones del usuario. */
+  @AllowPendingPasswordChange()
+  @SensitiveRateLimit()
+  @Post('change-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  @ApiNoContentResponse()
+  async changePassword(
+    @Body() dto: ChangePasswordDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.changePasswordUseCase.execute({
+      userId: user.id,
+      sessionId: user.sessionId,
+      currentPassword: dto.currentPassword,
+      newPassword: dto.newPassword,
+      ...requestContext(request),
+    });
   }
 }

@@ -12,8 +12,17 @@ type AuthFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
  * Campo con la etiqueta dentro de la caja (estilo de la referencia):
  * fondo suave, etiqueta pequeña arriba, valor abajo y un icono a la derecha.
  */
-export function AuthField({ id, label, adornment, error, className, ...input }: AuthFieldProps) {
+export function AuthField({
+  id,
+  label,
+  adornment,
+  error,
+  className,
+  'aria-describedby': describedBy,
+  ...input
+}: AuthFieldProps) {
   const errorId = `${id}-error`;
+  const describedByIds = [error ? errorId : null, describedBy].filter(Boolean).join(' ');
   return (
     <div className={className}>
       <div
@@ -30,7 +39,7 @@ export function AuthField({ id, label, adornment, error, className, ...input }: 
           <input
             id={id}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={describedByIds || undefined}
             className="w-full bg-transparent pt-0.5 text-[15px] text-navy outline-none placeholder:text-gray-400"
             {...input}
           />

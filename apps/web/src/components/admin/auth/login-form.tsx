@@ -6,7 +6,9 @@ import { useState, type FormEvent } from 'react';
 import { adminLoginResponseSchema, ApiRoutes } from '@atlas/shared';
 import { loginCopy as copy } from '@/data/admin-auth-copy';
 import { apiClient, ApiClientError } from '@/lib/api-client';
+import { changePasswordUrl } from '@/lib/safe-redirect';
 import { AuthField } from './auth-field';
+import { EyeIcon, EyeOffIcon } from './password-icons';
 
 type FieldErrors = { email?: string; password?: string };
 
@@ -55,7 +57,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
 
     setSubmitting(true);
     try {
-      await apiClient.post(ApiRoutes.adminAuthLogin, {
+      const result = await apiClient.post(ApiRoutes.adminAuthLogin, {
         schema: adminLoginResponseSchema,
         json: {
           email: email.trim().toLowerCase(),
@@ -63,9 +65,9 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
           remember: data.get('remember') === 'on',
         },
       });
-      // TODO(HU-PWD-02): si la respuesta trae mustChangePassword, llevar al cambio obligatorio.
       // TODO(HU-2FA-02): manejar la respuesta «requiere 2FA».
-      router.replace(redirectTo);
+      // HU-PWD-02 · criterio 2: con la contraseña inicial, primero se cambia.
+      router.replace(result.mustChangePassword ? changePasswordUrl(redirectTo) : redirectTo);
       router.refresh();
     } catch (error) {
       setFormError(loginErrorMessage(error));
@@ -164,39 +166,6 @@ function MailIcon() {
     >
       <rect x="3" y="5" width="18" height="14" rx="2.5" />
       <path d="M4 7l8 6 8-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function EyeIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      aria-hidden
-    >
-      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
-function EyeOffIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      aria-hidden
-    >
-      <path d="M3 3l18 18" strokeLinecap="round" />
-      <path d="M10.6 5.1A9.9 9.9 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.6 9.6 0 005.4-1.6" />
-      <path d="M9.9 9.9a3 3 0 004.2 4.2" />
     </svg>
   );
 }

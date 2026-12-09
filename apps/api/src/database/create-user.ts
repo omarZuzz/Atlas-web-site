@@ -1,6 +1,8 @@
-import { RoleName, UserStatus } from '@atlas/shared';
+import { PASSWORD_POLICY, RoleName, UserStatus } from '@atlas/shared';
 import * as argon2 from 'argon2';
 import { createInterface } from 'node:readline/promises';
+import { PASSWORD_VIOLATION_MESSAGES } from '../modules/auth/application/auth-messages.js';
+import { internalPasswordViolations } from '../modules/auth/domain/password-policy.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaAdapter } from '../shared/prisma/prisma-adapter.js';
 import { ARGON2_OPTIONS } from '../shared/security/argon2-password-hasher.js';
@@ -11,7 +13,6 @@ import { ARGON2_OPTIONS } from '../shared/security/argon2-password-hasher.js';
  * se pide de forma oculta o se lee de la variable CREATE_USER_PASSWORD (uso no interactivo).
  */
 
-const MIN_PASSWORD_LENGTH = 12;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type CreateUserOptions = {
@@ -19,6 +20,8 @@ export type CreateUserOptions = {
   name?: string;
   role?: string;
   resetPassword: boolean;
+  /** HU-PWD-02: la contraseña queda como inicial y se pide cambiarla al ingresar. */
+  forceChange: boolean;
 };
 
 const USAGE = `
@@ -32,6 +35,8 @@ Opciones:
   --name <nombre>      Nombre visible.
   --role <rol>         ${Object.values(RoleName).join(' | ')} (por defecto ADMIN).
   --reset-password     Si el usuario ya existe, cambia su contraseña y lo desbloquea.
+  --no-force-change    No pedir el cambio de contraseña en el primer ingreso
+                       (por defecto se pide, HU-PWD-02).
   --help               Muestra esta ayuda.
 
 Lo que falte se pregunta en la terminal. La contraseña siempre se pide oculta
@@ -39,7 +44,7 @@ Lo que falte se pregunta en la terminal. La contraseña siempre se pide oculta
 `;
 
 export const parseArgs = (argv: string[]): CreateUserOptions | 'help' => {
-  const options: CreateUserOptions = { resetPassword: false };
+  const options: CreateUserOptions = { resetPassword: false, forceChange: true };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const next = (): string => {
@@ -62,6 +67,9 @@ export const parseArgs = (argv: string[]): CreateUserOptions | 'help' => {
         break;
       case '--reset-password':
         options.resetPassword = true;
+        break;
+      case '--no-force-change':
+        options.forceChange = false;
         break;
       case '--help':
       case '-h':
@@ -88,9 +96,11 @@ export const validateRole = (value: string): RoleName => {
   return role as RoleName;
 };
 
-export const validatePassword = (password: string): void => {
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new Error(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres`);
+/** Misma política que el panel (HU-PWD-04). */
+export const validatePassword = (password: string, email: string): void => {
+  const violations = internalPasswordViolations(password, email);
+  if (violations.length > 0) {
+    throw new Error(violations.map((rule) => PASSWORD_VIOLATION_MESSAGES[rule]).join(' '));
   }
 };
 
@@ -136,14 +146,16 @@ const askHidden = (question: string): Promise<string> =>
     stdin.on('data', onData);
   });
 
-const askPassword = async (): Promise<string> => {
+const askPassword = async (email: string): Promise<string> => {
   const fromEnv = process.env.CREATE_USER_PASSWORD;
   if (fromEnv) {
-    validatePassword(fromEnv);
+    validatePassword(fromEnv, email);
     return fromEnv;
   }
-  const password = await askHidden(`Contraseña (mín. ${MIN_PASSWORD_LENGTH} caracteres): `);
-  validatePassword(password);
+  const password = await askHidden(
+    `Contraseña (mín. ${PASSWORD_POLICY.minLengthInternal} caracteres, con letra y número): `,
+  );
+  validatePassword(password, email);
   const confirmation = await askHidden('Repite la contraseña: ');
   if (password !== confirmation) throw new Error('Las contraseñas no coinciden');
   return password;
@@ -162,7 +174,7 @@ const askMissing = async (options: CreateUserOptions): Promise<Required<CreateUs
           ? RoleName.ADMIN
           : (await rl.question('Rol [ADMIN]: ')) || RoleName.ADMIN),
     );
-    return { email, name, role, resetPassword: options.resetPassword };
+    return { ...options, email, name, role };
   } finally {
     rl.close();
   }
@@ -194,14 +206,18 @@ export const runCreateUser = async (argv: string[]): Promise<void> => {
     }
     if (!existing && !options.name) throw new Error('El nombre es obligatorio');
 
-    const passwordHash = await argon2.hash(await askPassword(), ARGON2_OPTIONS);
+    const passwordHash = await argon2.hash(await askPassword(options.email), ARGON2_OPTIONS);
 
     if (existing) {
       const now = new Date();
       await prisma.$transaction([
         prisma.user.update({
           where: { id: existing.id },
-          data: { passwordHash, status: UserStatus.ACTIVE },
+          data: {
+            passwordHash,
+            status: UserStatus.ACTIVE,
+            mustChangePassword: options.forceChange,
+          },
         }),
         // HU-SEG-02: restablecer la contraseña cierra todas las sesiones del usuario.
         prisma.session.updateMany({
@@ -232,10 +248,14 @@ export const runCreateUser = async (argv: string[]): Promise<void> => {
         name: options.name,
         passwordHash,
         status: UserStatus.ACTIVE,
+        mustChangePassword: options.forceChange,
         roles: { create: { roleId: role.id } },
       },
     });
     console.warn(`Usuario creado: ${options.email} (${options.role})`);
+    if (options.forceChange) {
+      console.warn('Deberá cambiar la contraseña la primera vez que ingrese.');
+    }
   } finally {
     await prisma.$disconnect();
   }

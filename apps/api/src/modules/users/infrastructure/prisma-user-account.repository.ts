@@ -56,4 +56,11 @@ export class PrismaUserAccountRepository implements UserAccountRepository {
   async recordLogin(id: string, at: Date): Promise<void> {
     await this.prisma.user.update({ where: { id }, data: { lastLoginAt: at } });
   }
+
+  async changePassword(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id },
+      data: { passwordHash, mustChangePassword: false },
+    });
+  }
 }

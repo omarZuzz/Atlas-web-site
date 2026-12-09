@@ -23,5 +23,6 @@ export const toLoginResponse = (user: UserAccount): AdminLoginResponse => ({
 
 export const toMeResponse = (user: AuthenticatedUser): AdminMeResponse => ({
   user: toSessionUser(user),
+  mustChangePassword: user.mustChangePassword,
   session: { expiresAt: user.sessionExpiresAt.toISOString() },
 });

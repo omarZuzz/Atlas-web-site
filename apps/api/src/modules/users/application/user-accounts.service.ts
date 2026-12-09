@@ -26,4 +26,9 @@ export class UserAccountsService {
   recordLogin(id: string, at: Date = new Date()): Promise<void> {
     return this.repository.recordLogin(id, at);
   }
+
+  /** Recibe el hash ya calculado: este módulo nunca ve la contraseña en claro. */
+  changePassword(id: string, passwordHash: string): Promise<void> {
+    return this.repository.changePassword(id, passwordHash);
+  }
 }

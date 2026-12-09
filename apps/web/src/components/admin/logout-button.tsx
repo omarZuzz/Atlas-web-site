@@ -7,8 +7,24 @@ import { ApiRoutes } from '@atlas/shared';
 import { sessionCopy } from '@/data/admin-auth-copy';
 import { apiClient } from '@/lib/api-client';
 
+const VARIANTS = {
+  /** Barra lateral oscura del panel. */
+  sidebar: {
+    button:
+      'flex w-full items-center gap-2 rounded-[var(--radius-field)] px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/10 hover:text-white',
+    error: 'px-3 text-xs text-gold-bright',
+  },
+  /** Enlace sobre fondo blanco (pantallas de acceso). */
+  link: {
+    button:
+      'inline-flex items-center gap-1.5 text-sm font-bold text-gold-deep underline-offset-4 hover:underline',
+    error: 'text-xs text-danger',
+  },
+} as const;
+
 /** HU-AUT-03: invalida la sesión en la API y vuelve al login. */
-export function LogoutButton() {
+export function LogoutButton({ variant = 'sidebar' }: { variant?: keyof typeof VARIANTS }) {
+  const styles = VARIANTS[variant];
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -33,7 +49,7 @@ export function LogoutButton() {
         onClick={handleLogout}
         disabled={pending}
         aria-busy={pending}
-        className="flex w-full items-center gap-2 rounded-[var(--radius-field)] px-3 py-2 text-left text-sm text-white/80 transition hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-60"
+        className={`${styles.button} disabled:cursor-wait disabled:opacity-60`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -52,7 +68,7 @@ export function LogoutButton() {
         {pending ? sessionCopy.loggingOut : sessionCopy.logout}
       </button>
       {failed ? (
-        <p role="alert" className="px-3 text-xs text-gold-bright">
+        <p role="alert" className={styles.error}>
           {sessionCopy.logoutError}
         </p>
       ) : null}
