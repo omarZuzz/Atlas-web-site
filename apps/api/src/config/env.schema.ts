@@ -64,6 +64,14 @@ export const envSchema = z.object({
   MEDIA_STORAGE_DIR: z.string().min(1).default('storage'),
   /** Opcional: URL base pública si los archivos se publican con un CDN o dominio propio. */
   MEDIA_PUBLIC_URL: z.url().optional(),
+  // ── Tareas programadas (Cron Jobs de cPanel, D-13): encabezado X-Cron-Token.
+  CRON_TOKEN: secret,
+  // ── Tipo de cambio USD → CLP (HU-CRU-40). Si hay credenciales del Banco Central se usa su
+  // API oficial (dólar observado); si no, mindicador.cl, que publica el mismo indicador.
+  FX_API_URL: z.url().default('https://mindicador.cl/api/dolar'),
+  BCCH_API_URL: z.url().default('https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx'),
+  BCCH_API_USER: z.string().min(1).optional(),
+  BCCH_API_PASSWORD: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 });
 
