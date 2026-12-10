@@ -41,6 +41,7 @@ export const ApiRoutes = {
   adminShips: '/admin/ships',
   /** D-36: barcos activos con al menos una categoría activa (`?cruiseLineId=`). */
   adminShipOptions: '/admin/ships/options',
+  /** HU-CRU-10 · criterio 1: `/admin/ships/:id/preview` para el formulario del paquete. */
   /** HU-CRU-04: listado, POST; `/:id` GET, PUT, DELETE; `/:id/active` PATCH. */
   adminPorts: '/admin/ports',
   /** Sugerencias del buscador (`?search=`): activos, sin distinguir mayúsculas ni tildes. */
@@ -53,6 +54,12 @@ export const ApiRoutes = {
   adminInclusionItemQuick: '/admin/inclusion-items/quick',
   /** HU-CRU-08 · D-44: GET y PUT de la única plantilla general de condiciones. */
   adminConditionTemplate: '/admin/condition-template',
+  /**
+   * HU-CRU-10: listado, POST; `/:id` GET; `/:id/general` PUT (con `updatedAt`, 409 si cambió).
+   */
+  adminPackages: '/admin/packages',
+  /** `?slug=&excludeId=`: si está libre y el primero libre (`-2`, `-3`…). */
+  adminPackageSlugCheck: '/admin/packages/slug-check',
   cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;

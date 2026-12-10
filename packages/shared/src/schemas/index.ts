@@ -12,3 +12,5 @@ export * from './ship.schema.js';
 export * from './port.schema.js';
 export * from './inclusion.schema.js';
 export * from './condition-template.schema.js';
+export * from './package.schema.js';
+export * from './package-dates.schema.js';
