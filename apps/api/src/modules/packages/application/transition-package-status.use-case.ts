@@ -18,7 +18,10 @@ import {
   type PackageStatusRepository,
   type PackageStatusTransition,
 } from '../domain/package-status.repository.js';
-import { WEB_REVALIDATOR, type WebRevalidator } from '../domain/web-revalidator.js';
+import {
+  WEB_REVALIDATOR,
+  type WebRevalidator,
+} from '../../../shared/web-revalidation/web-revalidator.js';
 import { PACKAGE_MESSAGES, SYSTEM_EXPIRED_REASONS } from './package-messages.js';
 
 export interface TransitionPackageStatusCommand {

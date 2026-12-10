@@ -6,7 +6,7 @@
 
 **Depende de (solo vía servicios públicos exportados):** roles, audit
 
-**Servicio público:** `UserAccountsService` (`findByEmail`, `findById`, `recordLogin`, `changePassword`), usado por `auth`.
+**Servicio público:** `UserAccountsService` (`findByEmail`, `findById`, `recordLogin`, `changePassword`, `findActiveIdsByRole`), usado por `auth` y `exchange-rates`.
 
 **Nota:** el repositorio lee el nombre del rol a través de `user_roles → roles` (solo lectura).
 Cuando el módulo `roles` exponga su servicio, esa lectura pasará por él.

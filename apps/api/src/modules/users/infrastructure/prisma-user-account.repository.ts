@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ROLE_NAMES, type RoleName, type UserStatus } from '@atlas/shared';
+import { ROLE_NAMES, type RoleName, UserStatus } from '@atlas/shared';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { UserAccount, UserAccountRepository } from '../domain/user-account.js';
 
@@ -62,5 +62,14 @@ export class PrismaUserAccountRepository implements UserAccountRepository {
       where: { id },
       data: { passwordHash, mustChangePassword: false },
     });
+  }
+
+  async findActiveIdsByRole(role: RoleName): Promise<string[]> {
+    const records = await this.prisma.user.findMany({
+      where: { status: UserStatus.ACTIVE, roles: { some: { role: { name: role } } } },
+      select: { id: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    return records.map(({ id }) => id);
   }
 }

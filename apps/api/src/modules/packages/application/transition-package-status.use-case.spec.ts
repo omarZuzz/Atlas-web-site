@@ -13,7 +13,7 @@ import type {
   PackageStatusSnapshot,
   PackageStatusTransition,
 } from '../domain/package-status.repository.js';
-import type { WebRevalidator } from '../domain/web-revalidator.js';
+import type { WebRevalidator } from '../../../shared/web-revalidation/web-revalidator.js';
 import { TransitionPackageStatusUseCase } from './transition-package-status.use-case.js';
 
 const NOW = new Date('2026-12-09T15:00:00.000Z');
@@ -73,6 +73,7 @@ describe('TransitionPackageStatusUseCase (D-17, D-22)', () => {
     revalidated = [];
     const revalidator: WebRevalidator = {
       revalidatePackage: (slug) => Promise.resolve(void revalidated.push(slug)),
+      revalidateExchangeRate: () => Promise.resolve(),
     };
     useCase = new TransitionPackageStatusUseCase(
       repository,

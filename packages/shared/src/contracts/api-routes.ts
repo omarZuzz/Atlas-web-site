@@ -12,6 +12,11 @@ export const ApiRoutes = {
   adminRolePermissions: '/admin/roles/permissions',
   /** HU-CRU-50: POST subir (multipart), GET listar; `/admin/media/:id` PATCH y DELETE. */
   adminMedia: '/admin/media',
+  // Tipo de cambio (HU-CRU-40, HU-CRU-41, HU-CRU-14)
+  exchangeRateCurrent: '/exchange-rate/current',
+  adminExchangeRateHistory: '/admin/exchange-rates/history',
+  adminExchangeSettings: '/admin/settings/exchange',
+  cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;
 
