@@ -5,3 +5,7 @@ export * from './auth.schema.js';
 export * from './role-permissions.schema.js';
 export * from './media.schema.js';
 export * from './exchange-rate.schema.js';
+export * from './catalog.schema.js';
+export * from './destinations.schema.js';
+export * from './cruise-line.schema.js';
+export * from './ship.schema.js';

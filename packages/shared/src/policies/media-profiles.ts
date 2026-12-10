@@ -82,3 +82,14 @@ export const mediaMessages = {
   typeNotAllowed: (profile: MediaProfile) =>
     `Para ${MEDIA_PROFILES[profile].label} solo se aceptan archivos ${describeMediaTypes(MEDIA_PROFILES[profile].types)}.`,
 } as const;
+
+/** `true` si un archivo ya subido cumple el tipo y el peso de un perfil (al elegirlo de la biblioteca). */
+export const fitsMediaProfile = (
+  media: { mimeType: string; sizeBytes: number },
+  profile: MediaProfile,
+): boolean => {
+  const rule: MediaProfileRule = MEDIA_PROFILES[profile];
+  return (
+    (rule.types as readonly string[]).includes(media.mimeType) && media.sizeBytes <= rule.maxBytes
+  );
+};
