@@ -1,9 +1,11 @@
+import { BUSINESS_TIME_ZONE } from '@atlas/shared';
+
 const usd = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
 const clp = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
 const rate = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Zona horaria de negocio: las fechas se guardan en UTC y se muestran en hora de Santiago. */
-export const BUSINESS_TIME_ZONE = 'America/Santiago';
+/** Zona horaria de negocio (de `@atlas/shared`): fechas en UTC, mostradas en hora de Santiago. */
+export { BUSINESS_TIME_ZONE };
 
 /** Formato de moneda del sitio: `$1.048 USD`. */
 export const formatUsd = (value: number): string => `$${usd.format(value)} USD`;
@@ -47,4 +49,10 @@ export const formatShortDateTime = (value: string | Date): string => {
 export const formatDate = (value: string | Date): string => {
   const p = partsOf(value);
   return `${p.day}/${p.month}/${p.year}`;
+};
+
+/** Fecha de calendario `AAAA-MM-DD` (ya en hora de Chile) como `dd/mm/aaaa`. */
+export const formatCalendarDate = (value: string): string => {
+  const [year, month, day] = value.split('-');
+  return `${day}/${month}/${year}`;
 };

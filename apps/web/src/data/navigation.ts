@@ -23,6 +23,11 @@ export const adminNav: readonly {
   { href: '/admin', label: 'Reportes y métricas', soon: true },
   { href: '/admin', label: 'Paquetes', soon: true },
   { href: '/admin', label: 'Destinos', soon: true },
+  {
+    href: '/admin/catalogos',
+    label: 'Catálogos',
+    permissions: ['catalogs.manage'],
+  },
   { href: '/admin', label: 'Salidas y tarifas', soon: true },
   { href: '/admin', label: 'Promociones', soon: true },
   { href: '/admin', label: 'Reservas', soon: true },
