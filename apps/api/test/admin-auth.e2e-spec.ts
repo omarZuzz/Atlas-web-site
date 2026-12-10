@@ -8,6 +8,7 @@ import { adminLoginResponseSchema, adminMeResponseSchema, SESSION_COOKIES } from
 import { validateEnv } from '../src/config/env.validation.js';
 import { AuditService } from '../src/modules/audit/application/audit.service.js';
 import { ChangePasswordUseCase } from '../src/modules/auth/application/change-password.use-case.js';
+import { GetSessionProfileUseCase } from '../src/modules/auth/application/get-session-profile.use-case.js';
 import { LoginUseCase } from '../src/modules/auth/application/login.use-case.js';
 import { LogoutUseCase } from '../src/modules/auth/application/logout.use-case.js';
 import { ValidateSessionUseCase } from '../src/modules/auth/application/validate-session.use-case.js';
@@ -17,6 +18,8 @@ import { SESSION_REPOSITORY } from '../src/modules/auth/domain/session.js';
 import { AdminAuthController } from '../src/modules/auth/interface/admin-auth.controller.js';
 import { SessionAuthGuard } from '../src/modules/auth/interface/session-auth.guard.js';
 import { SessionCookie } from '../src/modules/auth/interface/session-cookie.js';
+import { RolePermissionsService } from '../src/modules/roles/application/role-permissions.service.js';
+import { ROLE_PERMISSION_REPOSITORY } from '../src/modules/roles/domain/role-permission.repository.js';
 import { UserAccountsService } from '../src/modules/users/application/user-accounts.service.js';
 import { AllExceptionsFilter } from '../src/shared/filters/all-exceptions.filter.js';
 import { OriginGuard } from '../src/shared/guards/origin.guard.js';
@@ -30,6 +33,7 @@ import {
   InMemorySessions,
   testPolicy,
 } from './fakes/auth-fakes.js';
+import { InMemoryRolePermissions } from './fakes/roles-fakes.js';
 
 /** Endpoint cualquiera del panel para probar el bloqueo de HU-PWD-02. */
 @Controller('admin/demo')
@@ -66,6 +70,9 @@ describe('Autenticación del panel /api/v1/admin/auth (e2e)', () => {
         LogoutUseCase,
         ChangePasswordUseCase,
         ValidateSessionUseCase,
+        GetSessionProfileUseCase,
+        RolePermissionsService,
+        { provide: ROLE_PERMISSION_REPOSITORY, useValue: new InMemoryRolePermissions() },
         SessionCookie,
         {
           provide: UserAccountsService,
