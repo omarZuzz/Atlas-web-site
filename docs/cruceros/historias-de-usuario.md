@@ -903,8 +903,8 @@ El tipo de cambio va en el sprint 1 porque las tarifas (HU-CRU-13) ya muestran C
 ### Decisiones abiertas
 
 - [ ] Confirmar que se mantiene la aprobación de un administrador antes de publicar (HU-CRU-29).
-- [ ] Elegir la fuente del dólar y si se aplica margen (HU-CRU-40, HU-CRU-41).
-- [ ] Definir el redondeo a mil: hacia arriba (propuesto) o al más cercano (HU-CRU-41).
+- [x] Elegir la fuente del dólar y si se aplica margen (HU-CRU-40, HU-CRU-41). Ver D-27.
+- [x] Definir el redondeo a mil: hacia arriba (propuesto) o al más cercano (HU-CRU-41). Ver D-26.
 - [ ] Días antes del zarpe en que cierra la venta de una salida (HU-CRU-12, `departures.sale_close_days_before`).
 - [ ] Tarifas por salida o una sola vez para todas como opción por defecto (HU-CRU-11, HU-CRU-13).
 - [ ] Paquetes que no son cruceros (Aruba, Fórmula 1): hoy `packages.ship_id` es obligatorio; haría falta volverlo opcional junto con el itinerario.

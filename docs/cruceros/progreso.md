@@ -1,4 +1,4 @@
-# Módulo de cruceros · Progreso
+| HU-CRU-14 | Moneda y conversión | 02 | Terminada | `feat/cruceros-02-tipo-de-cambio` | `toClp` exacto en `@atlas/shared`; `GET /exchange-rate/current` público; `Money` del panel (se usará con las tarifas, módulo 04); `CurrencyProvider`/`CurrencyToggle`/`PublicPrice` en la ficha de ejemplo; sin dólar válido solo USD. || HU-CRU-41 | Configurar el cálculo en CLP | 02 | Terminada | `feat/cruceros-02-tipo-de-cambio` | `/admin/configuracion/tipo-de-cambio`: margen 0–10 %, redondeo hacia arriba (D-26), valor manual con insignia "Valor manual" (D-30); guarda en `system_settings` con `updated_by_id`, audita y revalida el tag `exchange-rate` (D-29). || HU-CRU-40 | Sincronizar el dólar | 02 | Terminada | `feat/cruceros-02-tipo-de-cambio` | Cron `sync-exchange-rate` con `X-Cron-Token`; fuente BCCh o mindicador.cl (D-27); valor fuera de 500–2.000 queda inválido y se mantiene el último válido; omite si no pasaron `refresh_minutes` (D-28); aviso FX_STALE una vez al día por Administrador (visible con HU-CRU-53); historial de 90 días en el panel. |# Módulo de cruceros · Progreso
 
 Estados: Pendiente · En curso · Terminada · Bloqueada · Descartada. Actualízalo al terminar trabajo del módulo.
 
@@ -53,4 +53,5 @@ Estados: Pendiente · En curso · Terminada · Bloqueada · Descartada. Actualí
 - 2026-12-09 · `prisma migrate diff` entre la base y `schema.prisma`: sin diferencias. `migrate dev --create-only`: migración vacía.
 - 2026-12-09 · Seed: 9 permisos; `ADMIN` con todos, `AGENTE` con `packages.view`, `packages.create` y `packages.edit`, `VENDEDOR` sin permisos.
 - 2026-12-09 · API compilada contra la base local: subir PNG (201, con nombre con tildes), `.jpg` que es PDF (422), 11 MB (413 en español), listar con búsqueda, servir (cabeceras `nosniff` y `cross-origin`), intento de salir de la carpeta (404), texto alternativo (200) y borrar (204, luego 404).
+- Pendiente de verificar a mano (módulo 02): una sincronización real contra mindicador.cl o el BCCh desde la API compilada, y que el sitio se revalide al cambiar el dólar o la configuración.
 - Pendiente de verificar a mano: columnas calculadas (`space_ratio`, `total_per_person_usd`, `total_cabin_usd`) y CHECK cuando existan los formularios (módulos 03 y 04).
