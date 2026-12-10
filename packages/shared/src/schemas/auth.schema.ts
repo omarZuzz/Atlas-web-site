@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { RoleName } from '../enums/role.enum.js';
+import { PERMISSION_KEYS } from '../policies/permissions.js';
 
 /** Usuario de la sesión del panel tal como lo devuelve la API. */
 export const sessionUserSchema = z.object({
@@ -25,6 +26,8 @@ export type AdminLoginResponse = z.infer<typeof adminLoginResponseSchema>;
 /** GET /admin/auth/me */
 export const adminMeResponseSchema = z.object({
   user: sessionUserSchema,
+  /** HU-CRU-51: permisos de los roles del usuario, leídos en cada petición. Solo para ocultar acciones. */
+  permissions: z.array(z.enum(PERMISSION_KEYS)),
   /** HU-PWD-02: mientras sea verdadero, el panel solo permite cambiar la contraseña. */
   mustChangePassword: z.boolean(),
   session: z.object({

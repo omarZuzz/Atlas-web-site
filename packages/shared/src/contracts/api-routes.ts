@@ -8,6 +8,10 @@ export const ApiRoutes = {
   adminAuthLogout: '/admin/auth/logout',
   adminAuthMe: '/admin/auth/me',
   adminAuthChangePassword: '/admin/auth/change-password',
+  /** HU-CRU-51: GET matriz de permisos por rol; PUT reemplaza los permisos de un rol. */
+  adminRolePermissions: '/admin/roles/permissions',
+  /** HU-CRU-50: POST subir (multipart), GET listar; `/admin/media/:id` PATCH y DELETE. */
+  adminMedia: '/admin/media',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;
 
