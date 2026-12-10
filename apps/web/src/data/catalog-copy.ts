@@ -139,7 +139,7 @@ export const cruiseLinesCopy = {
     amount: 'Escribe un monto en USD de 0 o más, con hasta 2 decimales (por ejemplo, 20 o 22,5).',
   },
   laterSections:
-    'Los ítems habituales "Incluye / No incluye" y la plantilla de condiciones se agregan aquí cuando existan sus catálogos (HU-CRU-07 y HU-CRU-08).',
+    'Las condiciones del paquete salen de la plantilla general, que es una sola para todas las navieras (Catálogos › Plantilla de condiciones).',
 } as const;
 
 export const policiesCopy = {
@@ -297,6 +297,153 @@ export const cabinsCopy = {
   cancel: 'Cancelar',
 } as const;
 
+/** HU-CRU-04 · Puertos y su carrusel. */
+export const portsCopy = {
+  metaTitle: 'Puertos',
+  title: 'Puertos',
+  intro: 'Se usan como puerto de salida y en el itinerario día a día, con sus fotos y descripción.',
+  hubDescription: 'Miami, Ocean Cay, Barcelona… con país, fotos y enlace al mapa.',
+  new: 'Nuevo puerto',
+  newTitle: 'Nuevo puerto',
+  editTitle: (name: string) => `Editar puerto: ${name}`,
+  empty: 'No hay puertos con este filtro.',
+  columns: { image: 'Imagen', name: 'Nombre', country: 'País', status: 'Estado' },
+  imageAlt: (name: string) => `Imagen de ${name}`,
+  fields: {
+    name: 'Nombre',
+    country: 'País',
+    countryPlaceholder: 'Elige un país',
+    shortDescription: 'Descripción corta (opcional)',
+    mapUrl: 'Enlace al mapa (opcional)',
+    images: 'Imágenes del carrusel',
+  },
+  descriptionHint: (length: number, max: number) => `${length} de ${max} caracteres.`,
+  gallery: {
+    hint: 'Entre 1 y 5 fotos JPG, PNG o WEBP. La primera es la principal; ordénalas con las flechas.',
+    add: 'Agregar imagen al carrusel',
+    count: (count: number, max: number) => `${count} de ${max} imágenes`,
+    up: (n: number) => `Subir la imagen ${n}`,
+    down: (n: number) => `Bajar la imagen ${n}`,
+    remove: (n: number) => `Quitar la imagen ${n}`,
+    photoAlt: (n: number) => `Imagen ${n} del carrusel`,
+    main: 'Principal',
+    duplicate: 'Esa imagen ya está en el carrusel.',
+    full: (max: number) => `El carrusel admite hasta ${max} imágenes.`,
+  },
+  errors: {
+    country: 'Elige el país.',
+    mapUrl: 'Pega un enlace que empiece con https:// (por ejemplo, de Google Maps).',
+  },
+  picker: {
+    label: 'Puerto',
+    placeholder: 'Escribe para buscar (por ejemplo, Miami)',
+    searching: 'Buscando…',
+    noResults: 'No hay puertos con ese nombre.',
+    create: (term: string) => (term ? `Crear puerto «${term}»` : 'Crear puerto'),
+    clear: 'Quitar el puerto elegido',
+    selected: (name: string, country: string) => `${name} (${country})`,
+    dialogTitle: 'Nuevo puerto',
+    close: 'Cerrar',
+    error: 'No pudimos buscar los puertos. Intenta nuevamente.',
+  },
+} as const;
+
+export const inclusionItemsCopy = {
+  metaTitle: 'Ítems Incluye / No incluye',
+  title: 'Ítems Incluye / No incluye',
+  intro:
+    'Lista maestra de lo que un paquete incluye o no incluye. En el paquete se eligen de aquí para no escribirlos cada vez.',
+  hubDescription: 'Tasas portuarias, pensión completa, propinas… con su ícono.',
+  new: 'Nuevo ítem',
+  newTitle: 'Nuevo ítem',
+  editTitle: (label: string) => `Editar ítem: ${label}`,
+  empty: 'No hay ítems con este filtro.',
+  columns: { icon: 'Ícono', label: 'Texto', suggestedType: 'Se sugiere en', status: 'Estado' },
+  fields: {
+    label: 'Texto',
+    icon: 'Ícono (opcional)',
+    noIcon: 'Sin ícono',
+    suggestedType: 'Se sugiere en',
+  },
+  suggestedTypes: { INCLUDED: 'Incluye', EXCLUDED: 'No incluye', BOTH: 'Ambos' },
+  iconNames: {
+    ship: 'Barco',
+    bed: 'Cama',
+    plane: 'Avión',
+    bus: 'Bus',
+    'suitcase-rolling': 'Maleta',
+    utensils: 'Cubiertos',
+    'mug-hot': 'Taza',
+    'martini-glass': 'Copa',
+    wifi: 'Wifi',
+    'umbrella-beach': 'Playa',
+    water: 'Agua',
+    'person-hiking': 'Excursión',
+    camera: 'Cámara',
+    spa: 'Spa',
+    child: 'Niño',
+    ticket: 'Entrada',
+    passport: 'Pasaporte',
+    'shield-halved': 'Seguro',
+    'hand-holding-dollar': 'Propina',
+    receipt: 'Tasas',
+    check: 'Visto',
+    xmark: 'Equis',
+  },
+} as const;
+
+/** D-35: ítems habituales de la naviera, que se precargan al crear un paquete. */
+export const cruiseLineInclusionsCopy = {
+  title: 'Ítems habituales "Incluye / No incluye"',
+  intro: 'Se precargan al crear un paquete de esta naviera. En el paquete se pueden cambiar.',
+  empty: 'Esta naviera todavía no tiene ítems habituales.',
+  add: 'Agregar ítem',
+  pick: 'Elige un ítem',
+  item: 'Ítem',
+  kind: 'Tipo',
+  kinds: { INCLUDED: 'Incluye', EXCLUDED: 'No incluye' },
+  detail: 'Detalle (opcional)',
+  detailPlaceholder: 'Por ejemplo: USD 16 por persona por noche',
+  inactive: '(inactivo)',
+  up: (n: number) => `Subir el ítem ${n}`,
+  down: (n: number) => `Bajar el ítem ${n}`,
+  remove: (n: number) => `Quitar el ítem ${n}`,
+  save: 'Guardar ítems habituales',
+  saving: 'Guardando…',
+  saved: 'Ítems habituales guardados.',
+  noOptions: 'No hay ítems activos. Créalos en Catálogos › Ítems Incluye / No incluye.',
+  errors: {
+    pick: 'Elige el ítem de cada fila.',
+    duplicated: 'Hay ítems repetidos: deja uno de cada uno.',
+    detailTooLong: (max: number) => `El detalle admite hasta ${max} caracteres.`,
+  },
+} as const;
+
+/** HU-CRU-08 · D-44: la única plantilla general de condiciones. */
+export const conditionTemplateCopy = {
+  metaTitle: 'Plantilla de condiciones',
+  title: 'Plantilla de condiciones',
+  intro:
+    'Una sola plantilla para todos los paquetes. Al crear un paquete se copia su texto; los paquetes ya creados no cambian al editarla.',
+  hubDescription: 'Pasaporte, visados, impuestos, cabina garantizada… para todos los paquetes.',
+  missing:
+    'Todavía no hay plantilla. Mientras no la escribas, los paquetes nuevos quedan sin condiciones precargadas.',
+  field: 'Texto de la plantilla',
+  hint: 'Separa los párrafos con una línea en blanco. Para una viñeta, empieza la línea con "- ".',
+  count: (length: number, max: number) =>
+    `${length.toLocaleString('es-CL')} de ${max.toLocaleString('es-CL')} caracteres.`,
+  preview: 'Vista previa',
+  previewEmpty: 'Escribe el texto para ver cómo queda.',
+  save: 'Guardar plantilla',
+  saving: 'Guardando…',
+  saved: 'Plantilla guardada.',
+  errors: {
+    required: 'Escribe el texto de la plantilla.',
+    tooLong: (max: number) =>
+      `La plantilla admite hasta ${max.toLocaleString('es-CL')} caracteres.`,
+  },
+} as const;
+
 /** Tarjetas del índice de catálogos. */
 export const catalogSections = [
   {
@@ -308,6 +455,21 @@ export const catalogSections = [
     href: '/admin/catalogos/barcos',
     title: shipsCopy.title,
     description: shipsCopy.hubDescription,
+  },
+  {
+    href: '/admin/catalogos/puertos',
+    title: portsCopy.title,
+    description: portsCopy.hubDescription,
+  },
+  {
+    href: '/admin/catalogos/items',
+    title: inclusionItemsCopy.title,
+    description: inclusionItemsCopy.hubDescription,
+  },
+  {
+    href: '/admin/catalogos/condiciones',
+    title: conditionTemplateCopy.title,
+    description: conditionTemplateCopy.hubDescription,
   },
   {
     href: '/admin/catalogos/regiones',
