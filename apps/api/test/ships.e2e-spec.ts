@@ -2,6 +2,8 @@ import { shipListResponseSchema, shipSchema } from '@atlas/shared';
 import { CatalogUsageRegistry } from '../src/modules/catalogs/application/catalog-usage.registry.js';
 import { CreateShipUseCase } from '../src/modules/catalogs/application/create-ship.use-case.js';
 import { DeleteShipUseCase } from '../src/modules/catalogs/application/delete-ship.use-case.js';
+import { CatalogLookupService } from '../src/modules/catalogs/application/catalog-lookup.service.js';
+import { GetShipPreviewUseCase } from '../src/modules/catalogs/application/get-ship-preview.use-case.js';
 import { GetShipUseCase } from '../src/modules/catalogs/application/get-ship.use-case.js';
 import { ListShipOptionsUseCase } from '../src/modules/catalogs/application/list-ship-options.use-case.js';
 import { ListShipsUseCase } from '../src/modules/catalogs/application/list-ships.use-case.js';
@@ -9,8 +11,9 @@ import { SetShipActiveUseCase } from '../src/modules/catalogs/application/set-sh
 import { UpdateShipUseCase } from '../src/modules/catalogs/application/update-ship.use-case.js';
 import type { CatalogEntity } from '../src/modules/catalogs/domain/catalog-usage.js';
 import { CRUISE_LINE_REPOSITORY } from '../src/modules/catalogs/domain/cruise-line.js';
-import { PLAIN_TEXT_SANITIZER, SHIP_REPOSITORY } from '../src/modules/catalogs/domain/ship.js';
-import { SanitizeHtmlPlainTextSanitizer } from '../src/modules/catalogs/infrastructure/sanitize-html-plain-text.sanitizer.js';
+import { PLAIN_TEXT_SANITIZER } from '../src/shared/text/plain-text-sanitizer.js';
+import { SHIP_REPOSITORY } from '../src/modules/catalogs/domain/ship.js';
+import { SanitizeHtmlPlainTextSanitizer } from '../src/shared/text/sanitize-html-plain-text.sanitizer.js';
 import { AdminShipsController } from '../src/modules/catalogs/interface/admin-ships.controller.js';
 import { MediaLookupService } from '../src/modules/media/application/media-lookup.service.js';
 import { MEDIA_REPOSITORY } from '../src/modules/media/domain/media-file.js';
@@ -63,6 +66,9 @@ describe('Barcos (e2e)', () => {
         UpdateShipUseCase,
         SetShipActiveUseCase,
         DeleteShipUseCase,
+        GetShipPreviewUseCase,
+        // La vista previa real se prueba en packages-general; aquí solo el permiso y el 404.
+        { provide: CatalogLookupService, useValue: { shipPreview: () => Promise.resolve(null) } },
         { provide: CatalogUsageRegistry, useValue: registry },
         { provide: MEDIA_REPOSITORY, useValue: media },
         { provide: CRUISE_LINE_REPOSITORY, useValue: lines },
@@ -81,6 +87,9 @@ describe('Barcos (e2e)', () => {
     await t.http('AGENTE').get(SHIPS).expect(403);
     await t.http('AGENTE').post(SHIPS).send(meraviglia()).expect(403);
     await t.http('AGENTE').get(`${SHIPS}/options`).expect(200);
+    // La vista previa del paquete también acepta packages.edit.
+    await t.http().get(`${SHIPS}/no-existe/preview`).expect(401);
+    await t.http('AGENTE').get(`${SHIPS}/no-existe/preview`).expect(404);
   });
 
   it('crea MSC Meraviglia: ratio 38:1 calculado y galería con una portada', async () => {

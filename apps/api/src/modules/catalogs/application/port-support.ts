@@ -9,7 +9,7 @@ import { DuplicateEntryError } from '../../../shared/persistence/persistence-err
 import type { MediaLookupService } from '../../media/application/media-lookup.service.js';
 import type { PortData, PortRecord, PortRepository } from '../domain/port.js';
 import { PORT_MESSAGES } from './catalog-messages.js';
-import { checkMediaFiles } from './media-checks.js';
+import { checkMediaFiles } from '../../media/application/media-checks.js';
 
 export interface PortView extends PortRecord {
   images: MediaView[];

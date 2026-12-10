@@ -5,11 +5,9 @@ import { MediaLookupService } from '../../media/application/media-lookup.service
 import { CRUISE_LINE_REPOSITORY, type CruiseLineRepository } from '../domain/cruise-line.js';
 import {
   PLAIN_TEXT_SANITIZER,
-  SHIP_REPOSITORY,
   type PlainTextSanitizer,
-  type ShipData,
-  type ShipRepository,
-} from '../domain/ship.js';
+} from '../../../shared/text/plain-text-sanitizer.js';
+import { SHIP_REPOSITORY, type ShipData, type ShipRepository } from '../domain/ship.js';
 import {
   findShipOrFail,
   prepareShip,

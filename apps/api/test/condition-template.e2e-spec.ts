@@ -3,8 +3,8 @@ import { ConditionTemplatesService } from '../src/modules/catalogs/application/c
 import { GetGeneralConditionTemplateUseCase } from '../src/modules/catalogs/application/get-general-condition-template.use-case.js';
 import { SaveGeneralConditionTemplateUseCase } from '../src/modules/catalogs/application/save-general-condition-template.use-case.js';
 import { CONDITION_TEMPLATE_REPOSITORY } from '../src/modules/catalogs/domain/condition-template.js';
-import { PLAIN_TEXT_SANITIZER } from '../src/modules/catalogs/domain/ship.js';
-import { SanitizeHtmlPlainTextSanitizer } from '../src/modules/catalogs/infrastructure/sanitize-html-plain-text.sanitizer.js';
+import { PLAIN_TEXT_SANITIZER } from '../src/shared/text/plain-text-sanitizer.js';
+import { SanitizeHtmlPlainTextSanitizer } from '../src/shared/text/sanitize-html-plain-text.sanitizer.js';
 import { AdminConditionTemplateController } from '../src/modules/catalogs/interface/admin-condition-template.controller.js';
 import { InMemoryConditionTemplates } from './fakes/catalog-fakes.js';
 import { createAdminTestApp, type AdminTestApp } from './support/admin-test-app.js';

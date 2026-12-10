@@ -14,7 +14,8 @@ import {
 import { DuplicateEntryError } from '../../../shared/persistence/persistence-errors.js';
 import type { MediaLookupService } from '../../media/application/media-lookup.service.js';
 import type { CruiseLineRepository } from '../domain/cruise-line.js';
-import type { PlainTextSanitizer, ShipData, ShipRecord, ShipRepository } from '../domain/ship.js';
+import type { PlainTextSanitizer } from '../../../shared/text/plain-text-sanitizer.js';
+import type { ShipData, ShipRecord, ShipRepository } from '../domain/ship.js';
 import { SHIP_MESSAGES } from './catalog-messages.js';
 
 export const findShipOrFail = async (ships: ShipRepository, id: string): Promise<ShipRecord> => {

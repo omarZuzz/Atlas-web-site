@@ -19,6 +19,8 @@ import { buildPaginationMeta, PermissionKey } from '@atlas/shared';
 import { CatalogActiveDto, toCatalogListFilter } from '../../../shared/catalog/catalog.dto.js';
 import { CatalogOptionsResponseDto } from '../../../shared/catalog/catalog-response.dto.js';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator.js';
+import { GetShipPreviewUseCase } from '../application/get-ship-preview.use-case.js';
+import { ShipPreviewDto } from './ship-preview.dto.js';
 import { RequirePermission } from '../../../shared/decorators/require-permission.decorator.js';
 import { actorFrom } from '../../../shared/http/actor.js';
 import type { AuthenticatedUser } from '../../../shared/types/authenticated-user.js';
@@ -39,6 +41,7 @@ import { toShipDto, toShipSummaryDto } from './ships.mapper.js';
 @Controller('admin/ships')
 export class AdminShipsController {
   constructor(
+    private readonly getPreview: GetShipPreviewUseCase,
     private readonly listShips: ListShipsUseCase,
     private readonly listOptions: ListShipOptionsUseCase,
     private readonly getShip: GetShipUseCase,
@@ -74,6 +77,19 @@ export class AdminShipsController {
   async options(@Query() query: ShipOptionsQueryDto): Promise<CatalogOptionsResponseDto> {
     const ships = await this.listOptions.execute(query.cruiseLineId);
     return { data: ships.map(({ id, name }) => ({ id, name })) };
+  }
+
+  /** HU-CRU-10 · criterio 1: vista previa para el formulario del paquete. */
+  @Get(':id/preview')
+  @RequirePermission(
+    PermissionKey.CATALOGS_MANAGE,
+    PermissionKey.PACKAGES_CREATE,
+    PermissionKey.PACKAGES_EDIT,
+  )
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ShipPreviewDto })
+  preview(@Param('id') id: string): Promise<ShipPreviewDto> {
+    return this.getPreview.execute(id);
   }
 
   @Get(':id')

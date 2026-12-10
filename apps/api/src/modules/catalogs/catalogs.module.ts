@@ -42,6 +42,8 @@ import {
 import { AdminCruiseLineInclusionsController } from './interface/admin-cruise-line-inclusions.controller.js';
 import { AdminInclusionItemsController } from './interface/admin-inclusion-items.controller.js';
 import { CatalogUsageRegistry } from './application/catalog-usage.registry.js';
+import { CatalogLookupService } from './application/catalog-lookup.service.js';
+import { GetShipPreviewUseCase } from './application/get-ship-preview.use-case.js';
 import { ConditionTemplatesService } from './application/condition-templates.service.js';
 import { GetGeneralConditionTemplateUseCase } from './application/get-general-condition-template.use-case.js';
 import { SaveGeneralConditionTemplateUseCase } from './application/save-general-condition-template.use-case.js';
@@ -74,14 +76,16 @@ import { ListShipOptionsUseCase } from './application/list-ship-options.use-case
 import { ListShipsUseCase } from './application/list-ships.use-case.js';
 import { SetShipActiveUseCase } from './application/set-ship-active.use-case.js';
 import { UpdateShipUseCase } from './application/update-ship.use-case.js';
-import { PLAIN_TEXT_SANITIZER, SHIP_REPOSITORY } from './domain/ship.js';
+import { PLAIN_TEXT_SANITIZER } from '../../shared/text/plain-text-sanitizer.js';
+import { SHIP_REPOSITORY } from './domain/ship.js';
 import { PrismaShipRepository } from './infrastructure/prisma-ship.repository.js';
-import { SanitizeHtmlPlainTextSanitizer } from './infrastructure/sanitize-html-plain-text.sanitizer.js';
+import { SanitizeHtmlPlainTextSanitizer } from '../../shared/text/sanitize-html-plain-text.sanitizer.js';
 import { AdminShipsController } from './interface/admin-ships.controller.js';
 /**
  * Módulo catalogs (EP-CRU-01). Ver README.md.
  * Exporta `CatalogUsageRegistry` para que `packages` informe qué catálogos usa, y
- * `ConditionTemplatesService` para precargar la plantilla general en el paquete (D-44).
+ * `ConditionTemplatesService` para precargar la plantilla general en el paquete (D-44) y
+ * `CatalogLookupService` para leer barcos, puertos, políticas e ítems desde `packages`.
  */
 @Module({
   imports: [AuditModule, MediaModule],
@@ -142,6 +146,8 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     GetGeneralConditionTemplateUseCase,
     SaveGeneralConditionTemplateUseCase,
     ConditionTemplatesService,
+    CatalogLookupService,
+    GetShipPreviewUseCase,
     { provide: CRUISE_LINE_REPOSITORY, useClass: PrismaCruiseLineRepository },
     { provide: CANCELLATION_POLICY_REPOSITORY, useClass: PrismaCancellationPolicyRepository },
     { provide: SHIP_REPOSITORY, useClass: PrismaShipRepository },
@@ -152,7 +158,7 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     { provide: CONDITION_TEMPLATE_REPOSITORY, useClass: PrismaConditionTemplateRepository },
     { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
   ],
-  exports: [CatalogUsageRegistry, ConditionTemplatesService],
+  exports: [CatalogUsageRegistry, ConditionTemplatesService, CatalogLookupService],
 })
 export class CatalogsModule implements OnModuleInit {
   constructor(

@@ -7,7 +7,10 @@ import {
   type ConditionTemplateRecord,
   type ConditionTemplateRepository,
 } from '../domain/condition-template.js';
-import { PLAIN_TEXT_SANITIZER, type PlainTextSanitizer } from '../domain/ship.js';
+import {
+  PLAIN_TEXT_SANITIZER,
+  type PlainTextSanitizer,
+} from '../../../shared/text/plain-text-sanitizer.js';
 import { CONDITION_TEMPLATE_MESSAGES } from './catalog-messages.js';
 
 /**

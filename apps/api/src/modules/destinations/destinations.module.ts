@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DestinationLookupService } from './application/destination-lookup.service.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { CreateRegionUseCase } from './application/create-region.use-case.js';
 import { CreateSpecialEventUseCase } from './application/create-special-event.use-case.js';
@@ -31,6 +32,7 @@ import { AdminSpecialEventsController } from './interface/admin-special-events.c
   imports: [AuditModule],
   controllers: [AdminRegionsController, AdminSpecialEventsController],
   providers: [
+    DestinationLookupService,
     DestinationUsageRegistry,
     ListRegionsUseCase,
     ListRegionOptionsUseCase,
@@ -50,6 +52,6 @@ import { AdminSpecialEventsController } from './interface/admin-special-events.c
     { provide: REGION_REPOSITORY, useClass: PrismaRegionRepository },
     { provide: SPECIAL_EVENT_REPOSITORY, useClass: PrismaSpecialEventRepository },
   ],
-  exports: [DestinationUsageRegistry],
+  exports: [DestinationUsageRegistry, DestinationLookupService],
 })
 export class DestinationsModule {}

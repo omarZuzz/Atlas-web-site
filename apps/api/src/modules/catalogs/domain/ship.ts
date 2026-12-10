@@ -68,10 +68,3 @@ export interface ShipRepository {
 }
 
 export const SHIP_REPOSITORY = Symbol('SHIP_REPOSITORY');
-
-/** Deja la descripción como texto plano en párrafos (D-38). */
-export interface PlainTextSanitizer {
-  sanitize(text: string): string;
-}
-
-export const PLAIN_TEXT_SANITIZER = Symbol('PLAIN_TEXT_SANITIZER');

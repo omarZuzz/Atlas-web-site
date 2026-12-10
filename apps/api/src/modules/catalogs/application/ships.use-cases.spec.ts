@@ -17,7 +17,7 @@ import { FakeUsages } from '../../../../test/fakes/destination-fakes.js';
 import { InMemoryMedia } from '../../../../test/fakes/media-fakes.js';
 import type { AuditService } from '../../audit/application/audit.service.js';
 import { MediaLookupService } from '../../media/application/media-lookup.service.js';
-import { SanitizeHtmlPlainTextSanitizer } from '../infrastructure/sanitize-html-plain-text.sanitizer.js';
+import { SanitizeHtmlPlainTextSanitizer } from '../../../shared/text/sanitize-html-plain-text.sanitizer.js';
 import type { CatalogEntity } from '../domain/catalog-usage.js';
 import { CatalogUsageRegistry } from './catalog-usage.registry.js';
 import { CreateShipUseCase } from './create-ship.use-case.js';

@@ -160,11 +160,20 @@ describe('Biblioteca de archivos (e2e)', () => {
       .field('profile', profile)
       .attach('file', data, filename);
 
-  it('sin sesión responde 401 y un agente sin catalogs.manage recibe 403', async () => {
+  it('sin sesión responde 401; un agente ve y sube (D-48), pero no edita ni borra (403)', async () => {
     await request(app.getHttpServer()).get('/api/v1/admin/media').expect(401);
-    await upload('photo', pngOf(100, 100), 'a.png', RoleName.AGENTE).expect(403);
+    const uploaded = await upload('photo', pngOf(100, 100), 'a.png', RoleName.AGENTE).expect(201);
     await request(app.getHttpServer())
       .get('/api/v1/admin/media')
+      .set('Cookie', cookies[RoleName.AGENTE] ?? '')
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/media/${uploaded.body.id}`)
+      .set('Cookie', cookies[RoleName.AGENTE] ?? '')
+      .send({ altText: 'x' })
+      .expect(403);
+    await request(app.getHttpServer())
+      .delete(`/api/v1/admin/media/${uploaded.body.id}`)
       .set('Cookie', cookies[RoleName.AGENTE] ?? '')
       .expect(403);
   });

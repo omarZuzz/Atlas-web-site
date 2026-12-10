@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import sanitizeHtml from 'sanitize-html';
-import type { PlainTextSanitizer } from '../domain/ship.js';
+import type { PlainTextSanitizer } from './plain-text-sanitizer.js';
 
 /**
  * D-38 y D-44: la descripción del barco y la plantilla de condiciones son texto plano en párrafos

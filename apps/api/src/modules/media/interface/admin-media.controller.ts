@@ -48,7 +48,10 @@ const context = (request: Request) => ({
   userAgent: request.get('user-agent') ?? null,
 });
 
-/** HU-CRU-50 · Biblioteca de archivos del panel (D-20: requiere `catalogs.manage`). */
+/**
+ * HU-CRU-50 · Biblioteca de archivos del panel. Editar y borrar exigen `catalogs.manage` (D-20); ver
+ * y subir, también editores de paquetes (D-48).
+ */
 @ApiTags('admin-media')
 @RequirePermission(PermissionKey.CATALOGS_MANAGE)
 @Controller('admin/media')
@@ -60,7 +63,13 @@ export class AdminMediaController {
     private readonly deleteMedia: DeleteMediaUseCase,
   ) {}
 
+  /** D-48: también quien crea o edita paquetes (portada, PDF). */
   @Get()
+  @RequirePermission(
+    PermissionKey.CATALOGS_MANAGE,
+    PermissionKey.PACKAGES_CREATE,
+    PermissionKey.PACKAGES_EDIT,
+  )
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: MediaListResponseDto })
   async list(@Query() query: ListMediaQueryDto): Promise<MediaListResponseDto> {
@@ -69,6 +78,11 @@ export class AdminMediaController {
   }
 
   @Post()
+  @RequirePermission(
+    PermissionKey.CATALOGS_MANAGE,
+    PermissionKey.PACKAGES_CREATE,
+    PermissionKey.PACKAGES_EDIT,
+  )
   @UseInterceptors(
     UploadErrorInterceptor,
     // En memoria: el archivo se valida por contenido antes de tocar el disco. Límite duro = el
