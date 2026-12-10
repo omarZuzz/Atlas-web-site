@@ -1,0 +1,134 @@
+import { Body, Controller, Get, Header, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { buildPaginationMeta, PermissionKey } from '@atlas/shared';
+import { CurrentUser } from '../../../shared/decorators/current-user.decorator.js';
+import { RequirePermission } from '../../../shared/decorators/require-permission.decorator.js';
+import { actorFrom } from '../../../shared/http/actor.js';
+import type { AuthenticatedUser } from '../../../shared/types/authenticated-user.js';
+import { CheckPackageSlugUseCase } from '../application/check-package-slug.use-case.js';
+import { CreatePackageUseCase } from '../application/create-package.use-case.js';
+import { GetPackageUseCase } from '../application/get-package.use-case.js';
+import { ListPackagesUseCase } from '../application/list-packages.use-case.js';
+import { SavePackageDeparturesUseCase } from '../application/save-package-departures.use-case.js';
+import { SavePackageFaresUseCase } from '../application/save-package-fares.use-case.js';
+import { SavePackageGeneralUseCase } from '../application/save-package-general.use-case.js';
+import {
+  CreatePackageDto,
+  PackageListQueryDto,
+  SavePackageDeparturesDto,
+  SavePackageFaresDto,
+  SavePackageGeneralDto,
+  SlugCheckQueryDto,
+} from './packages.dto.js';
+import {
+  CreatedPackageDto,
+  PackageDetailDto,
+  PackageListResponseDto,
+  SlugCheckResponseDto,
+} from './packages-response.dto.js';
+
+const READERS = [
+  PermissionKey.PACKAGES_VIEW,
+  PermissionKey.PACKAGES_CREATE,
+  PermissionKey.PACKAGES_EDIT,
+] as const;
+
+/** EP-CRU-02 · Formulario del paquete (pasos 1 y 2 en este módulo; los demás, en los módulos 05 a 08). */
+@ApiTags('admin-packages')
+@Controller('admin/packages')
+export class AdminPackagesController {
+  constructor(
+    private readonly listPackages: ListPackagesUseCase,
+    private readonly checkSlug: CheckPackageSlugUseCase,
+    private readonly createPackage: CreatePackageUseCase,
+    private readonly getPackage: GetPackageUseCase,
+    private readonly saveGeneral: SavePackageGeneralUseCase,
+    private readonly saveDepartures: SavePackageDeparturesUseCase,
+    private readonly saveFares: SavePackageFaresUseCase,
+  ) {}
+
+  @Get()
+  @RequirePermission(...READERS)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PackageListResponseDto })
+  async list(@Query() query: PackageListQueryDto): Promise<PackageListResponseDto> {
+    const { items, totalItems } = await this.listPackages.execute({
+      page: query.page,
+      pageSize: query.pageSize,
+      search: query.search?.trim() || undefined,
+    });
+    return { data: items, meta: buildPaginationMeta(query.page, query.pageSize, totalItems) };
+  }
+
+  /** HU-CRU-10 · criterio 2. */
+  @Get('slug-check')
+  @RequirePermission(PermissionKey.PACKAGES_CREATE, PermissionKey.PACKAGES_EDIT)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: SlugCheckResponseDto })
+  slug(@Query() query: SlugCheckQueryDto): Promise<SlugCheckResponseDto> {
+    return this.checkSlug.execute(query.slug, query.excludeId);
+  }
+
+  /** HU-CRU-10 · criterio 3: queda Inactivo (`DRAFT`) con `created_by_id`. */
+  @Post()
+  @RequirePermission(PermissionKey.PACKAGES_CREATE)
+  @ApiOkResponse({ type: CreatedPackageDto })
+  create(
+    @Body() dto: CreatePackageDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<CreatedPackageDto> {
+    return this.createPackage.execute(dto, actorFrom(user, request));
+  }
+
+  @Get(':id')
+  @RequirePermission(...READERS)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PackageDetailDto })
+  get(@Param('id') id: string): Promise<PackageDetailDto> {
+    return this.getPackage.execute(id);
+  }
+
+  /** Paso 1 · `package.general.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/general')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async general(
+    @Param('id') id: string,
+    @Body() dto: SavePackageGeneralDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveGeneral.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 2 · HU-CRU-11 y HU-CRU-12 · `package.departures.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/departures')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async departures(
+    @Param('id') id: string,
+    @Body() dto: SavePackageDeparturesDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveDepartures.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 2 · HU-CRU-13 · `package.fares.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/fares')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async fares(
+    @Param('id') id: string,
+    @Body() dto: SavePackageFaresDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveFares.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+}

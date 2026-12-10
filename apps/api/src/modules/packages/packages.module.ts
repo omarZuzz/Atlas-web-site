@@ -7,6 +7,19 @@ import { DestinationsModule } from '../destinations/destinations.module.js';
 import { MediaUsageRegistry } from '../media/application/media-usage.registry.js';
 import { MediaModule } from '../media/media.module.js';
 import { WebRevalidationModule } from '../../shared/web-revalidation/web-revalidation.module.js';
+import { PLAIN_TEXT_SANITIZER } from '../../shared/text/plain-text-sanitizer.js';
+import { SanitizeHtmlPlainTextSanitizer } from '../../shared/text/sanitize-html-plain-text.sanitizer.js';
+import { CheckPackageSlugUseCase } from './application/check-package-slug.use-case.js';
+import { CreatePackageUseCase } from './application/create-package.use-case.js';
+import { GetPackageUseCase } from './application/get-package.use-case.js';
+import { ListPackagesUseCase } from './application/list-packages.use-case.js';
+import { PackagePricingService } from './application/package-pricing.service.js';
+import { SavePackageDeparturesUseCase } from './application/save-package-departures.use-case.js';
+import { SavePackageFaresUseCase } from './application/save-package-fares.use-case.js';
+import { SavePackageGeneralUseCase } from './application/save-package-general.use-case.js';
+import { PACKAGE_REPOSITORY } from './domain/package.js';
+import { PrismaPackageRepository } from './infrastructure/prisma-package.repository.js';
+import { AdminPackagesController } from './interface/admin-packages.controller.js';
 import { TransitionPackageStatusUseCase } from './application/transition-package-status.use-case.js';
 import { PACKAGE_STATUS_REPOSITORY } from './domain/package-status.repository.js';
 import { PrismaPackageStatusRepository } from './infrastructure/prisma-package-status.repository.js';
@@ -16,19 +29,30 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
 
 /**
  * Módulo packages. Ver README.md.
- * TODO(packages): controllers y casos de uso de las historias de los módulos 04 a 08.
+ * Módulo 04: crear, leer y guardar los pasos 1 y 2 (HU-CRU-10 a HU-CRU-13). TODO(packages): pasos 3 a 8.
  */
 @Module({
   imports: [AuditModule, MediaModule, CatalogsModule, DestinationsModule, WebRevalidationModule],
-  controllers: [],
+  controllers: [AdminPackagesController],
   providers: [
     TransitionPackageStatusUseCase,
+    ListPackagesUseCase,
+    CheckPackageSlugUseCase,
+    CreatePackageUseCase,
+    GetPackageUseCase,
+    SavePackageGeneralUseCase,
+    SavePackageDeparturesUseCase,
+    SavePackageFaresUseCase,
+    PackagePricingService,
+    { provide: PACKAGE_REPOSITORY, useClass: PrismaPackageRepository },
+    { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
     { provide: PACKAGE_STATUS_REPOSITORY, useClass: PrismaPackageStatusRepository },
     PrismaPackagesMediaUsageProvider,
     PrismaPackagesDestinationUsageProvider,
     PrismaPackagesCatalogUsageProvider,
   ],
-  exports: [],
+  /** Para las tareas programadas (HU-CRU-31). */
+  exports: [PackagePricingService],
 })
 export class PackagesModule implements OnModuleInit {
   constructor(

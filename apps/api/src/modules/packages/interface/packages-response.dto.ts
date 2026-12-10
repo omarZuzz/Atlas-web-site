@@ -1,0 +1,146 @@
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  DEPARTURE_STATUSES,
+  INCLUSION_KINDS,
+  PACKAGE_DATE_MODES,
+  type DepartureStatus,
+  type PackageDateMode,
+  PACKAGE_VISIBLE_STATUSES,
+  PENALTY_TYPES,
+  type InclusionKind,
+  type PackageDetail,
+  type PackageListItem,
+  type PackageListResponse,
+  type PackageVisibleStatus,
+  type PenaltyType,
+  type SlugCheckResponse,
+} from '@atlas/shared';
+import { PaginationMetaDto } from '../../../shared/catalog/catalog-response.dto.js';
+import { ShipPreviewDto } from '../../catalogs/interface/ship-preview.dto.js';
+import { MediaFileDto } from '../../media/interface/media-response.dto.js';
+
+class RefDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+}
+
+class PortRefDto extends RefDto {
+  @ApiProperty() countryCode!: string;
+}
+
+class TipsDto {
+  @ApiProperty() included!: boolean;
+  @ApiProperty({ type: String, nullable: true }) prepaidPerNightUsd!: string | null;
+  @ApiProperty({ type: String, nullable: true }) onboardPerNightUsd!: string | null;
+}
+
+class PackageTierDto {
+  @ApiProperty() daysBeforeMin!: number;
+  @ApiProperty({ type: Number, nullable: true }) daysBeforeMax!: number | null;
+  @ApiProperty({ enum: PENALTY_TYPES }) penaltyType!: PenaltyType;
+  @ApiProperty() penaltyValue!: string;
+}
+
+class PackageInclusionDto {
+  @ApiProperty() itemId!: string;
+  @ApiProperty() label!: string;
+  @ApiProperty({ enum: INCLUSION_KINDS }) kind!: InclusionKind;
+  @ApiProperty({ type: String, nullable: true }) detail!: string | null;
+}
+
+class PackageDepartureDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: '2027-01-10' }) departureDate!: string;
+  @ApiProperty({ example: '2027-01-17' }) returnDate!: string;
+  @ApiProperty({ type: String, nullable: true, example: '799.00' }) priceFromUsd!: string | null;
+  @ApiProperty({ type: String, nullable: true }) taxesUsd!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) capacity!: number | null;
+  @ApiProperty({ enum: DEPARTURE_STATUSES }) status!: DepartureStatus;
+  @ApiProperty({ type: String, nullable: true }) saleClosesAt!: string | null;
+  @ApiProperty() hasFares!: boolean;
+}
+
+class PackageFareDto {
+  @ApiProperty() id!: string;
+  @ApiProperty({ type: String, nullable: true }) departureId!: string | null;
+  @ApiProperty() cabinCategoryId!: string;
+  @ApiProperty({ type: String, nullable: true }) variantId!: string | null;
+  @ApiProperty() isGuaranteed!: boolean;
+  @ApiProperty({ minimum: 1, maximum: 4 }) occupancy!: number;
+  @ApiProperty({ example: '457.00' }) programPriceUsd!: string;
+  @ApiProperty({ example: '342.00' }) taxesUsd!: string;
+  @ApiProperty({ example: '799.00', description: 'Calculado por la base' })
+  totalPerPersonUsd!: string;
+  @ApiProperty({ example: '1598.00', description: 'Calculado por la base' }) totalCabinUsd!: string;
+  @ApiProperty({ type: String, nullable: true }) previousPriceUsd!: string | null;
+}
+
+class PackageCabinCategoryDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: String, nullable: true }) description!: string | null;
+  @ApiProperty({ type: String, nullable: true }) sizeMinM2!: string | null;
+  @ApiProperty({ type: String, nullable: true }) sizeMaxM2!: string | null;
+  @ApiProperty({ type: MediaFileDto, nullable: true }) photo!: MediaFileDto | null;
+  @ApiProperty() isActive!: boolean;
+}
+
+export class PackageDetailDto implements PackageDetail {
+  @ApiProperty({ enum: PACKAGE_DATE_MODES }) dateMode!: PackageDateMode;
+  @ApiProperty() faresByDeparture!: boolean;
+  @ApiProperty({ type: String, nullable: true }) minPriceUsd!: string | null;
+  @ApiProperty({ type: String, nullable: true }) nextDepartureDate!: string | null;
+  @ApiProperty({ type: [PackageDepartureDto] }) departures!: PackageDepartureDto[];
+  @ApiProperty({ type: [RefDto] }) fareVariants!: RefDto[];
+  @ApiProperty({ type: [PackageFareDto] }) fares!: PackageFareDto[];
+  @ApiProperty({ type: [PackageCabinCategoryDto] }) cabinCategories!: PackageCabinCategoryDto[];
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: PACKAGE_VISIBLE_STATUSES }) status!: PackageVisibleStatus;
+  @ApiProperty() updatedAt!: string;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty({ type: ShipPreviewDto }) ship!: ShipPreviewDto;
+  @ApiProperty() title!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() summary!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty({ type: RefDto }) region!: RefDto;
+  @ApiProperty({ type: PortRefDto }) departurePort!: PortRefDto;
+  @ApiProperty({ type: RefDto, nullable: true }) specialEvent!: RefDto | null;
+  @ApiProperty() durationDays!: number;
+  @ApiProperty() durationNights!: number;
+  @ApiProperty({ type: MediaFileDto, nullable: true }) cover!: MediaFileDto | null;
+  @ApiProperty({ type: MediaFileDto, nullable: true }) pdf!: MediaFileDto | null;
+  @ApiProperty({ type: String, nullable: true }) pdfUrl!: string | null;
+  @ApiProperty({ type: [String] }) badges!: string[];
+  @ApiProperty({ type: String, nullable: true }) metaTitle!: string | null;
+  @ApiProperty({ type: String, nullable: true }) metaDescription!: string | null;
+  @ApiProperty({ type: TipsDto }) tips!: TipsDto;
+  @ApiProperty({ type: String, nullable: true }) conditionsBody!: string | null;
+  @ApiProperty({ type: [PackageTierDto] }) cancellationTiers!: PackageTierDto[];
+  @ApiProperty({ type: [PackageInclusionDto] }) inclusions!: PackageInclusionDto[];
+}
+
+export class PackageListItemDto implements PackageListItem {
+  @ApiProperty() id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() slug!: string;
+  @ApiProperty() shipName!: string;
+  @ApiProperty() cruiseLineName!: string;
+  @ApiProperty({ enum: PACKAGE_VISIBLE_STATUSES }) status!: PackageVisibleStatus;
+  @ApiProperty() updatedAt!: string;
+}
+
+export class PackageListResponseDto implements PackageListResponse {
+  @ApiProperty({ type: [PackageListItemDto] }) data!: PackageListItemDto[];
+  @ApiProperty({ type: PaginationMetaDto }) meta!: PaginationMetaDto;
+}
+
+export class CreatedPackageDto {
+  @ApiProperty() id!: string;
+}
+
+export class SlugCheckResponseDto implements SlugCheckResponse {
+  @ApiProperty() slug!: string;
+  @ApiProperty() available!: boolean;
+  @ApiProperty() suggestion!: string;
+}

@@ -6,5 +6,21 @@
 
 **Depende de (solo vía servicios públicos exportados):** catalogs, destinations, media, audit
 
-**Estado:** base del módulo 01: `TransitionPackageStatusUseCase` (punto único de cambio de estado, D-17 y D-22, acción auditada `package.status.update`), revalidación de la web (`HttpWebRevalidator`) y proveedor de usos de archivos para `media`. Desde el módulo 03 registra también sus proveedores de usos en `DestinationUsageRegistry` (regiones y eventos) y `CatalogUsageRegistry` (barcos, categorías de cabina, políticas, puertos e ítems "Incluye / No incluye"), consultando solo sus tablas (D-32). Al crear un paquete usará `ConditionTemplatesService` de `catalogs` para copiar la plantilla general (D-44). El resto llega en los módulos 04 a 08.
-Sigue la guía "Crear un módulo nuevo" de `AGENTS.md` y usa `health` como referencia.
+**Estado:** base del módulo 01: `TransitionPackageStatusUseCase` (punto único de cambio de estado, D-17 y D-22, acción auditada `package.status.update`), revalidación de la web (`HttpWebRevalidator`) y proveedor de usos de archivos para `media`. Desde el módulo 03 registra sus proveedores de usos en `DestinationUsageRegistry` y `CatalogUsageRegistry` (D-32). Módulo 04: pasos 1 y 2 del formulario (HU-CRU-10 a HU-CRU-13). Los pasos 3 a 8 llegan en los módulos 05 a 08.
+
+Lee los catálogos con `CatalogLookupService` y `ConditionTemplatesService` (catalogs), `DestinationLookupService` (destinations) y `MediaLookupService` (media); nunca sus tablas.
+
+**Servicio público:** `PackagePricingService.recalculate(packageId)` (HU-CRU-12 · criterio 4): precio desde de cada salida con tarifas, `min_price_usd` y `next_departure_date` (D-49, D-54). Guardar salidas o tarifas ya lo aplica dentro de su transacción; el servicio es para las tareas programadas.
+
+**Endpoints** (cada PUT recibe el `updatedAt` leído y responde 409 si cambió, RNF-CRU-15):
+
+| Método y ruta                                                                        | Permiso                                              | Qué hace                                                                                              |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/admin/packages`                                                         | `packages.view`, `packages.create` o `packages.edit` | Listado simple, sin la papelera (el listado con filtros llega en el módulo 07)                        |
+| `GET /api/v1/admin/packages/slug-check`                                              | `packages.create` o `packages.edit`                  | Si el slug está libre y, si no, el siguiente libre (`-2`, `-3`…)                                      |
+| `POST /api/v1/admin/packages`                                                        | `packages.create`                                    | Borrador con barco, título, región, puerto y noches (D-47); copia propinas, plantilla, tramos e ítems |
+| `GET /api/v1/admin/packages/:id`                                                     | `packages.view`, `packages.create` o `packages.edit` | El paquete con sus salidas, tarifas, variantes y las categorías del barco                             |
+| `PUT /api/v1/admin/packages/:id/general`                                             | `packages.edit`                                      | Paso 1 (`package.general.update`)                                                                     |
+| `PUT /api/v1/admin/packages/:id/departures`                                          | `packages.edit`                                      | Paso 2: modalidad y salidas, reemplazo completo (`package.departures.update`, D-51, D-53)             |
+| `PUT /api/v1/admin/packages/:id/fares`                                               | `packages.edit`                                      | Paso 2: tarifas y variantes, reemplazo completo (`package.fares.update`, D-53)                        |
+| Sigue la guía "Crear un módulo nuevo" de `AGENTS.md` y usa `health` como referencia. |

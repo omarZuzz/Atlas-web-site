@@ -30,3 +30,67 @@ export const SYSTEM_EXPIRED_REASONS = {
   DEADLINE_REACHED: 'Fecha límite cumplida',
   NO_ACTIVE_DEPARTURES: 'Sin salidas activas',
 } as const;
+
+/** HU-CRU-10 · Datos generales. */
+export const PACKAGE_GENERAL_MESSAGES = {
+  shipNotFound: 'El barco elegido ya no existe. Elige otro.',
+  shipNotSelectable:
+    'El barco elegido no se puede usar: está inactivo, su naviera está inactiva o no tiene categorías de cabina activas.',
+  shipChangeWithFares:
+    'El paquete ya tiene tarifas con las cabinas de su barco. Quítalas en el paso 2 antes de cambiar el barco.',
+  regionNotFound: 'La región elegida ya no existe. Elige otra.',
+  regionInactive: 'La región elegida está inactiva. Elige otra.',
+  portNotFound: 'El puerto de salida elegido ya no existe. Elige otro.',
+  portInactive: 'El puerto de salida elegido está inactivo. Elige otro.',
+  eventNotFound: 'El evento especial elegido ya no existe. Elige otro.',
+  eventNotSelectable: 'El evento especial elegido está inactivo o vencido. Elige otro.',
+  duration: (days: number, nights: number) =>
+    `La duración no es válida: ${days} día(s) y ${nights} noche(s). Las noches no pueden superar los días.`,
+  slugInvalid: 'El slug solo admite minúsculas, números y guiones (por ejemplo, caribe-y-bahamas).',
+  slugTaken: (suggestion: string) =>
+    `Ese slug ya lo usa otro paquete. Puedes usar «${suggestion}».`,
+  descriptionTooLong: (max: number, length: number) =>
+    `La descripción admite hasta ${max.toLocaleString('es-CL')} caracteres; tiene ${length.toLocaleString('es-CL')}.`,
+  badgesTooMany: (max: number, count: number) =>
+    `Las etiquetas admiten hasta ${max}; hay ${count}.`,
+  badgeDuplicated: (label: string) => `La etiqueta «${label}» está repetida.`,
+  coverNotFound: 'La imagen de portada ya no está en la biblioteca. Elige otra.',
+  coverProfile: 'La portada debe ser una foto JPG, PNG o WEBP.',
+  pdfNotFound: 'El PDF ya no está en la biblioteca. Elige otro.',
+  pdfProfile: 'El programa debe ser un PDF de hasta 10 MB.',
+  pdfBoth: 'Elige un PDF de la biblioteca o pega un enlace, no los dos.',
+} as const;
+
+const date = (value: string) => value.split('-').reverse().join('-');
+
+/** HU-CRU-11 y HU-CRU-12 · Paso 2: modalidad y salidas. Las filas se cuentan desde 1. */
+export const PACKAGE_DEPARTURE_MESSAGES = {
+  singleOnlyOne: (count: number) =>
+    `Con fecha única se admite una sola salida; hay ${count}. Cambia a varias salidas o deja solo una.`,
+  tooMany: (max: number, count: number) => `Se admiten hasta ${max} salidas; hay ${count}.`,
+  duplicated: (value: string, first: number, second: number) =>
+    `La fecha ${date(value)} está repetida en las filas ${first} y ${second}.`,
+  past: (row: number, value: string) =>
+    `La salida de la fila ${row} (${date(value)}) ya pasó: indica una fecha futura.`,
+  returnBefore: (row: number) => `En la fila ${row}, el regreso no puede ser anterior al zarpe.`,
+  expiredManual: (row: number) =>
+    `En la fila ${row}, el estado «Vencida» solo lo pone el sistema. Elige Activa o Agotada.`,
+  notFound: (row: number) => `La salida de la fila ${row} ya no existe. Recarga la página.`,
+  saleClosesAfter: (row: number) =>
+    `En la fila ${row}, el cierre de venta no puede ser posterior al zarpe.`,
+  faresWithoutDeparture: (count: number) =>
+    `Hay ${count} tarifa(s) para todas las salidas. Asígnales una salida en la tabla de tarifas antes de activar «Tarifas por salida».`,
+} as const;
+
+/** HU-CRU-13 · Tarifas por cabina. */
+export const PACKAGE_FARE_MESSAGES = {
+  tooMany: (max: number, count: number) => `Se admiten hasta ${max} tarifas; hay ${count}.`,
+  category: (row: number) =>
+    `La categoría de la fila ${row} no es una categoría activa del barco del paquete.`,
+  departure: (row: number) => `La salida de la fila ${row} no es de este paquete.`,
+  departureRequired: (row: number) =>
+    `En la fila ${row}, elige la salida: el paquete tiene tarifas por salida.`,
+  previousPrice: (row: number) => `El precio anterior debe ser mayor que el actual (fila ${row}).`,
+  duplicated: (first: number, second: number) =>
+    `Las filas ${first} y ${second} están duplicadas: misma categoría, variante y salida.`,
+} as const;
