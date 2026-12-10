@@ -52,3 +52,39 @@ export const CABIN_CATEGORY_MESSAGES = {
   inUse: (packages: number) =>
     `Está en uso en ${count(packages, 'paquete', 'paquetes')}; puedes desactivarla.`,
 } as const;
+
+export const PORT_MESSAGES = {
+  notFound: 'No encontramos el puerto.',
+  duplicate: (name: string, country: string) =>
+    `Ya existe el puerto «${name}» en ${country}. Búscalo en la lista.`,
+  duplicatedImage: 'La misma imagen está dos veces en el carrusel.',
+  imageNotFound: (count: number) =>
+    `${count} imagen(es) del carrusel ya no existen en la biblioteca. Quítalas o elige otras.`,
+  imageProfile: (count: number) =>
+    `${count} archivo(s) del carrusel no son fotos JPG, PNG o WEBP de hasta 8 MB.`,
+  inUse: (packages: number) =>
+    `Está en uso en ${count(packages, 'paquete', 'paquetes')}; puedes desactivarlo.`,
+  inUseUnknown: 'Está en uso; puedes desactivarlo.',
+} as const;
+
+export const INCLUSION_ITEM_MESSAGES = {
+  notFound: 'No encontramos el ítem.',
+  duplicate: (label: string) => `Ya existe el ítem «${label}». Úsalo en lugar de crear otro.`,
+  inUse: (packages: number) =>
+    `Está en uso en ${count(packages, 'paquete', 'paquetes')}; puedes desactivarlo.`,
+  inUseUnknown: 'Está en uso; puedes desactivarlo.',
+} as const;
+
+export const CRUISE_LINE_INCLUSION_MESSAGES = {
+  duplicated: 'Un ítem está dos veces en la lista. Déjalo una sola vez.',
+  itemNotFound: (count: number) =>
+    `${count} ítem(s) de la lista ya no existen en el catálogo. Quítalos y vuelve a guardar.`,
+  itemInactive: (labels: string) =>
+    `Estos ítems están inactivos y no se pueden agregar: ${labels}. Actívalos o elige otros.`,
+} as const;
+
+export const CONDITION_TEMPLATE_MESSAGES = {
+  bodyEmpty: 'Escribe el texto de la plantilla.',
+  bodyTooLong: (max: number, length: number) =>
+    `La plantilla admite hasta ${max.toLocaleString('es-CL')} caracteres; tiene ${length.toLocaleString('es-CL')}.`,
+} as const;
