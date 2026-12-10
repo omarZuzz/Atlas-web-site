@@ -47,6 +47,10 @@ export class InMemoryMedia implements MediaRepository {
     return Promise.resolve(media);
   }
 
+  findManyByIds(ids: readonly string[]): Promise<MediaFile[]> {
+    return Promise.resolve(ids.flatMap((id) => this.files.get(id) ?? []));
+  }
+
   findById(id: string): Promise<MediaFile | null> {
     return Promise.resolve(this.files.get(id) ?? null);
   }

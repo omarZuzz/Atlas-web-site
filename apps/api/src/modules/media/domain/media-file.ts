@@ -21,6 +21,7 @@ export type NewMediaFile = Omit<MediaFile, 'id' | 'createdAt' | 'updatedAt'>;
 export interface MediaRepository {
   create(data: NewMediaFile): Promise<MediaFile>;
   findById(id: string): Promise<MediaFile | null>;
+  findManyByIds(ids: readonly string[]): Promise<MediaFile[]>;
   findByStorageKey(storageKey: string): Promise<MediaFile | null>;
   /** Busca por nombre original o texto alternativo; del más reciente al más antiguo. */
   list(query: {

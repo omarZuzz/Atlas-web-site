@@ -23,6 +23,12 @@ export class PrismaMediaRepository implements MediaRepository {
     return toEntity(await this.prisma.mediaFile.create({ data }));
   }
 
+  async findManyByIds(ids: readonly string[]): Promise<MediaFile[]> {
+    if (ids.length === 0) return [];
+    const records = await this.prisma.mediaFile.findMany({ where: { id: { in: [...ids] } } });
+    return records.map(toEntity);
+  }
+
   async findById(id: string): Promise<MediaFile | null> {
     const record = await this.prisma.mediaFile.findUnique({ where: { id } });
     return record ? toEntity(record) : null;
