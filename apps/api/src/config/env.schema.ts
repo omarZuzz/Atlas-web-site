@@ -58,6 +58,12 @@ export const envSchema = z.object({
   CORS_ORIGINS: originList,
   WEB_REVALIDATE_URL: z.url(),
   REVALIDATE_SECRET: secret,
+  // ── Biblioteca de archivos (HU-CRU-50). Hoy solo disco local; S3/R2 queda como decisión abierta.
+  MEDIA_STORAGE_DRIVER: z.enum(['local']).default('local'),
+  /** Carpeta de los archivos subidos (relativa al directorio de trabajo de la API o absoluta). */
+  MEDIA_STORAGE_DIR: z.string().min(1).default('storage'),
+  /** Opcional: URL base pública si los archivos se publican con un CDN o dominio propio. */
+  MEDIA_PUBLIC_URL: z.url().optional(),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 });
 

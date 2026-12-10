@@ -24,23 +24,35 @@ enum UserStatus {
 }
 
 model User {
-  id                  String     @id @default(cuid())
-  email               String     @unique @db.VarChar(191)
-  passwordHash        String     @map("password_hash") @db.VarChar(255)
-  name                String     @db.VarChar(150)
-  status              UserStatus @default(ACTIVE)
+  id                 String     @id @default(cuid())
+  email              String     @unique @db.VarChar(191)
+  passwordHash       String     @map("password_hash") @db.VarChar(255)
+  name               String     @db.VarChar(150)
+  status             UserStatus @default(ACTIVE)
   /// Secreto TOTP cifrado con AES-256-GCM (TWO_FACTOR_ENCRYPTION_KEY). Nunca en texto plano.
-  twoFactorSecret     String?    @map("two_factor_secret") @db.Text
-  twoFactorEnabled    Boolean    @default(false) @map("two_factor_enabled")
+  twoFactorSecret    String?    @map("two_factor_secret") @db.Text
+  twoFactorEnabled   Boolean    @default(false) @map("two_factor_enabled")
   /// HU-PWD-02: la contraseña es la inicial asignada por el Admin y debe cambiarse al ingresar.
-  mustChangePassword  Boolean    @default(false) @map("must_change_password")
-  lastLoginAt         DateTime?  @map("last_login_at")
-  createdAt           DateTime   @default(now()) @map("created_at")
-  updatedAt           DateTime   @updatedAt @map("updated_at")
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  lastLoginAt        DateTime?  @map("last_login_at")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
 
   roles     UserRole[]
   sessions  Session[]
   auditLogs AuditLog[]
+
+  // Relaciones inversas hacia las tablas del módulo de cruceros (solo para el esquema;
+  // cada módulo consulta únicamente sus propias tablas).
+  uploadedMedia             MediaFile[]           @relation("MediaFileUploadedBy")
+  packagesCreated           Package[]             @relation("PackageCreatedBy")
+  packagesUpdated           Package[]             @relation("PackageUpdatedBy")
+  packagesApproved          Package[]             @relation("PackageApprovedBy")
+  packageRevisionsSubmitted PackageRevision[]     @relation("PackageRevisionSubmittedBy")
+  packageRevisionsReviewed  PackageRevision[]     @relation("PackageRevisionReviewedBy")
+  packageStatusChanges      PackageStatusChange[]
+  systemSettingsUpdated     SystemSetting[]
+  notifications             Notification[]
 
   @@map("users")
 }
@@ -150,18 +162,18 @@ model LoginAttempt {
 // ─── Módulo audit ────────────────────────────────────────────
 
 model AuditLog {
-  id         String   @id @default(cuid())
-  userId     String?  @map("user_id")
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
   /// Verbo de la acción, p. ej. `package.publish`
-  action     String   @db.VarChar(100)
-  entity     String   @db.VarChar(100)
-  entityId   String?  @map("entity_id") @db.VarChar(191)
-  before     Json?
-  after      Json?
-  ip         String?  @db.VarChar(64)
-  userAgent  String?  @map("user_agent") @db.VarChar(512)
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(100)
+  entityId  String?  @map("entity_id") @db.VarChar(191)
+  before    Json?
+  after     Json?
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @map("user_agent") @db.VarChar(512)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -169,4 +181,945 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Módulo de cruceros (docs/cruceros/atlas_modulo_cruceros.sql, migración modulo_cruceros).
+// Las restricciones CHECK y las columnas GENERATED viven en la base: Prisma no las modela.
+// No las elimines al generar migraciones (ver docs/cruceros/CONTEXTO.md).
+// ═══════════════════════════════════════════════════════════════
+
+// ─── Módulo media ────────────────────────────────────────────
+
+/// HU-CRU-50 Imágenes, PDF y logos subidos. Las demás tablas apuntan aquí.
+model MediaFile {
+  id           String   @id @default(cuid())
+  url          String   @db.VarChar(1024)
+  storageKey   String   @unique @map("storage_key") @db.VarChar(512)
+  originalName String?  @map("original_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(100)
+  sizeBytes    Int      @map("size_bytes") @db.UnsignedInt
+  width        Int?     @db.UnsignedInt
+  height       Int?     @db.UnsignedInt
+  altText      String?  @map("alt_text") @db.VarChar(255)
+  uploadedById String?  @map("uploaded_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  uploadedBy             User?                 @relation("MediaFileUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  cruiseLineLogos        CruiseLine[]
+  shipImages             ShipImage[]
+  cabinCategories        CabinCategory[]
+  portImages             PortImage[]
+  airlineLogos           Airline[]
+  hotels                 Hotel[]
+  highlightCards         HighlightCard[]
+  packageCovers          Package[]             @relation("PackageCoverMedia")
+  packagePdfs            Package[]             @relation("PackagePdfMedia")
+  packageRouteMaps       Package[]             @relation("PackageRouteMapMedia")
+  packageRouteMapsMobile Package[]             @relation("PackageRouteMapMobileMedia")
+  itineraryDayImages     PackageItineraryDay[]
+
+  @@index([uploadedById])
+  @@map("media_files")
+}
+
+// ─── Módulo catalogs ─────────────────────────────────────────
+
+/// HU-CRU-01 Navieras.
+model CruiseLine {
+  id                     String   @id @default(cuid())
+  name                   String   @unique @db.VarChar(120)
+  logoMediaId            String   @map("logo_media_id")
+  tipsPrepaidPerNightUsd Decimal? @map("tips_prepaid_per_night_usd") @db.Decimal(10, 2)
+  tipsOnboardPerNightUsd Decimal? @map("tips_onboard_per_night_usd") @db.Decimal(10, 2)
+  tipsNotes              String?  @map("tips_notes") @db.VarChar(500)
+  isActive               Boolean  @default(true) @map("is_active")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  logo                 MediaFile                    @relation(fields: [logoMediaId], references: [id], onDelete: Restrict)
+  ships                Ship[]
+  inclusionDefaults    CruiseLineInclusionDefault[]
+  conditionTemplates   ConditionTemplate[]
+  cancellationPolicies CancellationPolicy[]
+
+  @@index([logoMediaId])
+  @@map("cruise_lines")
+}
+
+/// HU-CRU-02 Barcos.
+model Ship {
+  id            String   @id @default(cuid())
+  cruiseLineId  String   @map("cruise_line_id")
+  name          String   @db.VarChar(120)
+  description   String   @db.Text
+  videoUrl      String?  @map("video_url") @db.VarChar(500)
+  yearBuilt     Int      @map("year_built") @db.UnsignedSmallInt
+  yearRenovated Int?     @map("year_renovated") @db.UnsignedSmallInt
+  tonnage       Int      @db.UnsignedInt
+  maxPassengers Int      @map("max_passengers") @db.UnsignedInt
+  totalCabins   Int?     @map("total_cabins") @db.UnsignedInt
+  crew          Int?     @db.UnsignedInt
+  lengthFt      Decimal? @map("length_ft") @db.Decimal(8, 2)
+  beamFt        Decimal? @map("beam_ft") @db.Decimal(8, 2)
+  flag          String?  @db.VarChar(80)
+  /// Calculada por MySQL: solo lectura. ROUND(tonnage / max_passengers).
+  spaceRatio    Int?     @map("space_ratio") @db.UnsignedInt
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  cruiseLine      CruiseLine      @relation(fields: [cruiseLineId], references: [id], onDelete: Restrict)
+  images          ShipImage[]
+  cabinCategories CabinCategory[]
+  packages        Package[]
+
+  @@unique([cruiseLineId, name])
+  @@map("ships")
+}
+
+/// HU-CRU-02 Galería del barco (mín. 4, máx. 12: se valida en la aplicación).
+model ShipImage {
+  id        String   @id @default(cuid())
+  shipId    String   @map("ship_id")
+  mediaId   String   @map("media_id")
+  sortOrder Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  isCover   Boolean  @default(false) @map("is_cover")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  ship  Ship      @relation(fields: [shipId], references: [id], onDelete: Cascade)
+  media MediaFile @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([shipId, mediaId])
+  @@index([mediaId])
+  @@map("ship_images")
+}
+
+/// HU-CRU-03 Categorías de cabina del barco.
+model CabinCategory {
+  id          String   @id @default(cuid())
+  shipId      String   @map("ship_id")
+  name        String   @db.VarChar(80)
+  description String?  @db.Text
+  sizeMinM2   Decimal? @map("size_min_m2") @db.Decimal(6, 2)
+  sizeMaxM2   Decimal? @map("size_max_m2") @db.Decimal(6, 2)
+  mediaId     String?  @map("media_id")
+  sortOrder   Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  ship  Ship          @relation(fields: [shipId], references: [id], onDelete: Cascade)
+  media MediaFile?    @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  fares PackageFare[]
+
+  @@unique([shipId, name])
+  @@index([mediaId])
+  @@map("cabin_categories")
+}
+
+/// HU-CRU-04 Puertos.
+model Port {
+  id               String   @id @default(cuid())
+  name             String   @db.VarChar(150)
+  /// ISO 3166-1 alfa-2
+  countryCode      String   @map("country_code") @db.Char(2)
+  shortDescription String?  @map("short_description") @db.VarChar(600)
+  mapUrl           String?  @map("map_url") @db.VarChar(500)
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  images            PortImage[]
+  departurePackages Package[]
+  itineraryDays     PackageItineraryDay[]
+
+  @@unique([name, countryCode])
+  @@map("ports")
+}
+
+/// HU-CRU-04 Imágenes del puerto (1 a 5, carrusel).
+model PortImage {
+  id        String   @id @default(cuid())
+  portId    String   @map("port_id")
+  mediaId   String   @map("media_id")
+  sortOrder Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  port  Port      @relation(fields: [portId], references: [id], onDelete: Cascade)
+  media MediaFile @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([portId, mediaId])
+  @@index([mediaId])
+  @@map("port_images")
+}
+
+/// HU-CRU-05 Aerolíneas.
+model Airline {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(120)
+  iataCode    String   @unique @map("iata_code") @db.Char(2)
+  logoMediaId String?  @map("logo_media_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  logo           MediaFile?             @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
+  flightSegments PackageFlightSegment[]
+
+  @@index([logoMediaId])
+  @@map("airlines")
+}
+
+/// HU-CRU-05 Aeropuertos.
+model Airport {
+  id          String   @id @default(cuid())
+  iataCode    String   @unique @map("iata_code") @db.Char(3)
+  name        String?  @db.VarChar(150)
+  city        String   @db.VarChar(120)
+  /// ISO 3166-1 alfa-2
+  countryCode String   @map("country_code") @db.Char(2)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  originSegments      PackageFlightSegment[] @relation("FlightSegmentOrigin")
+  destinationSegments PackageFlightSegment[] @relation("FlightSegmentDestination")
+
+  @@map("airports")
+}
+
+/// HU-CRU-06 Hoteles.
+model Hotel {
+  id               String   @id @default(cuid())
+  name             String   @db.VarChar(150)
+  city             String   @db.VarChar(120)
+  countryCode      String?  @map("country_code") @db.Char(2)
+  mediaId          String?  @map("media_id")
+  shortDescription String?  @map("short_description") @db.VarChar(600)
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  media MediaFile?         @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  stays PackageHotelStay[]
+
+  @@unique([name, city])
+  @@index([mediaId])
+  @@map("hotels")
+}
+
+enum InclusionSuggestedType {
+  INCLUDED
+  EXCLUDED
+  BOTH
+}
+
+enum InclusionKind {
+  INCLUDED
+  EXCLUDED
+}
+
+/// HU-CRU-07 Lista maestra de "Incluye / No incluye".
+model InclusionItem {
+  id            String                 @id @default(cuid())
+  label         String                 @unique @db.VarChar(150)
+  icon          String?                @db.VarChar(80)
+  suggestedType InclusionSuggestedType @default(BOTH) @map("suggested_type")
+  isActive      Boolean                @default(true) @map("is_active")
+  createdAt     DateTime               @default(now()) @map("created_at")
+  updatedAt     DateTime               @updatedAt @map("updated_at")
+
+  cruiseLineDefaults CruiseLineInclusionDefault[]
+  packageInclusions  PackageInclusion[]
+
+  @@map("inclusion_items")
+}
+
+/// HU-CRU-01 / HU-CRU-07 / HU-CRU-19 Plantilla de ítems habituales por naviera.
+model CruiseLineInclusionDefault {
+  cruiseLineId    String        @map("cruise_line_id")
+  inclusionItemId String        @map("inclusion_item_id")
+  kind            InclusionKind
+  detail          String?       @db.VarChar(500)
+  sortOrder       Int           @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  cruiseLine    CruiseLine    @relation(fields: [cruiseLineId], references: [id], onDelete: Cascade)
+  inclusionItem InclusionItem @relation(fields: [inclusionItemId], references: [id], onDelete: Cascade)
+
+  @@id([cruiseLineId, inclusionItemId])
+  @@index([inclusionItemId])
+  @@map("cruise_line_inclusion_defaults")
+}
+
+/// HU-CRU-01 / HU-CRU-08 Plantillas de condiciones. cruiseLineId null = plantilla general.
+model ConditionTemplate {
+  id           String   @id @default(cuid())
+  cruiseLineId String?  @map("cruise_line_id")
+  name         String   @db.VarChar(120)
+  /// HTML (texto enriquecido)
+  body         String   @db.LongText
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  cruiseLine CruiseLine? @relation(fields: [cruiseLineId], references: [id], onDelete: Cascade)
+  packages   Package[]
+
+  @@index([cruiseLineId])
+  @@map("condition_templates")
+}
+
+enum PenaltyType {
+  FIXED_USD_PER_PASSENGER
+  PERCENT_OF_TOTAL
+}
+
+/// HU-CRU-01 / HU-CRU-22 Plantilla de política de cancelación por naviera, con variante por duración.
+model CancellationPolicy {
+  id           String   @id @default(cuid())
+  cruiseLineId String   @map("cruise_line_id")
+  name         String   @db.VarChar(120)
+  minNights    Int?     @map("min_nights") @db.UnsignedSmallInt
+  maxNights    Int?     @map("max_nights") @db.UnsignedSmallInt
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  cruiseLine CruiseLine               @relation(fields: [cruiseLineId], references: [id], onDelete: Cascade)
+  tiers      CancellationPolicyTier[]
+  packages   Package[]
+
+  @@index([cruiseLineId])
+  @@map("cancellation_policies")
+}
+
+/// Tramos de la plantilla. daysBeforeMax null = "o más".
+model CancellationPolicyTier {
+  id            String      @id @default(cuid())
+  policyId      String      @map("policy_id")
+  daysBeforeMin Int         @map("days_before_min") @db.UnsignedSmallInt
+  daysBeforeMax Int?        @map("days_before_max") @db.UnsignedSmallInt
+  penaltyType   PenaltyType @map("penalty_type")
+  penaltyValue  Decimal     @map("penalty_value") @db.Decimal(10, 2)
+  sortOrder     Int         @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  policy CancellationPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@index([policyId])
+  @@map("cancellation_policy_tiers")
+}
+
+/// HU-CRU-20 Tarjetas "Lo mejor del viaje". isLibrary = reutilizable.
+model HighlightCard {
+  id          String   @id @default(cuid())
+  mediaId     String   @map("media_id")
+  title       String   @db.VarChar(60)
+  description String?  @db.VarChar(160)
+  isLibrary   Boolean  @default(false) @map("is_library")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  media             MediaFile          @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  packageHighlights PackageHighlight[]
+
+  @@index([mediaId])
+  @@index([isLibrary])
+  @@map("highlight_cards")
+}
+
+// ─── Módulo destinations ─────────────────────────────────────
+
+/// HU-CRU-09 / HU-CRU-10 Región o destino (filtros).
+model Region {
+  id        String   @id @default(cuid())
+  name      String   @unique @db.VarChar(100)
+  slug      String   @unique @db.VarChar(120)
+  sortOrder Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  packages Package[]
+
+  @@map("regions")
+}
+
+/// HU-CRU-09 / HU-CRU-10 Evento especial (ej. Cyber Day).
+model SpecialEvent {
+  id        String    @id @default(cuid())
+  name      String    @db.VarChar(120)
+  slug      String    @unique @db.VarChar(120)
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  packages Package[]
+
+  @@map("special_events")
+}
+
+// ─── Módulo packages ─────────────────────────────────────────
+
+/// Estados (D-17): en pantalla solo Publicado (PUBLISHED) e Inactivo (DRAFT o EXPIRED), más la
+/// Papelera (TRASHED). PENDING_REVIEW y REJECTED existen en la base pero no se usan.
+enum PackageStatus {
+  DRAFT
+  PENDING_REVIEW
+  REJECTED
+  PUBLISHED
+  EXPIRED
+  TRASHED
+}
+
+enum PackageDateMode {
+  SINGLE
+  MULTIPLE
+}
+
+enum PackageExpiredReason {
+  DEADLINE_REACHED
+  NO_ACTIVE_DEPARTURES
+}
+
+/// Paquete de crucero (HU-CRU-10 y siguientes).
+model Package {
+  id                     String                @id @default(cuid())
+  shipId                 String                @map("ship_id")
+  regionId               String                @map("region_id")
+  departurePortId        String                @map("departure_port_id")
+  specialEventId         String?               @map("special_event_id")
+  title                  String                @db.VarChar(120)
+  slug                   String                @unique @db.VarChar(160)
+  summary                String                @db.VarChar(300)
+  /// HTML
+  description            String                @db.LongText
+  durationDays           Int                   @map("duration_days") @db.UnsignedSmallInt
+  durationNights         Int                   @map("duration_nights") @db.UnsignedSmallInt
+  /// true = editada a mano; false = calculada desde el itinerario
+  durationIsManual       Boolean               @default(false) @map("duration_is_manual")
+  /// null = usar la portada del barco
+  coverMediaId           String?               @map("cover_media_id")
+  pdfMediaId             String?               @map("pdf_media_id")
+  pdfUrl                 String?               @map("pdf_url") @db.VarChar(500)
+  routeMapMediaId        String?               @map("route_map_media_id")
+  routeMapMobileMediaId  String?               @map("route_map_mobile_media_id")
+  metaTitle              String?               @map("meta_title") @db.VarChar(70)
+  metaDescription        String?               @map("meta_description") @db.VarChar(160)
+  dateMode               PackageDateMode       @default(SINGLE) @map("date_mode")
+  /// HU-CRU-13 CA3: true = tarifas por salida
+  faresByDeparture       Boolean               @default(false) @map("fares_by_departure")
+  includesFlights        Boolean               @default(false) @map("includes_flights")
+  tipsIncluded           Boolean               @default(false) @map("tips_included")
+  tipsPrepaidPerNightUsd Decimal?              @map("tips_prepaid_per_night_usd") @db.Decimal(10, 2)
+  tipsOnboardPerNightUsd Decimal?              @map("tips_onboard_per_night_usd") @db.Decimal(10, 2)
+  conditionTemplateId    String?               @map("condition_template_id")
+  /// Copia editable de la plantilla (HU-CRU-21)
+  conditionsBody         String?               @map("conditions_body") @db.LongText
+  /// Plantilla de origen; los tramos propios están en package_cancellation_tiers
+  cancellationPolicyId   String?               @map("cancellation_policy_id")
+  status                 PackageStatus         @default(DRAFT)
+  rejectionReason        String?               @map("rejection_reason") @db.VarChar(500)
+  /// HU-CRU-30 publicación programada
+  publishFrom            DateTime?             @map("publish_from")
+  /// HU-CRU-30 fecha límite de venta; obligatoria para publicar (CHECK packages_published_deadline_chk)
+  saleDeadlineAt         DateTime?             @map("sale_deadline_at")
+  publishedAt            DateTime?             @map("published_at")
+  expiredAt              DateTime?             @map("expired_at")
+  expiredReason          PackageExpiredReason? @map("expired_reason")
+  /// Borrado definitivo a los 30 días (D-18)
+  trashedAt              DateTime?             @map("trashed_at")
+  /// Precio "desde" calculado (caché para listado y orden)
+  minPriceUsd            Decimal?              @map("min_price_usd") @db.Decimal(12, 2)
+  /// Próxima salida activa (caché)
+  nextDepartureDate      DateTime?             @map("next_departure_date") @db.Date
+  createdById            String?               @map("created_by_id")
+  updatedById            String?               @map("updated_by_id")
+  approvedById           String?               @map("approved_by_id")
+  approvedAt             DateTime?             @map("approved_at")
+  createdAt              DateTime              @default(now()) @map("created_at")
+  updatedAt              DateTime              @updatedAt @map("updated_at")
+
+  ship                Ship                @relation(fields: [shipId], references: [id], onDelete: Restrict)
+  region              Region              @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  departurePort       Port                @relation(fields: [departurePortId], references: [id], onDelete: Restrict)
+  specialEvent        SpecialEvent?       @relation(fields: [specialEventId], references: [id], onDelete: SetNull)
+  coverMedia          MediaFile?          @relation("PackageCoverMedia", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  pdfMedia            MediaFile?          @relation("PackagePdfMedia", fields: [pdfMediaId], references: [id], onDelete: SetNull)
+  routeMapMedia       MediaFile?          @relation("PackageRouteMapMedia", fields: [routeMapMediaId], references: [id], onDelete: SetNull)
+  routeMapMobileMedia MediaFile?          @relation("PackageRouteMapMobileMedia", fields: [routeMapMobileMediaId], references: [id], onDelete: SetNull)
+  conditionTemplate   ConditionTemplate?  @relation(fields: [conditionTemplateId], references: [id], onDelete: SetNull)
+  cancellationPolicy  CancellationPolicy? @relation(fields: [cancellationPolicyId], references: [id], onDelete: SetNull)
+  createdBy           User?               @relation("PackageCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy           User?               @relation("PackageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  approvedBy          User?               @relation("PackageApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  badges            PackageBadge[]
+  slugRedirects     PackageSlugRedirect[]
+  revisions         PackageRevision[]
+  statusChanges     PackageStatusChange[]
+  departures        PackageDeparture[]
+  fareVariants      PackageFareVariant[]
+  fares             PackageFare[]
+  itineraryDays     PackageItineraryDay[]
+  hotelStays        PackageHotelStay[]
+  transfers         PackageTransfer[]
+  inclusions        PackageInclusion[]
+  highlights        PackageHighlight[]
+  cancellationTiers PackageCancellationTier[]
+  extras            PackageExtra[]
+  notifications     Notification[]
+
+  @@index([shipId])
+  @@index([regionId])
+  @@index([departurePortId])
+  @@index([specialEventId])
+  @@index([coverMediaId])
+  @@index([pdfMediaId])
+  @@index([routeMapMediaId])
+  @@index([routeMapMobileMediaId])
+  @@index([conditionTemplateId])
+  @@index([cancellationPolicyId])
+  @@index([status, saleDeadlineAt])
+  @@index([status, trashedAt])
+  @@index([createdById])
+  @@index([updatedById])
+  @@index([approvedById])
+  @@index([createdAt])
+  @@map("packages")
+}
+
+/// HU-CRU-10 Ventajas o etiquetas (sellos en la tarjeta).
+model PackageBadge {
+  id        String   @id @default(cuid())
+  packageId String   @map("package_id")
+  label     String   @db.VarChar(60)
+  sortOrder Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("package_badges")
+}
+
+/// HU-CRU-25 CA4 Redirecciones 301 al cambiar el slug de un paquete publicado.
+model PackageSlugRedirect {
+  id        String   @id @default(cuid())
+  packageId String   @map("package_id")
+  oldSlug   String   @unique @map("old_slug") @db.VarChar(160)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("package_slug_redirects")
+}
+
+enum PackageRevisionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DISCARDED
+}
+
+/// HU-CRU-25 CA1. Sin uso por ahora: no hay flujo de aprobación (D-17).
+model PackageRevision {
+  id            String                @id @default(cuid())
+  packageId     String                @map("package_id")
+  status        PackageRevisionStatus @default(PENDING)
+  /// Paquete completo con sus hijos, tal como quedaría al aprobar
+  payload       Json
+  submittedById String?               @map("submitted_by_id")
+  reviewedById  String?               @map("reviewed_by_id")
+  reviewedAt    DateTime?             @map("reviewed_at")
+  reviewComment String?               @map("review_comment") @db.VarChar(500)
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  package     Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  submittedBy User?   @relation("PackageRevisionSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?   @relation("PackageRevisionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([packageId, status])
+  @@index([submittedById])
+  @@index([reviewedById])
+  @@map("package_revisions")
+}
+
+enum PackageStatusTrigger {
+  USER
+  SYSTEM
+}
+
+/// HU-CRU-31 CA5 / HU-CRU-33 Historial de estados (persona o Sistema, cuándo y motivo).
+model PackageStatusChange {
+  id          String               @id @default(cuid())
+  packageId   String               @map("package_id")
+  fromStatus  PackageStatus?       @map("from_status")
+  toStatus    PackageStatus        @map("to_status")
+  triggeredBy PackageStatusTrigger @map("triggered_by")
+  userId      String?              @map("user_id")
+  reason      String?              @db.VarChar(255)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([packageId, createdAt])
+  @@index([userId])
+  @@map("package_status_changes")
+}
+
+enum DepartureStatus {
+  ACTIVE
+  SOLD_OUT
+  EXPIRED
+}
+
+/// HU-CRU-11 / HU-CRU-12 Salidas.
+model PackageDeparture {
+  id            String          @id @default(cuid())
+  packageId     String          @map("package_id")
+  departureDate DateTime        @map("departure_date") @db.Date
+  returnDate    DateTime        @map("return_date") @db.Date
+  /// Obligatorio si la salida no tiene tarifas por cabina; si las tiene, se calcula
+  priceFromUsd  Decimal?        @map("price_from_usd") @db.Decimal(12, 2)
+  taxesUsd      Decimal?        @map("taxes_usd") @db.Decimal(12, 2)
+  capacity      Int?            @db.UnsignedInt
+  status        DepartureStatus @default(ACTIVE)
+  /// Cierre de venta de la salida (HU-CRU-31 CA2)
+  saleClosesAt  DateTime?       @map("sale_closes_at")
+  expiredAt     DateTime?       @map("expired_at")
+  sortOrder     Int             @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  package        Package                @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  fares          PackageFare[]
+  flightSegments PackageFlightSegment[]
+  hotelStays     PackageHotelStay[]
+
+  @@unique([packageId, departureDate])
+  @@index([status, departureDate])
+  @@map("package_departures")
+}
+
+/// HU-CRU-13 / HU-CRU-23 Variantes de tarifa (ej. "Solo crucero", "+ Bebidas").
+model PackageFareVariant {
+  id        String   @id @default(cuid())
+  packageId String   @map("package_id")
+  name      String   @db.VarChar(80)
+  sortOrder Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  package Package        @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  fares   PackageFare[]
+  extras  PackageExtra[]
+
+  @@unique([packageId, name])
+  @@map("package_fare_variants")
+}
+
+/// HU-CRU-13 Tarifas por cabina. departureId null = aplica a todas las salidas.
+model PackageFare {
+  id                String   @id @default(cuid())
+  packageId         String   @map("package_id")
+  departureId       String?  @map("departure_id")
+  cabinCategoryId   String   @map("cabin_category_id")
+  variantId         String?  @map("variant_id")
+  isGuaranteed      Boolean  @default(true) @map("is_guaranteed")
+  /// 1 a 4 (CHECK package_fares_occupancy_chk)
+  occupancy         Int      @default(2) @db.UnsignedTinyInt
+  programPriceUsd   Decimal  @map("program_price_usd") @db.Decimal(12, 2)
+  taxesUsd          Decimal  @default(0.00) @map("taxes_usd") @db.Decimal(12, 2)
+  /// Calculada por MySQL: solo lectura. program_price_usd + taxes_usd.
+  totalPerPersonUsd Decimal? @map("total_per_person_usd") @db.Decimal(12, 2)
+  /// Calculada por MySQL: solo lectura. (program_price_usd + taxes_usd) * occupancy.
+  totalCabinUsd     Decimal? @map("total_cabin_usd") @db.Decimal(12, 2)
+  /// Se muestra tachado con % de descuento
+  previousPriceUsd  Decimal? @map("previous_price_usd") @db.Decimal(12, 2)
+  sortOrder         Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  package       Package             @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  departure     PackageDeparture?   @relation(fields: [departureId], references: [id], onDelete: Cascade)
+  cabinCategory CabinCategory       @relation(fields: [cabinCategoryId], references: [id], onDelete: Restrict)
+  variant       PackageFareVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([packageId])
+  @@index([departureId])
+  @@index([cabinCategoryId])
+  @@index([variantId])
+  @@map("package_fares")
+}
+
+enum ItineraryDayType {
+  PORT
+  AT_SEA
+}
+
+/// HU-CRU-15 Itinerario del crucero (día a día). portId obligatorio si dayType = PORT (regla de app).
+model PackageItineraryDay {
+  id                   String           @id @default(cuid())
+  packageId            String           @map("package_id")
+  dayNumber            Int              @map("day_number") @db.UnsignedSmallInt
+  dayType              ItineraryDayType @default(PORT) @map("day_type")
+  portId               String?          @map("port_id")
+  arrivalTime          DateTime?        @map("arrival_time") @db.Time(0)
+  departureTime        DateTime?        @map("departure_time") @db.Time(0)
+  note                 String?          @db.VarChar(150)
+  /// HU-CRU-15 CA4: imagen solo para este paquete
+  imageOverrideMediaId String?          @map("image_override_media_id")
+  /// HU-CRU-15 CA4: descripción solo para este paquete
+  descriptionOverride  String?          @map("description_override") @db.VarChar(600)
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  package            Package    @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  port               Port?      @relation(fields: [portId], references: [id], onDelete: Restrict)
+  imageOverrideMedia MediaFile? @relation(fields: [imageOverrideMediaId], references: [id], onDelete: SetNull)
+
+  @@unique([packageId, dayNumber])
+  @@index([portId])
+  @@index([imageOverrideMediaId])
+  @@map("package_itinerary_days")
+}
+
+enum FlightSegmentType {
+  OUTBOUND
+  RETURN
+  CONNECTION
+}
+
+/// HU-CRU-16 Itinerario aéreo, siempre ligado a una salida. Horas en hora local del aeropuerto.
+model PackageFlightSegment {
+  id                   String            @id @default(cuid())
+  departureId          String            @map("departure_id")
+  airlineId            String            @map("airline_id")
+  flightNumber         String            @map("flight_number") @db.VarChar(10)
+  originAirportId      String            @map("origin_airport_id")
+  destinationAirportId String            @map("destination_airport_id")
+  departsAtLocal       DateTime          @map("departs_at_local") @db.DateTime(0)
+  arrivesAtLocal       DateTime          @map("arrives_at_local") @db.DateTime(0)
+  segmentType          FlightSegmentType @map("segment_type")
+  sortOrder            Int               @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  departure          PackageDeparture @relation(fields: [departureId], references: [id], onDelete: Cascade)
+  airline            Airline          @relation(fields: [airlineId], references: [id], onDelete: Restrict)
+  originAirport      Airport          @relation("FlightSegmentOrigin", fields: [originAirportId], references: [id], onDelete: Restrict)
+  destinationAirport Airport          @relation("FlightSegmentDestination", fields: [destinationAirportId], references: [id], onDelete: Restrict)
+
+  @@index([departureId])
+  @@index([airlineId])
+  @@index([originAirportId])
+  @@index([destinationAirportId])
+  @@map("package_flight_segments")
+}
+
+enum HotelStayTiming {
+  PRE_CRUISE
+  POST_CRUISE
+}
+
+/// HU-CRU-17 Noches de hotel pre o post crucero. departureId null = todas las salidas.
+model PackageHotelStay {
+  id           String          @id @default(cuid())
+  packageId    String          @map("package_id")
+  departureId  String?         @map("departure_id")
+  hotelId      String          @map("hotel_id")
+  timing       HotelStayTiming
+  checkInDate  DateTime        @map("check_in_date") @db.Date
+  checkOutDate DateTime        @map("check_out_date") @db.Date
+  boardBasis   String?         @map("board_basis") @db.VarChar(100)
+  sortOrder    Int             @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  package   Package           @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  departure PackageDeparture? @relation(fields: [departureId], references: [id], onDelete: Cascade)
+  hotel     Hotel             @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+
+  @@index([packageId])
+  @@index([departureId])
+  @@index([hotelId])
+  @@map("package_hotel_stays")
+}
+
+/// HU-CRU-17 Traslados.
+model PackageTransfer {
+  id        String   @id @default(cuid())
+  packageId String   @map("package_id")
+  route     String   @db.VarChar(255)
+  sortOrder Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("package_transfers")
+}
+
+/// HU-CRU-19 Qué incluye y qué no incluye.
+model PackageInclusion {
+  id              String        @id @default(cuid())
+  packageId       String        @map("package_id")
+  inclusionItemId String        @map("inclusion_item_id")
+  kind            InclusionKind
+  detail          String?       @db.VarChar(500)
+  sortOrder       Int           @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  package       Package       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  inclusionItem InclusionItem @relation(fields: [inclusionItemId], references: [id], onDelete: Restrict)
+
+  @@unique([packageId, inclusionItemId])
+  @@index([inclusionItemId])
+  @@map("package_inclusions")
+}
+
+/// HU-CRU-20 Tarjetas "Lo mejor del viaje" elegidas para el paquete.
+model PackageHighlight {
+  packageId       String   @map("package_id")
+  highlightCardId String   @map("highlight_card_id")
+  sortOrder       Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  package       Package       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  highlightCard HighlightCard @relation(fields: [highlightCardId], references: [id], onDelete: Restrict)
+
+  @@id([packageId, highlightCardId])
+  @@index([highlightCardId])
+  @@map("package_highlights")
+}
+
+/// HU-CRU-22 Tramos propios de la política de cancelación del paquete.
+model PackageCancellationTier {
+  id            String      @id @default(cuid())
+  packageId     String      @map("package_id")
+  daysBeforeMin Int         @map("days_before_min") @db.UnsignedSmallInt
+  daysBeforeMax Int?        @map("days_before_max") @db.UnsignedSmallInt
+  penaltyType   PenaltyType @map("penalty_type")
+  penaltyValue  Decimal     @map("penalty_value") @db.Decimal(10, 2)
+  sortOrder     Int         @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("package_cancellation_tiers")
+}
+
+/// HU-CRU-23 Propinas y adicionales.
+model PackageExtra {
+  id          String   @id @default(cuid())
+  packageId   String   @map("package_id")
+  variantId   String?  @map("variant_id")
+  name        String   @db.VarChar(120)
+  description String?  @db.Text
+  priceUsd    Decimal? @map("price_usd") @db.Decimal(12, 2)
+  sortOrder   Int      @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  package Package             @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  variant PackageFareVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([packageId])
+  @@index([variantId])
+  @@map("package_extras")
+}
+
+// ─── Módulo exchange-rates ───────────────────────────────────
+
+/// HU-CRU-40 Historial del tipo de cambio. El sitio lee el último válido.
+model ExchangeRate {
+  id            String    @id @default(cuid())
+  baseCurrency  String    @default("USD") @map("base_currency") @db.Char(3)
+  quoteCurrency String    @default("CLP") @map("quote_currency") @db.Char(3)
+  /// null cuando la consulta falló
+  rate          Decimal?  @db.Decimal(14, 4)
+  /// ej. mindicador.cl, manual
+  source        String    @db.VarChar(60)
+  /// Fecha del indicador según la fuente
+  observedAt    DateTime? @map("observed_at")
+  fetchedAt     DateTime  @map("fetched_at")
+  isValid       Boolean   @default(true) @map("is_valid")
+  errorMessage  String?   @map("error_message") @db.VarChar(500)
+  rawPayload    Json?     @map("raw_payload")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([baseCurrency, quoteCurrency, isValid, fetchedAt], map: "exchange_rates_pair_valid_fetched_at_idx")
+  @@map("exchange_rates")
+}
+
+// ─── Módulo settings ─────────────────────────────────────────
+
+/// HU-CRU-30, HU-CRU-31, HU-CRU-40, HU-CRU-41 Configuración clave / valor JSON.
+model SystemSetting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?  @db.VarChar(255)
+  updatedById String?  @map("updated_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([updatedById])
+  @@map("system_settings")
+}
+
+// ─── Módulo notifications ────────────────────────────────────
+
+enum NotificationType {
+  PACKAGE_EXPIRING
+  PACKAGE_EXPIRED
+  PACKAGE_SUBMITTED
+  PACKAGE_APPROVED
+  PACKAGE_REJECTED
+  FX_STALE
+}
+
+/// HU-CRU-32 / HU-CRU-53 Avisos en el panel. dedupeKey evita repetir el mismo aviso.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  packageId String?          @map("package_id")
+  title     String           @db.VarChar(150)
+  body      String?          @db.VarChar(1000)
+  dedupeKey String?          @unique @map("dedupe_key")
+  readAt    DateTime?        @map("read_at")
+  emailedAt DateTime?        @map("emailed_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package Package? @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([packageId])
+  @@map("notifications")
 }

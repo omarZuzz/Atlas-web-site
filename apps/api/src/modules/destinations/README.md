@@ -2,7 +2,7 @@
 
 **Responsabilidad:** Destinos y regiones (país, ciudad, colecciones del mega menú, temporadas).
 
-**Tablas propias:** TODO
+**Tablas propias:** `regions`, `special_events`
 
 **Depende de (solo vía servicios públicos exportados):** audit
 
