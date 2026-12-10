@@ -13,3 +13,4 @@ export * from './inclusion-rules.js';
 export * from './condition-rules.js';
 export * from './package-rules.js';
 export * from './departure-rules.js';
+export * from './itinerary-rules.js';

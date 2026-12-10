@@ -14,3 +14,4 @@ export * from './inclusion.schema.js';
 export * from './condition-template.schema.js';
 export * from './package.schema.js';
 export * from './package-dates.schema.js';
+export * from './package-travel.schema.js';

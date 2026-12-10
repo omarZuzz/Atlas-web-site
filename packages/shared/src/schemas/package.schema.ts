@@ -4,6 +4,7 @@ import { PENALTY_TYPES } from '../policies/cancellation-tiers.js';
 import { PACKAGE_VISIBLE_STATUSES } from '../policies/package-rules.js';
 import { mediaFileSchema } from './media.schema.js';
 import { packageDatesSchema } from './package-dates.schema.js';
+import { packageTravelSchema } from './package-travel.schema.js';
 import { paginatedResponseSchema } from './pagination.schema.js';
 
 const option = z.object({ id: z.string(), name: z.string() });
@@ -38,7 +39,7 @@ export const packageListResponseSchema = paginatedResponseSchema(packageListItem
 export type PackageListResponse = z.infer<typeof packageListResponseSchema>;
 
 /** Paquete para el formulario (`GET /admin/packages/:id`). Montos en USD como texto decimal. */
-export const packageDetailSchema = packageDatesSchema.extend({
+export const packageDetailSchema = packageDatesSchema.merge(packageTravelSchema).extend({
   id: z.string(),
   status: z.enum(PACKAGE_VISIBLE_STATUSES),
   /** Se reenvía en cada PUT: si cambió, la API responde 409 (RNF-CRU-15). */
@@ -110,6 +111,8 @@ export interface SavePackageGeneralRequest {
   specialEventId: string | null;
   durationDays: number;
   durationNights: number;
+  /** Marcada, el itinerario no cambia los días ni las noches (HU-CRU-15 · criterio 3). */
+  durationIsManual: boolean;
   coverMediaId: string | null;
   pdfMediaId: string | null;
   pdfUrl: string | null;
