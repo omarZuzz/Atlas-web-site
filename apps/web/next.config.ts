@@ -18,7 +18,8 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  // La API sirve los archivos de la biblioteca (en desarrollo, http://localhost:3001).
+  `img-src 'self' data: blob: https:${apiOrigin ? ` ${apiOrigin}` : ''}`,
   "font-src 'self' data:",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}${isDev ? ' ws:' : ''}`,
   "frame-ancestors 'none'",

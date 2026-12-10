@@ -27,6 +27,8 @@ export interface ApiRequestOptions<TSchema extends z.ZodType> extends Omit<Reque
   schema: TSchema;
   /** Cuerpo JSON; se serializa automáticamente. */
   json?: unknown;
+  /** Cuerpo multipart (subida de archivos). El navegador pone el Content-Type con su boundary. */
+  formData?: FormData;
   /** Query string. Los valores undefined se omiten. */
   query?: Record<string, string | number | boolean | undefined>;
   /** Opciones de caché de Next.js (ISR por tags o tiempo). */
@@ -55,7 +57,7 @@ export const buildUrl = (path: string, query?: ApiRequestOptions<z.ZodType>['que
  */
 export async function apiRequest<TSchema extends z.ZodType>(
   path: string,
-  { schema, json, query, headers, ...init }: ApiRequestOptions<TSchema>,
+  { schema, json, formData, query, headers, ...init }: ApiRequestOptions<TSchema>,
 ): Promise<z.infer<TSchema>> {
   let response: Response;
   try {
@@ -67,7 +69,7 @@ export async function apiRequest<TSchema extends z.ZodType>(
         ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
-      body: json !== undefined ? JSON.stringify(json) : undefined,
+      body: formData ?? (json !== undefined ? JSON.stringify(json) : undefined),
     } as RequestInit);
   } catch {
     throw new ApiClientError(0, null, 'No se pudo conectar con la API');

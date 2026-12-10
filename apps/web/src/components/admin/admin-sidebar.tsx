@@ -12,20 +12,22 @@ export function AdminSidebar({ user }: { user: SessionUser }) {
     <aside className="flex w-full shrink-0 flex-col bg-navy text-white md:min-h-dvh md:w-64">
       <div className="px-6 py-5 font-serif text-xl text-gold-bright">{layoutCopy.adminTitle}</div>
       <nav aria-label="Panel" className="flex flex-1 flex-col pb-6 text-sm">
-        {adminNav.map((item) => (
-          <Link
-            key={item.label}
-            href={item.href}
-            className="flex items-center justify-between px-6 py-2 hover:bg-white/10"
-          >
-            {item.label}
-            {'soon' in item && item.soon ? (
-              <span className="rounded-pill bg-white/10 px-2 text-[10px] uppercase">
-                {layoutCopy.soonBadge}
-              </span>
-            ) : null}
-          </Link>
-        ))}
+        {adminNav
+          .filter((item) => !item.roles || item.roles.some((role) => user.roles.includes(role)))
+          .map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="flex items-center justify-between px-6 py-2 hover:bg-white/10"
+            >
+              {item.label}
+              {item.soon ? (
+                <span className="rounded-pill bg-white/10 px-2 text-[10px] uppercase">
+                  {layoutCopy.soonBadge}
+                </span>
+              ) : null}
+            </Link>
+          ))}
       </nav>
       <div className="border-t border-white/10 px-3 py-4">
         <div className="px-3 pb-3">
