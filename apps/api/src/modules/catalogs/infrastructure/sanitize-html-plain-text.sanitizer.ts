@@ -3,8 +3,8 @@ import sanitizeHtml from 'sanitize-html';
 import type { PlainTextSanitizer } from '../domain/ship.js';
 
 /**
- * D-38: la descripción del barco es texto plano en párrafos hasta que llegue el editor de
- * HU-CRU-08. Se quitan todas las etiquetas (y el contenido de `script`/`style`), se decodifican
+ * D-38 y D-44: la descripción del barco y la plantilla de condiciones son texto plano en párrafos
+ * (las viñetas son líneas que empiezan con "- "). No hay editor de texto enriquecido. Se quitan todas las etiquetas (y el contenido de `script`/`style`), se decodifican
  * las entidades y se normalizan los saltos de línea: como máximo una línea en blanco seguida.
  */
 @Injectable()

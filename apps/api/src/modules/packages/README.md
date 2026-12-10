@@ -6,5 +6,5 @@
 
 **Depende de (solo vía servicios públicos exportados):** catalogs, destinations, media, audit
 
-**Estado:** base del módulo 01: `TransitionPackageStatusUseCase` (punto único de cambio de estado, D-17 y D-22, acción auditada `package.status.update`), revalidación de la web (`HttpWebRevalidator`) y proveedor de usos de archivos para `media`. Desde el módulo 03 registra también sus proveedores de usos en `DestinationUsageRegistry` (regiones y eventos) y `CatalogUsageRegistry` (barcos, categorías de cabina y políticas), consultando solo sus tablas (D-32). El resto llega en los módulos 04 a 08.
+**Estado:** base del módulo 01: `TransitionPackageStatusUseCase` (punto único de cambio de estado, D-17 y D-22, acción auditada `package.status.update`), revalidación de la web (`HttpWebRevalidator`) y proveedor de usos de archivos para `media`. Desde el módulo 03 registra también sus proveedores de usos en `DestinationUsageRegistry` (regiones y eventos) y `CatalogUsageRegistry` (barcos, categorías de cabina, políticas, puertos e ítems "Incluye / No incluye"), consultando solo sus tablas (D-32). Al crear un paquete usará `ConditionTemplatesService` de `catalogs` para copiar la plantilla general (D-44). El resto llega en los módulos 04 a 08.
 Sigue la guía "Crear un módulo nuevo" de `AGENTS.md` y usa `health` como referencia.

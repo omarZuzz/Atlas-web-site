@@ -1,4 +1,4 @@
-import { spaceRatio } from '@atlas/shared';
+import { normalizeForSearch, spaceRatio } from '@atlas/shared';
 import type { CatalogListFilter, CatalogPage } from '../../src/shared/catalog/catalog-list.js';
 import type {
   CancellationPolicyData,
@@ -21,6 +21,22 @@ import type {
   ShipRecord,
   ShipRepository,
 } from '../../src/modules/catalogs/domain/ship.js';
+import type {
+  PortData,
+  PortRecord,
+  PortRepository,
+} from '../../src/modules/catalogs/domain/port.js';
+import type {
+  CruiseLineInclusionData,
+  CruiseLineInclusionRepository,
+  InclusionItemData,
+  InclusionItemRecord,
+  InclusionItemRepository,
+} from '../../src/modules/catalogs/domain/inclusion-item.js';
+import type {
+  ConditionTemplateRecord,
+  ConditionTemplateRepository,
+} from '../../src/modules/catalogs/domain/condition-template.js';
 import type { MediaFile } from '../../src/modules/media/domain/media-file.js';
 import { sameText } from './destination-fakes.js';
 import type { InMemoryMedia } from './media-fakes.js';
@@ -312,3 +328,150 @@ export const meravigliaInput = (cruiseLineId: string, photoIds: string[]): ShipD
   flag: null,
   images: photoIds.map((mediaId, index) => ({ mediaId, isCover: index === 0 })),
 });
+
+export class InMemoryPorts implements PortRepository {
+  readonly rows = new Map<string, PortRecord>();
+  private seq = 0;
+
+  list(filter: CatalogListFilter) {
+    const items = [...this.rows.values()]
+      .filter(
+        (p) =>
+          (filter.isActive === undefined || p.isActive === filter.isActive) &&
+          (!filter.search ||
+            normalizeForSearch(p.name).includes(normalizeForSearch(filter.search))),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return Promise.resolve(page(items, filter));
+  }
+  suggest(search: string | undefined, take: number) {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter(
+          (p) =>
+            p.isActive &&
+            (!search || normalizeForSearch(p.name).includes(normalizeForSearch(search))),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .slice(0, take),
+    );
+  }
+  findById(id: string) {
+    return Promise.resolve(this.rows.get(id) ?? null);
+  }
+  findByNameAndCountry(name: string, countryCode: string) {
+    return Promise.resolve(
+      [...this.rows.values()].find(
+        (p) => p.countryCode === countryCode && sameText(p.name, name),
+      ) ?? null,
+    );
+  }
+  create(data: PortData) {
+    this.seq += 1;
+    const row = { id: `port-${this.seq}`, isActive: true, updatedAt: new Date(), ...data };
+    this.rows.set(row.id, row);
+    return Promise.resolve(row);
+  }
+  update(id: string, data: PortData) {
+    const row = { ...this.rows.get(id)!, ...data, updatedAt: new Date() };
+    this.rows.set(id, row);
+    return Promise.resolve(row);
+  }
+  setActive(id: string, isActive: boolean) {
+    const row = { ...this.rows.get(id)!, isActive };
+    this.rows.set(id, row);
+    return Promise.resolve(row);
+  }
+  delete(id: string) {
+    this.rows.delete(id);
+    return Promise.resolve();
+  }
+}
+
+export class InMemoryInclusionItems implements InclusionItemRepository {
+  readonly rows = new Map<string, InclusionItemRecord>();
+  private seq = 0;
+
+  list(filter: CatalogListFilter) {
+    const items = [...this.rows.values()]
+      .filter(
+        (i) =>
+          (filter.isActive === undefined || i.isActive === filter.isActive) &&
+          (!filter.search ||
+            normalizeForSearch(i.label).includes(normalizeForSearch(filter.search))),
+      )
+      .sort((a, b) => a.label.localeCompare(b.label));
+    return Promise.resolve(page(items, filter));
+  }
+  listActive() {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter((i) => i.isActive)
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    );
+  }
+  findById(id: string) {
+    return Promise.resolve(this.rows.get(id) ?? null);
+  }
+  findManyByIds(ids: readonly string[]) {
+    return Promise.resolve(ids.flatMap((id) => (this.rows.has(id) ? [this.rows.get(id)!] : [])));
+  }
+  findByLabel(label: string) {
+    return Promise.resolve([...this.rows.values()].find((i) => sameText(i.label, label)) ?? null);
+  }
+  create(data: InclusionItemData) {
+    this.seq += 1;
+    const row = { id: `item-${this.seq}`, isActive: true, updatedAt: new Date(), ...data };
+    this.rows.set(row.id, row);
+    return Promise.resolve(row);
+  }
+  update(id: string, data: InclusionItemData) {
+    const row = { ...this.rows.get(id)!, ...data, updatedAt: new Date() };
+    this.rows.set(id, row);
+    return Promise.resolve(row);
+  }
+  setActive(id: string, isActive: boolean) {
+    const row = { ...this.rows.get(id)!, isActive };
+    this.rows.set(id, row);
+    return Promise.resolve(row);
+  }
+  delete(id: string) {
+    this.rows.delete(id);
+    return Promise.resolve();
+  }
+}
+
+export class InMemoryCruiseLineInclusions implements CruiseLineInclusionRepository {
+  readonly rows = new Map<string, CruiseLineInclusionData[]>();
+
+  listByCruiseLine(cruiseLineId: string) {
+    return Promise.resolve([...(this.rows.get(cruiseLineId) ?? [])]);
+  }
+  replace(cruiseLineId: string, items: readonly CruiseLineInclusionData[]) {
+    this.rows.set(
+      cruiseLineId,
+      items.map((item) => ({ ...item })),
+    );
+    return Promise.resolve();
+  }
+}
+
+/** D-44: la única plantilla general. */
+export class InMemoryConditionTemplates implements ConditionTemplateRepository {
+  template: ConditionTemplateRecord | null = null;
+  private clock = 0;
+
+  findGeneral(): Promise<ConditionTemplateRecord | null> {
+    return Promise.resolve(this.template ? { ...this.template } : null);
+  }
+
+  saveGeneral(body: string): Promise<ConditionTemplateRecord> {
+    this.clock += 1;
+    this.template = {
+      id: this.template?.id ?? 'plantilla-general',
+      body,
+      updatedAt: new Date(Date.UTC(2026, 11, 10, 0, 0, this.clock)),
+    };
+    return Promise.resolve({ ...this.template });
+  }
+}

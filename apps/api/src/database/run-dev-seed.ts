@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaAdapter } from '../shared/prisma/prisma-adapter.js';
+import { GENERAL_TEMPLATE_NAME, type InclusionIcon } from '@atlas/shared';
 import { placeholderPng, type Rgb } from './placeholder-png.js';
 
 /** Prefijo de los archivos que crea este seed: así se reconocen y no se duplican. */
@@ -15,7 +16,7 @@ const requireEnv = (name: string): string => {
 };
 
 /**
- * Datos de ejemplo de la parte A de catálogos (HU-CRU-09, 01, 02 y 03), tomados de las fichas del
+ * Datos de ejemplo de los catálogos (HU-CRU-09, 01 a 04, 07 y 08), tomados de las fichas del
  * cliente que usan las pruebas (MSC Meraviglia: 155.873 tn y 4.100 pasajeros). TODO(contenido): el año
  * de construcción y la ficha de Resilient Lady son referencias públicas que Atlas debe confirmar. No
  * se cargan propinas, políticas de cancelación ni fechas comerciales.
@@ -70,6 +71,60 @@ const LINE_COLORS: Record<string, readonly [Rgb, Rgb]> = {
     [150, 0, 30],
   ],
 };
+
+/** HU-CRU-04: los puertos de los ejemplos de la historia, con una foto de relleno cada uno. */
+const PORTS = [
+  {
+    name: 'Miami',
+    countryCode: 'US',
+    colors: [
+      [30, 110, 160],
+      [250, 200, 120],
+    ],
+  },
+  {
+    name: 'Ocean Cay',
+    countryCode: 'BS',
+    colors: [
+      [0, 140, 160],
+      [240, 230, 190],
+    ],
+  },
+  {
+    name: 'Barcelona',
+    countryCode: 'ES',
+    colors: [
+      [170, 80, 40],
+      [250, 210, 150],
+    ],
+  },
+] as const satisfies readonly { name: string; countryCode: string; colors: readonly [Rgb, Rgb] }[];
+
+/**
+ * HU-CRU-07: los ejemplos de la historia. El ícono es solo visual; el tipo sugerido queda en
+ * "Ambos" porque depende de cada naviera y paquete.
+ */
+const INCLUSION_ITEMS: readonly { label: string; icon: InclusionIcon }[] = [
+  { label: 'Tasas portuarias', icon: 'receipt' },
+  { label: 'Pensión completa', icon: 'utensils' },
+  { label: 'Propinas de naviera', icon: 'hand-holding-dollar' },
+  { label: 'Seguro de asistencia', icon: 'shield-halved' },
+  { label: 'Traslados aeropuerto–hotel–puerto', icon: 'bus' },
+  { label: 'Excursiones', icon: 'person-hiking' },
+  { label: 'Wifi', icon: 'wifi' },
+  { label: 'Bebidas alcohólicas', icon: 'martini-glass' },
+];
+
+/** HU-CRU-08 · criterio 1: solo los temas; el texto legal lo redacta Atlas. */
+const TEMPLATE_BODY = [
+  'TODO(contenido): Atlas debe redactar el texto de cada punto.',
+  '',
+  '- Pasaporte vigente por al menos 6 meses.',
+  '- Visados y vacunas.',
+  '- Alza de impuestos.',
+  '- Cabina garantizada.',
+  '- Itinerario sujeto a cambios.',
+].join('\n');
 
 const slugOf = (text: string) =>
   text
@@ -194,6 +249,42 @@ const seedShips = async (ctx: SeedContext, lineIds: Map<string, string>) => {
   }
 };
 
+const seedPorts = async (ctx: SeedContext) => {
+  for (const port of PORTS) {
+    const { name, countryCode } = port;
+    const found = await ctx.prisma.port.findUnique({
+      where: { name_countryCode: { name, countryCode } },
+    });
+    if (found) continue;
+    const mediaId = await ensurePng(
+      ctx,
+      `puerto-${slugOf(name)}`,
+      [1200, 750],
+      port.colors,
+      `Puerto de ${name}`,
+    );
+    await ctx.prisma.port.create({
+      data: { name, countryCode, images: { create: { mediaId, sortOrder: 0 } } },
+    });
+  }
+};
+
+const seedInclusions = async ({ prisma }: SeedContext) => {
+  for (const item of INCLUSION_ITEMS) {
+    await prisma.inclusionItem.upsert({
+      where: { label: item.label },
+      update: {},
+      create: { label: item.label, icon: item.icon, suggestedType: 'BOTH' },
+    });
+  }
+  const general = await prisma.conditionTemplate.findFirst({ where: { cruiseLineId: null } });
+  if (!general) {
+    await prisma.conditionTemplate.create({
+      data: { name: GENERAL_TEMPLATE_NAME, body: TEMPLATE_BODY },
+    });
+  }
+};
+
 /**
  * Seed de desarrollo de los catálogos: idempotente (no duplica ni pisa lo que se editó en el
  * panel) y **nunca corre en producción**. Uso: `npm run db:seed:dev`.
@@ -214,6 +305,8 @@ export const runDevSeed = async (): Promise<void> => {
   try {
     await seedDestinations(ctx);
     await seedShips(ctx, await seedCruiseLines(ctx));
+    await seedPorts(ctx);
+    await seedInclusions(ctx);
     console.warn('Datos de desarrollo de catálogos listos.');
   } finally {
     await prisma.$disconnect();
