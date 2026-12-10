@@ -1,0 +1,73 @@
+import type { Metadata } from 'next';
+import {
+  ApiRoutes,
+  catalogOptionsResponseSchema,
+  packageDetailSchema,
+  type CatalogOption,
+  type PackageDetail,
+} from '@atlas/shared';
+import { AdminAlert, AdminPageHeader } from '@/components/admin/catalog/admin-page-header';
+import { PackageEditor } from '@/components/admin/packages/package-editor';
+import { parseStep } from '@/components/admin/packages/package-steps';
+import { packageCopy as copy } from '@/data/package-copy';
+import { adminApiGet } from '@/lib/admin-api';
+import { packageLoadError } from '@/lib/admin-errors';
+import { getAdminSession } from '@/lib/admin-session';
+import { getPublicExchangeRate } from '@/lib/exchange-rate';
+import { can } from '@/lib/permissions';
+
+export const metadata: Metadata = { title: copy.metaTitle };
+
+/** EP-CRU-02: formulario de 8 pasos del paquete (`?paso=N`). */
+export default async function EditPackagePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ paso?: string | string[] }>;
+}) {
+  const id = encodeURIComponent((await params).id);
+  const step = parseStep((await searchParams).paso);
+  const [session, rate] = await Promise.all([getAdminSession(), getPublicExchangeRate()]);
+  let detail: PackageDetail | null = null;
+  let ships: CatalogOption[] = [];
+  let regions: CatalogOption[] = [];
+  let events: CatalogOption[] = [];
+  let message: string | null = null;
+  try {
+    const [detailResult, shipResult, regionResult, eventResult] = await Promise.all([
+      adminApiGet(`${ApiRoutes.adminPackages}/${id}`, packageDetailSchema),
+      adminApiGet(ApiRoutes.adminShipOptions, catalogOptionsResponseSchema),
+      adminApiGet(ApiRoutes.adminRegionOptions, catalogOptionsResponseSchema),
+      adminApiGet(ApiRoutes.adminSpecialEventOptions, catalogOptionsResponseSchema),
+    ]);
+    detail = detailResult;
+    ships = shipResult.data;
+    regions = regionResult.data;
+    events = eventResult.data;
+  } catch (error) {
+    message = packageLoadError(error);
+  }
+
+  return (
+    <section className="flex max-w-7xl flex-col gap-6">
+      <AdminPageHeader
+        eyebrow={detail ? `${copy.eyebrow} · ${copy.statuses[detail.status]}` : copy.eyebrow}
+        title={detail ? detail.title : copy.title}
+      />
+      {detail && can(session, 'packages.edit') ? (
+        <PackageEditor
+          detail={detail}
+          step={step}
+          ships={ships}
+          regions={regions}
+          events={events}
+          canCreatePort={can(session, 'catalogs.manage')}
+          rate={rate}
+        />
+      ) : (
+        <AdminAlert>{message ?? copy.forbidden}</AdminAlert>
+      )}
+    </section>
+  );
+}

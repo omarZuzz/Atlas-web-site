@@ -1,4 +1,5 @@
 import { catalogCopy } from '@/data/catalog-copy';
+import { packageCopy } from '@/data/package-copy';
 import { ApiClientError } from './api-client';
 
 /** Mensaje para el usuario de un error de la API en una acción del panel. */
@@ -17,3 +18,9 @@ export const adminLoadError = (error: unknown): string => {
   if (error instanceof ApiClientError && error.status === 404) return catalogCopy.errors.notFound;
   return catalogCopy.errors.load;
 };
+
+/** Como `adminLoadError`, pero con el mensaje de permiso de los paquetes. */
+export const packageLoadError = (error: unknown): string =>
+  error instanceof ApiClientError && error.status === 403
+    ? packageCopy.forbidden
+    : adminLoadError(error);

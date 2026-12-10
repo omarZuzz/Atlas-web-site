@@ -21,7 +21,11 @@ export const adminNav: readonly {
 }[] = [
   { href: '/admin', label: 'Resumen' },
   { href: '/admin', label: 'Reportes y métricas', soon: true },
-  { href: '/admin', label: 'Paquetes', soon: true },
+  {
+    href: '/admin/paquetes',
+    label: 'Paquetes',
+    permissions: ['packages.view', 'packages.create', 'packages.edit'],
+  },
   { href: '/admin', label: 'Destinos', soon: true },
   {
     href: '/admin/catalogos',
