@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/public/product-detail';
 import { findSample, samplePackages } from '@/data/sample-packages';
+import { getPublicExchangeRate } from '@/lib/exchange-rate';
 
 /**
  * Ficha de paquete con ISR: se genera estática y se regenera cada hora, o al instante
@@ -26,5 +27,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PackagePage({ params }: Props) {
   const item = await getPackage((await params).slug);
   if (!item) notFound();
-  return <ProductDetail item={item} />;
+  return <ProductDetail item={item} rate={await getPublicExchangeRate()} />;
 }

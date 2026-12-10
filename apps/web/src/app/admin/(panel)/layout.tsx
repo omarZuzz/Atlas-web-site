@@ -23,7 +23,7 @@ export default async function AdminPanelLayout({ children }: { children: ReactNo
 
   return (
     <div className="flex flex-col md:flex-row">
-      <AdminSidebar user={session.user} />
+      <AdminSidebar session={session} />
       <main className="flex-1 px-4 py-8 md:px-10">{children}</main>
     </div>
   );

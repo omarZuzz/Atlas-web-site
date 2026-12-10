@@ -1,4 +1,4 @@
-import type { RoleName } from '@atlas/shared';
+import type { PermissionKey, RoleName } from '@atlas/shared';
 
 /** Navegación y textos de layout. TODO(contenido): validar con el cliente. */
 export const publicNav = [
@@ -8,12 +8,16 @@ export const publicNav = [
   { href: '/cruceros/caribe-occidental', label: 'Cruceros' },
 ] as const;
 
-/** `roles`: si se indica, el ítem solo se muestra a esos roles (la API valida igual). */
+/**
+ * `roles` / `permissions`: si se indican, el ítem solo se muestra a quien tenga alguno de esos roles
+ * o permisos. Es solo para ocultar: la API valida igual.
+ */
 export const adminNav: readonly {
   href: string;
   label: string;
   soon?: boolean;
   roles?: readonly RoleName[];
+  permissions?: readonly [PermissionKey, ...PermissionKey[]];
 }[] = [
   { href: '/admin', label: 'Resumen' },
   { href: '/admin', label: 'Reportes y métricas', soon: true },
@@ -24,6 +28,11 @@ export const adminNav: readonly {
   { href: '/admin', label: 'Reservas', soon: true },
   { href: '/admin', label: 'Partners y conexiones', soon: true },
   { href: '/admin/roles', label: 'Usuarios y roles', roles: ['ADMIN'] },
+  {
+    href: '/admin/configuracion/tipo-de-cambio',
+    label: 'Tipo de cambio',
+    permissions: ['settings.exchange'],
+  },
   { href: '/admin', label: 'Auditoría', soon: true },
 ];
 

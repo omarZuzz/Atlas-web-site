@@ -1,11 +1,13 @@
 import Link from 'next/link';
-import type { SessionUser } from '@atlas/shared';
+import type { AdminMeResponse } from '@atlas/shared';
 import { sessionCopy } from '@/data/admin-auth-copy';
 import { adminNav, layoutCopy } from '@/data/navigation';
+import { can } from '@/lib/permissions';
 import { LogoutButton } from './logout-button';
 
 // TODO(TEC-03): reemplazar por el shell definitivo del panel (estilo de la referencia, con Atlas).
-export function AdminSidebar({ user }: { user: SessionUser }) {
+export function AdminSidebar({ session }: { session: AdminMeResponse }) {
+  const { user } = session;
   const roles = user.roles.map((role) => sessionCopy.roleLabels[role]).join(' · ');
 
   return (
@@ -14,6 +16,7 @@ export function AdminSidebar({ user }: { user: SessionUser }) {
       <nav aria-label="Panel" className="flex flex-1 flex-col pb-6 text-sm">
         {adminNav
           .filter((item) => !item.roles || item.roles.some((role) => user.roles.includes(role)))
+          .filter((item) => !item.permissions || can(session, ...item.permissions))
           .map((item) => (
             <Link
               key={item.label}

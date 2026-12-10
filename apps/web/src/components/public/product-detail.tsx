@@ -1,10 +1,22 @@
+import type { CurrentExchangeRate } from '@atlas/shared';
+import { CurrencyProvider } from '@/components/public/currency/currency-provider';
+import { CurrencyToggle } from '@/components/public/currency/currency-toggle';
+import { CurrencyNote, PublicPrice } from '@/components/public/currency/public-price';
 import { PlaceholderNotice } from '@/components/public/placeholder-notice';
 import { productCopy } from '@/data/pages-copy';
 import type { SamplePackage } from '@/data/sample-packages';
-import { formatUsd } from '@/lib/format';
 
-/** Ficha reutilizada por paquetes y cruceros (placeholder sin lógica de negocio). */
-export function ProductDetail({ item }: { item: SamplePackage }) {
+/**
+ * Ficha reutilizada por paquetes y cruceros (placeholder sin lógica de negocio).
+ * Los precios se alternan entre USD y CLP sin recargar (HU-CRU-14 · criterio 2).
+ */
+export function ProductDetail({
+  item,
+  rate,
+}: {
+  item: SamplePackage;
+  rate: CurrentExchangeRate | null;
+}) {
   return (
     <article className="flex flex-col gap-8">
       <PlaceholderNotice />
@@ -37,21 +49,27 @@ export function ProductDetail({ item }: { item: SamplePackage }) {
           </section>
         </div>
 
-        <aside className="h-fit rounded-card p-6 shadow-soft">
-          <p className="text-sm">{productCopy.from}</p>
-          <p className="font-serif text-4xl text-navy">{formatUsd(item.priceFromUsd)}</p>
-          <p className="text-sm">
-            {productCopy.perPerson} · {productCopy.nights(item.nights)}
-          </p>
-          {/* TODO(integraciones): enlazar al motor de reservas por producto. */}
-          <button
-            type="button"
-            disabled
-            className="optical-center mt-4 w-full rounded-pill bg-navy py-3 font-bold text-white disabled:opacity-60"
-          >
-            {productCopy.book}
-          </button>
-        </aside>
+        <CurrencyProvider rate={rate}>
+          <aside className="h-fit rounded-card p-6 shadow-soft">
+            <div className="mb-3 flex justify-end">
+              <CurrencyToggle />
+            </div>
+            <p className="text-sm">{productCopy.from}</p>
+            <PublicPrice usd={item.priceFromUsd} className="block font-serif text-4xl text-navy" />
+            <p className="text-sm">
+              {productCopy.perPerson} · {productCopy.nights(item.nights)}
+            </p>
+            {/* TODO(integraciones): enlazar al motor de reservas por producto. */}
+            <button
+              type="button"
+              disabled
+              className="optical-center mt-4 w-full rounded-pill bg-navy py-3 font-bold text-white disabled:opacity-60"
+            >
+              {productCopy.book}
+            </button>
+            <CurrencyNote className="mt-3 text-xs text-gray-600" />
+          </aside>
+        </CurrencyProvider>
       </div>
     </article>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductDetail } from '@/components/public/product-detail';
 import { findSample, samplePackages } from '@/data/sample-packages';
+import { getPublicExchangeRate } from '@/lib/exchange-rate';
 
 export const revalidate = 3600;
 
@@ -22,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CruisePage({ params }: Props) {
   const item = await getCruise((await params).slug);
   if (!item) notFound();
-  return <ProductDetail item={item} />;
+  return <ProductDetail item={item} rate={await getPublicExchangeRate()} />;
 }
