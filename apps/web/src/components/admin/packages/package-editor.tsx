@@ -6,6 +6,9 @@ import type { CatalogOption, CurrentExchangeRate, PackageDetail } from '@atlas/s
 import { packageCopy as copy } from '@/data/package-copy';
 import { PackageDatesStep } from './package-dates-step';
 import { PackageGeneralForm } from './package-general-form';
+import { PackageItineraryStep } from './package-itinerary-step';
+import { PackageRouteStep } from './package-route-step';
+import { PackageTravelStep } from './package-travel-step';
 import { PACKAGE_STEP_COUNT, stepHref } from './package-steps';
 
 /**
@@ -90,6 +93,16 @@ export function PackageEditor({
         />
       ) : step === 2 ? (
         <PackageDatesStep initial={detail} rate={rate} onDirtyChange={onDirtyChange} />
+      ) : step === 3 ? (
+        <PackageItineraryStep
+          initial={detail}
+          canCreatePort={canCreatePort}
+          onDirtyChange={onDirtyChange}
+        />
+      ) : step === 4 ? (
+        <PackageTravelStep initial={detail} onDirtyChange={onDirtyChange} />
+      ) : step === 6 ? (
+        <PackageRouteStep initial={detail} onDirtyChange={onDirtyChange} />
       ) : (
         <p className="max-w-3xl rounded-card bg-white p-6 text-gray-600 shadow-card">
           {copy.steps.soon}

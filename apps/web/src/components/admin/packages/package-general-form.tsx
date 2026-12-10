@@ -30,6 +30,7 @@ import { adminActionError } from '@/lib/admin-errors';
 import { apiClient } from '@/lib/api-client';
 import {
   sameGeneral,
+  durationFromItinerary,
   toGeneralDraft,
   toGeneralRequest,
   validateGeneral,
@@ -96,6 +97,7 @@ export function PackageGeneralForm({
   const [detail, setDetail] = useState(initial);
   const [saved, setSaved] = useState(() => toGeneralDraft(initial));
   const [draft, setDraft] = useState(saved);
+  const fromItinerary = durationFromItinerary(detail, draft.durationIsManual);
   const [slugEdited, setSlugEdited] = useState(true);
   const [slugNote, setSlugNote] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
@@ -256,6 +258,7 @@ export function PackageGeneralForm({
             label={copy.fields.nights}
             inputMode="numeric"
             value={draft.durationNights}
+            readOnly={fromItinerary}
             onChange={(event) => update({ durationNights: event.target.value })}
           />
           <AuthField
@@ -263,12 +266,25 @@ export function PackageGeneralForm({
             label={copy.fields.days}
             inputMode="numeric"
             value={draft.durationDays}
+            readOnly={fromItinerary}
             onChange={(event) => update({ durationDays: event.target.value })}
           />
         </div>
+        <label className="flex items-start gap-2 px-1 text-sm text-navy">
+          <input
+            type="checkbox"
+            checked={draft.durationIsManual}
+            onChange={(event) => update({ durationIsManual: event.target.checked })}
+            className="mt-1"
+          />
+          <span>
+            <span className="font-bold">{copy.fields.durationManual}</span>
+            <span className="block text-xs text-gray-600">{copy.fields.durationManualHint}</span>
+          </span>
+        </label>
         <p className={`-mt-2 px-1 text-xs ${show('duration') ? 'text-danger' : 'text-gray-600'}`}>
           {show('duration') ??
-            `${copy.fields.durationHint} ${copy.errors.nights(PACKAGE_NIGHTS.min, PACKAGE_NIGHTS.max)}`}
+            `${fromItinerary ? copy.fields.durationFromItinerary : copy.fields.durationHint} ${copy.errors.nights(PACKAGE_NIGHTS.min, PACKAGE_NIGHTS.max)}`}
         </p>
       </section>
 

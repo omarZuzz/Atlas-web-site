@@ -31,6 +31,7 @@ export interface GeneralDraft {
   specialEventId: string;
   durationDays: string;
   durationNights: string;
+  durationIsManual: boolean;
   cover: MediaFile | null;
   pdf: MediaFile | null;
   pdfUrl: string;
@@ -71,6 +72,7 @@ export const toGeneralDraft = (detail: PackageDetail): GeneralDraft => ({
   specialEventId: detail.specialEvent?.id ?? '',
   durationDays: String(detail.durationDays),
   durationNights: String(detail.durationNights),
+  durationIsManual: detail.durationIsManual,
   cover: detail.cover,
   pdf: detail.pdf,
   pdfUrl: detail.pdfUrl ?? '',
@@ -135,6 +137,7 @@ export const toGeneralRequest = (
   specialEventId: draft.specialEventId || null,
   durationDays: Number(draft.durationDays),
   durationNights: Number(draft.durationNights),
+  durationIsManual: draft.durationIsManual,
   coverMediaId: draft.cover?.id ?? null,
   pdfMediaId: draft.pdf?.id ?? null,
   pdfUrl: draft.pdfUrl.trim() || null,
@@ -142,6 +145,13 @@ export const toGeneralRequest = (
   metaTitle: draft.metaTitle.trim() || null,
   metaDescription: draft.metaDescription.trim() || null,
 });
+
+/**
+ * D-57: sin "Duración manual", la duración la fija el itinerario (días = N, noches = N − 1) cuando
+ * este tiene 2 días o más; en ese caso los campos no se editan en el paso 1.
+ */
+export const durationFromItinerary = (detail: PackageDetail, manual: boolean): boolean =>
+  !manual && detail.itineraryDays.length >= 2;
 
 /** Para el aviso de cambios sin guardar. */
 export const sameGeneral = (a: GeneralDraft, b: GeneralDraft): boolean =>

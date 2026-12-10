@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  durationFromItinerary,
   sameGeneral,
   toGeneralDraft,
   toGeneralRequest,
@@ -77,5 +78,26 @@ describe('alta del paquete (D-47)', () => {
   it('marca los obligatorios', () => {
     const errors = validateCreate({ ...valid, shipId: '', title: ' ', port: null });
     expect(errors).toMatchObject({ shipId: 'required', title: 'required', port: 'required' });
+  });
+});
+
+describe('paso 1 · duración manual (D-57)', () => {
+  const day = {
+    dayType: 'PORT' as const,
+    port: null,
+    arrivalTime: null,
+    departureTime: null,
+    note: null,
+    image: null,
+    descriptionOverride: null,
+  };
+  it('con 2 días o más en el itinerario, la duración no se edita salvo que sea manual', () => {
+    const withDays = { ...detail, itineraryDays: [day, day] };
+    expect(durationFromItinerary(withDays, false)).toBe(true);
+    expect(durationFromItinerary(withDays, true)).toBe(false);
+    expect(durationFromItinerary(detail, false)).toBe(false);
+    expect(
+      toGeneralRequest({ ...toGeneralDraft(detail), durationIsManual: true }, 'v').durationIsManual,
+    ).toBe(true);
   });
 });

@@ -57,6 +57,14 @@ export const detail: PackageDetail = {
   departures: [],
   fareVariants: [],
   fares: [],
+  durationIsManual: false,
+  itineraryDays: [],
+  includesFlights: false,
+  flights: [],
+  hotelStays: [],
+  transfers: [],
+  routeMap: null,
+  routeMapMobile: null,
   cabinCategories: [
     {
       id: 'cabin-interior',
