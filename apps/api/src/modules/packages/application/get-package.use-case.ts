@@ -33,13 +33,27 @@ export class GetPackageUseCase {
       this.catalogs.port(record.departurePortId),
       record.specialEventId ? this.destinations.specialEvent(record.specialEventId) : null,
       this.media.findViews(
-        [record.coverMediaId, record.pdfMediaId].filter((value): value is string => !!value),
+        [
+          record.coverMediaId,
+          record.pdfMediaId,
+          record.routeMapMediaId,
+          record.routeMapMobileMediaId,
+          ...record.itineraryDays.map((day) => day.imageMediaId),
+        ].filter((value): value is string => !!value),
       ),
       this.catalogs.inclusionLabels(record.inclusions.map((row) => row.inclusionItemId)),
       this.catalogs.cabinCategories(record.shipId),
     ]);
     const file = (fileId: string | null): MediaFile | null =>
       fileId ? (files.get(fileId) ?? null) : null;
+    const portIds = [
+      ...new Set(record.itineraryDays.flatMap((day) => (day.portId ? [day.portId] : []))),
+    ];
+    const ports = new Map(
+      (await Promise.all(portIds.map((portId) => this.catalogs.port(portId)))).flatMap((row) =>
+        row ? [[row.id, row] as const] : [],
+      ),
+    );
     if (!ship) throw new Error(`El barco ${record.shipId} del paquete ${record.id} no existe`);
 
     return {
@@ -101,6 +115,27 @@ export class GetPackageUseCase {
           timesUsd(addUsd(fare.programPriceUsd, fare.taxesUsd), fare.occupancy),
       })),
       cabinCategories: cabins,
+      durationIsManual: record.durationIsManual,
+      itineraryDays: record.itineraryDays.map((day) => {
+        const dayPort = day.portId ? ports.get(day.portId) : undefined;
+        return {
+          dayType: day.dayType,
+          port: dayPort
+            ? { id: dayPort.id, name: dayPort.name, countryCode: dayPort.countryCode }
+            : null,
+          arrivalTime: day.arrivalTime,
+          departureTime: day.departureTime,
+          note: day.note,
+          image: file(day.imageMediaId),
+          descriptionOverride: day.descriptionOverride,
+        };
+      }),
+      includesFlights: record.includesFlights,
+      flights: record.flights.map((segment) => ({ ...segment })),
+      hotelStays: record.hotelStays.map((stay) => ({ ...stay })),
+      transfers: [...record.transfers],
+      routeMap: file(record.routeMapMediaId),
+      routeMapMobile: file(record.routeMapMobileMediaId),
     };
   }
 }

@@ -17,6 +17,9 @@ import { PackagePricingService } from './application/package-pricing.service.js'
 import { SavePackageDeparturesUseCase } from './application/save-package-departures.use-case.js';
 import { SavePackageFaresUseCase } from './application/save-package-fares.use-case.js';
 import { SavePackageGeneralUseCase } from './application/save-package-general.use-case.js';
+import { SavePackageItineraryUseCase } from './application/save-package-itinerary.use-case.js';
+import { SavePackageRouteUseCase } from './application/save-package-route.use-case.js';
+import { SavePackageTravelUseCase } from './application/save-package-travel.use-case.js';
 import { PACKAGE_REPOSITORY } from './domain/package.js';
 import { PrismaPackageRepository } from './infrastructure/prisma-package.repository.js';
 import { AdminPackagesController } from './interface/admin-packages.controller.js';
@@ -29,7 +32,7 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
 
 /**
  * Módulo packages. Ver README.md.
- * Módulo 04: crear, leer y guardar los pasos 1 y 2 (HU-CRU-10 a HU-CRU-13). TODO(packages): pasos 3 a 8.
+ * Módulos 04 y 05: pasos 1 a 4 y la ruta del paso 6 (HU-CRU-10 a HU-CRU-18). TODO(packages): pasos 5 a 8.
  */
 @Module({
   imports: [AuditModule, MediaModule, CatalogsModule, DestinationsModule, WebRevalidationModule],
@@ -44,6 +47,9 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     SavePackageDeparturesUseCase,
     SavePackageFaresUseCase,
     PackagePricingService,
+    SavePackageItineraryUseCase,
+    SavePackageTravelUseCase,
+    SavePackageRouteUseCase,
     { provide: PACKAGE_REPOSITORY, useClass: PrismaPackageRepository },
     { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
     { provide: PACKAGE_STATUS_REPOSITORY, useClass: PrismaPackageStatusRepository },

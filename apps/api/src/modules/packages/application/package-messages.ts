@@ -94,3 +94,34 @@ export const PACKAGE_FARE_MESSAGES = {
   duplicated: (first: number, second: number) =>
     `Las filas ${first} y ${second} están duplicadas: misma categoría, variante y salida.`,
 } as const;
+
+/** HU-CRU-15 · Paso 3: itinerario. Los días se cuentan desde 1. */
+export const PACKAGE_ITINERARY_MESSAGES = {
+  tooMany: (max: number, count: number) => `El itinerario admite hasta ${max} días; hay ${count}.`,
+  portRequired: (day: number) => `Día ${day}: elige el puerto.`,
+  portNotFound: (day: number) => `Día ${day}: el puerto elegido ya no existe. Elige otro.`,
+  portInactive: (day: number) => `Día ${day}: el puerto elegido está inactivo. Elige otro.`,
+  seaWithPort: (day: number) =>
+    `Día ${day}: un día de navegación no lleva puerto, horas ni imagen.`,
+  firstDayArrival: 'Día 1: el primer día no lleva hora de llegada (es el embarque).',
+  lastDayDeparture: (day: number) =>
+    `Día ${day}: el último día no lleva hora de salida (es el desembarque).`,
+  departureBeforeArrival: (day: number) =>
+    `Día ${day}: la hora de salida debe ser posterior a la de llegada.`,
+  imageNotFound: (count: number) =>
+    `${count} imagen(es) del itinerario ya no están en la biblioteca. Elige otras.`,
+  imageProfile: (count: number) =>
+    `${count} imagen(es) del itinerario no son fotos JPG, PNG o WEBP.`,
+} as const;
+
+/** HU-CRU-17 · Paso 4: hotel (D-56). */
+export const PACKAGE_TRAVEL_MESSAGES = {
+  hotelDeparture: (row: number) => `Hotel ${row}: la salida elegida no es de este paquete.`,
+  hotelDates: (row: number) =>
+    `Hotel ${row}: la fecha de salida del hotel debe ser posterior a la de entrada.`,
+  flightTypeRepeated: 'Se admite un solo vuelo de ida y uno de regreso.',
+  mapNotFound: (count: number) =>
+    `${count} mapa(s) de la ruta ya no están en la biblioteca. Elige otro.`,
+  mapProfile: (count: number) =>
+    `${count} mapa(s) de la ruta no son JPG, PNG, WEBP o SVG de hasta 8 MB.`,
+} as const;

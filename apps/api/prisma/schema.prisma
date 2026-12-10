@@ -367,8 +367,7 @@ model Airline {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  logo           MediaFile?             @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
-  flightSegments PackageFlightSegment[]
+  logo MediaFile? @relation(fields: [logoMediaId], references: [id], onDelete: SetNull)
 
   @@index([logoMediaId])
   @@map("airlines")
@@ -386,9 +385,6 @@ model Airport {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  originSegments      PackageFlightSegment[] @relation("FlightSegmentOrigin")
-  destinationSegments PackageFlightSegment[] @relation("FlightSegmentDestination")
-
   @@map("airports")
 }
 
@@ -404,8 +400,7 @@ model Hotel {
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
-  media MediaFile?         @relation(fields: [mediaId], references: [id], onDelete: SetNull)
-  stays PackageHotelStay[]
+  media MediaFile? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
 
   @@unique([name, city])
   @@index([mediaId])
@@ -678,6 +673,7 @@ model Package {
   cancellationTiers PackageCancellationTier[]
   extras            PackageExtra[]
   notifications     Notification[]
+  flightSegments    PackageFlightSegment[]
 
   @@index([shipId])
   @@index([regionId])
@@ -807,10 +803,9 @@ model PackageDeparture {
   createdAt     DateTime        @default(now()) @map("created_at")
   updatedAt     DateTime        @updatedAt @map("updated_at")
 
-  package        Package                @relation(fields: [packageId], references: [id], onDelete: Cascade)
-  fares          PackageFare[]
-  flightSegments PackageFlightSegment[]
-  hotelStays     PackageHotelStay[]
+  package    Package            @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  fares      PackageFare[]
+  hotelStays PackageHotelStay[]
 
   @@unique([packageId, departureDate])
   @@index([status, departureDate])
@@ -908,28 +903,23 @@ enum FlightSegmentType {
 
 /// HU-CRU-16 Itinerario aéreo, siempre ligado a una salida. Horas en hora local del aeropuerto.
 model PackageFlightSegment {
-  id                   String            @id @default(cuid())
-  departureId          String            @map("departure_id")
-  airlineId            String            @map("airline_id")
-  flightNumber         String            @map("flight_number") @db.VarChar(10)
-  originAirportId      String            @map("origin_airport_id")
-  destinationAirportId String            @map("destination_airport_id")
-  departsAtLocal       DateTime          @map("departs_at_local") @db.DateTime(0)
-  arrivesAtLocal       DateTime          @map("arrives_at_local") @db.DateTime(0)
-  segmentType          FlightSegmentType @map("segment_type")
-  sortOrder            Int               @default(0) @map("sort_order") @db.UnsignedSmallInt
-  createdAt            DateTime          @default(now()) @map("created_at")
-  updatedAt            DateTime          @updatedAt @map("updated_at")
+  id             String            @id @default(cuid())
+  packageId      String            @map("package_id")
+  /// D-56: aerolínea escrita a mano (sin catálogo, D-42)
+  airlineName    String            @map("airline_name") @db.VarChar(80)
+  /// Fecha y hora local de salida (DATETIME sin zona: no se convierte a UTC)
+  departsAtLocal DateTime          @map("departs_at_local") @db.DateTime(0)
+  /// Hora local de llegada (solo informativa)
+  arrivalTime    DateTime?         @map("arrival_time") @db.Time(0)
+  /// D-56: solo Ida (OUTBOUND) y Regreso (RETURN)
+  segmentType    FlightSegmentType @map("segment_type")
+  sortOrder      Int               @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
 
-  departure          PackageDeparture @relation(fields: [departureId], references: [id], onDelete: Cascade)
-  airline            Airline          @relation(fields: [airlineId], references: [id], onDelete: Restrict)
-  originAirport      Airport          @relation("FlightSegmentOrigin", fields: [originAirportId], references: [id], onDelete: Restrict)
-  destinationAirport Airport          @relation("FlightSegmentDestination", fields: [destinationAirportId], references: [id], onDelete: Restrict)
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
 
-  @@index([departureId])
-  @@index([airlineId])
-  @@index([originAirportId])
-  @@index([destinationAirportId])
+  @@index([packageId])
   @@map("package_flight_segments")
 }
 
@@ -943,7 +933,9 @@ model PackageHotelStay {
   id           String          @id @default(cuid())
   packageId    String          @map("package_id")
   departureId  String?         @map("departure_id")
-  hotelId      String          @map("hotel_id")
+  /// D-56: hotel escrito a mano (sin catálogo, D-43)
+  hotelName    String          @map("hotel_name") @db.VarChar(150)
+  city         String?         @db.VarChar(100)
   timing       HotelStayTiming
   checkInDate  DateTime        @map("check_in_date") @db.Date
   checkOutDate DateTime        @map("check_out_date") @db.Date
@@ -954,11 +946,9 @@ model PackageHotelStay {
 
   package   Package           @relation(fields: [packageId], references: [id], onDelete: Cascade)
   departure PackageDeparture? @relation(fields: [departureId], references: [id], onDelete: Cascade)
-  hotel     Hotel             @relation(fields: [hotelId], references: [id], onDelete: Restrict)
 
   @@index([packageId])
   @@index([departureId])
-  @@index([hotelId])
   @@map("package_hotel_stays")
 }
 

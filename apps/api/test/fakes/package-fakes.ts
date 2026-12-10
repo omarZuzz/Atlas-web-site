@@ -15,6 +15,11 @@ import {
   computePricing,
   timesUsd,
 } from '../../src/modules/packages/domain/package-pricing.js';
+import type {
+  PackageItineraryData,
+  PackageRouteData,
+  PackageTravelData,
+} from '../../src/modules/packages/domain/package-travel.js';
 
 /** Paquetes en memoria. Cada guardado avanza `updatedAt` 1 s para probar la concurrencia. */
 export class InMemoryPackages implements PackageRepository {
@@ -99,6 +104,14 @@ export class InMemoryPackages implements PackageRepository {
       departures: [],
       fareVariants: [],
       fares: [],
+      durationIsManual: false,
+      itineraryDays: [],
+      includesFlights: false,
+      flights: [],
+      hotelStays: [],
+      transfers: [],
+      routeMapMediaId: null,
+      routeMapMobileMediaId: null,
       createdAt: now,
       updatedAt: now,
       createdById: data.createdById,
@@ -210,6 +223,63 @@ export class InMemoryPackages implements PackageRepository {
       updatedAt: this.tick(),
     });
     this.applyPricing(id, today);
+    return Promise.resolve(true);
+  }
+
+  saveItinerary(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageItineraryData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.itineraryDays = data.days.map((day) => ({ ...day }));
+      if (data.duration) {
+        row.durationDays = data.duration.days;
+        row.durationNights = data.duration.nights;
+      }
+    });
+  }
+
+  saveTravel(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageTravelData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.includesFlights = data.includesFlights;
+      row.flights = data.flights.map((segment) => ({ ...segment }));
+      row.hotelStays = data.hotelStays.map((stay) => ({ ...stay }));
+      row.transfers = [...data.transfers];
+    });
+  }
+
+  saveRoute(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageRouteData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.routeMapMediaId = data.routeMapMediaId;
+      row.routeMapMobileMediaId = data.routeMapMobileMediaId;
+    });
+  }
+
+  private update(
+    id: string,
+    expectedUpdatedAt: Date,
+    updatedById: string,
+    apply: (row: PackageRecord & { createdById: string; updatedById: string }) => void,
+  ): Promise<boolean> {
+    const row = this.rows.get(id);
+    if (!row || row.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+      return Promise.resolve(false);
+    }
+    apply(row);
+    row.updatedById = updatedById;
+    row.updatedAt = this.tick();
     return Promise.resolve(true);
   }
 

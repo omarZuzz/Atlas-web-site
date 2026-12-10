@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import {
   addDays,
   type DepartureStatus,
+  type FlightSegmentType,
+  type HotelStayTiming,
+  type ItineraryDayType,
   type PackageDateMode,
   type PenaltyType,
 } from '@atlas/shared';
@@ -17,6 +20,11 @@ import type {
   PackageRepository,
 } from '../domain/package.js';
 import type { FareData, PackageDeparturesData } from '../domain/package-dates.js';
+import type {
+  PackageItineraryData,
+  PackageRouteData,
+  PackageTravelData,
+} from '../domain/package-travel.js';
 import { computePricing } from '../domain/package-pricing.js';
 import type { PackageStatus } from '../domain/package-status.js';
 
@@ -27,6 +35,10 @@ const include = {
   departures: { orderBy: { departureDate: 'asc' } },
   fareVariants: { orderBy: { sortOrder: 'asc' } },
   fares: { orderBy: { sortOrder: 'asc' } },
+  itineraryDays: { orderBy: { dayNumber: 'asc' } },
+  flightSegments: { orderBy: { sortOrder: 'asc' } },
+  hotelStays: { orderBy: { sortOrder: 'asc' } },
+  transfers: { orderBy: { sortOrder: 'asc' } },
 } as const satisfies Prisma.PackageInclude;
 type Row = Prisma.PackageGetPayload<{ include: typeof include }>;
 
@@ -38,6 +50,14 @@ const usdOrNull = (value: Prisma.Decimal | null): string | null => (value ? usd(
 /** Columnas `DATE`: medianoche UTC ↔ `AAAA-MM-DD`. */
 const toDate = (date: string): Date => new Date(`${date}T00:00:00Z`);
 const fromDate = (date: Date): string => date.toISOString().slice(0, 10);
+/** Columnas `TIME`: `1970-01-01THH:MM:00Z` ↔ `HH:MM`. */
+const toTime = (time: string | null): Date | null =>
+  time ? new Date(`1970-01-01T${time}:00Z`) : null;
+const fromTime = (time: Date | null): string | null =>
+  time ? time.toISOString().slice(11, 16) : null;
+/** `DATETIME` local sin zona (vuelos, D-56): se guarda tal cual, sin convertir a UTC. */
+const toLocalDateTime = (value: string): Date => new Date(`${value}:00Z`);
+const fromLocalDateTime = (value: Date): string => value.toISOString().slice(0, 16);
 
 /**
  * Fecha provisoria para mover las salidas antes de reasignar sus fechas (único paquete + fecha). En
@@ -108,6 +128,35 @@ const toRecord = (row: Row): PackageRecord => ({
     totalCabinUsd: usdOrNull(fare.totalCabinUsd),
     previousPriceUsd: usdOrNull(fare.previousPriceUsd),
   })),
+  durationIsManual: row.durationIsManual,
+  itineraryDays: row.itineraryDays.map((day) => ({
+    dayType: day.dayType as ItineraryDayType,
+    portId: day.portId,
+    arrivalTime: fromTime(day.arrivalTime),
+    departureTime: fromTime(day.departureTime),
+    note: day.note,
+    imageMediaId: day.imageOverrideMediaId,
+    descriptionOverride: day.descriptionOverride,
+  })),
+  includesFlights: row.includesFlights,
+  flights: row.flightSegments.map((segment) => ({
+    segmentType: segment.segmentType as FlightSegmentType,
+    airlineName: segment.airlineName,
+    departsAtLocal: fromLocalDateTime(segment.departsAtLocal),
+    arrivalTime: fromTime(segment.arrivalTime),
+  })),
+  hotelStays: row.hotelStays.map((stay) => ({
+    departureId: stay.departureId,
+    timing: stay.timing as HotelStayTiming,
+    hotelName: stay.hotelName,
+    city: stay.city,
+    checkInDate: fromDate(stay.checkInDate),
+    checkOutDate: fromDate(stay.checkOutDate),
+    boardBasis: stay.boardBasis,
+  })),
+  transfers: row.transfers.map((transfer) => transfer.route),
+  routeMapMediaId: row.routeMapMediaId,
+  routeMapMobileMediaId: row.routeMapMobileMediaId,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
 });
@@ -123,6 +172,7 @@ const generalColumns = (data: PackageGeneralData) => ({
   specialEventId: data.specialEventId,
   durationDays: data.durationDays,
   durationNights: data.durationNights,
+  durationIsManual: data.durationIsManual,
   coverMediaId: data.coverMediaId,
   pdfMediaId: data.pdfMediaId,
   pdfUrl: data.pdfUrl,
@@ -338,6 +388,119 @@ export class PrismaPackageRepository implements PackageRepository {
         await this.applyPricing(tx, id, today);
         return true;
       });
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
+  async saveItinerary(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageItineraryData,
+    updatedById: string,
+  ): Promise<boolean> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.package.updateMany({
+          where: { id, updatedAt: expectedUpdatedAt },
+          data: {
+            updatedById,
+            ...(data.duration
+              ? { durationDays: data.duration.days, durationNights: data.duration.nights }
+              : {}),
+          },
+        });
+        if (count === 0) return false;
+        await tx.packageItineraryDay.deleteMany({ where: { packageId: id } });
+        if (data.days.length > 0) {
+          await tx.packageItineraryDay.createMany({
+            data: data.days.map((day, index) => ({
+              packageId: id,
+              dayNumber: index + 1,
+              dayType: day.dayType,
+              portId: day.portId,
+              arrivalTime: toTime(day.arrivalTime),
+              departureTime: toTime(day.departureTime),
+              note: day.note,
+              imageOverrideMediaId: day.imageMediaId,
+              descriptionOverride: day.descriptionOverride,
+            })),
+          });
+        }
+        return true;
+      });
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
+  async saveTravel(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageTravelData,
+    updatedById: string,
+  ): Promise<boolean> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.package.updateMany({
+          where: { id, updatedAt: expectedUpdatedAt },
+          data: { includesFlights: data.includesFlights, updatedById },
+        });
+        if (count === 0) return false;
+        await tx.packageFlightSegment.deleteMany({ where: { packageId: id } });
+        await tx.packageHotelStay.deleteMany({ where: { packageId: id } });
+        await tx.packageTransfer.deleteMany({ where: { packageId: id } });
+        if (data.flights.length > 0) {
+          await tx.packageFlightSegment.createMany({
+            data: data.flights.map((segment, sortOrder) => ({
+              packageId: id,
+              segmentType: segment.segmentType,
+              airlineName: segment.airlineName,
+              departsAtLocal: toLocalDateTime(segment.departsAtLocal),
+              arrivalTime: toTime(segment.arrivalTime),
+              sortOrder,
+            })),
+          });
+        }
+        if (data.hotelStays.length > 0) {
+          await tx.packageHotelStay.createMany({
+            data: data.hotelStays.map((stay, sortOrder) => ({
+              packageId: id,
+              departureId: stay.departureId,
+              timing: stay.timing,
+              hotelName: stay.hotelName,
+              city: stay.city,
+              checkInDate: toDate(stay.checkInDate),
+              checkOutDate: toDate(stay.checkOutDate),
+              boardBasis: stay.boardBasis,
+              sortOrder,
+            })),
+          });
+        }
+        if (data.transfers.length > 0) {
+          await tx.packageTransfer.createMany({
+            data: data.transfers.map((route, sortOrder) => ({ packageId: id, route, sortOrder })),
+          });
+        }
+        return true;
+      });
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
+  async saveRoute(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageRouteData,
+    updatedById: string,
+  ): Promise<boolean> {
+    try {
+      const { count } = await this.prisma.package.updateMany({
+        where: { id, updatedAt: expectedUpdatedAt },
+        data: { ...data, updatedById },
+      });
+      return count > 0;
     } catch (error) {
       return translatePrismaError(error);
     }

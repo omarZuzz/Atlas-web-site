@@ -13,12 +13,18 @@ import { ListPackagesUseCase } from '../application/list-packages.use-case.js';
 import { SavePackageDeparturesUseCase } from '../application/save-package-departures.use-case.js';
 import { SavePackageFaresUseCase } from '../application/save-package-fares.use-case.js';
 import { SavePackageGeneralUseCase } from '../application/save-package-general.use-case.js';
+import { SavePackageItineraryUseCase } from '../application/save-package-itinerary.use-case.js';
+import { SavePackageRouteUseCase } from '../application/save-package-route.use-case.js';
+import { SavePackageTravelUseCase } from '../application/save-package-travel.use-case.js';
 import {
   CreatePackageDto,
   PackageListQueryDto,
   SavePackageDeparturesDto,
   SavePackageFaresDto,
   SavePackageGeneralDto,
+  SavePackageItineraryDto,
+  SavePackageRouteDto,
+  SavePackageTravelDto,
   SlugCheckQueryDto,
 } from './packages.dto.js';
 import {
@@ -34,7 +40,7 @@ const READERS = [
   PermissionKey.PACKAGES_EDIT,
 ] as const;
 
-/** EP-CRU-02 · Formulario del paquete (pasos 1 y 2 en este módulo; los demás, en los módulos 05 a 08). */
+/** EP-CRU-02 · Formulario del paquete (pasos 1 a 4 y la ruta del paso 6; los demás, en los módulos 06 a 08). */
 @ApiTags('admin-packages')
 @Controller('admin/packages')
 export class AdminPackagesController {
@@ -46,6 +52,9 @@ export class AdminPackagesController {
     private readonly saveGeneral: SavePackageGeneralUseCase,
     private readonly saveDepartures: SavePackageDeparturesUseCase,
     private readonly saveFares: SavePackageFaresUseCase,
+    private readonly saveItinerary: SavePackageItineraryUseCase,
+    private readonly saveTravel: SavePackageTravelUseCase,
+    private readonly saveRoute: SavePackageRouteUseCase,
   ) {}
 
   @Get()
@@ -129,6 +138,48 @@ export class AdminPackagesController {
     @Req() request: Request,
   ): Promise<PackageDetailDto> {
     const saved = await this.saveFares.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 3 · HU-CRU-15 · `package.itinerary.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/itinerary')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async itinerary(
+    @Param('id') id: string,
+    @Body() dto: SavePackageItineraryDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveItinerary.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 4 · HU-CRU-16 y HU-CRU-17 · `package.travel.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/travel')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async travel(
+    @Param('id') id: string,
+    @Body() dto: SavePackageTravelDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveTravel.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 6 · HU-CRU-18 · `package.route.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/route')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async route(
+    @Param('id') id: string,
+    @Body() dto: SavePackageRouteDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveRoute.execute(id, dto, actorFrom(user, request));
     return this.getPackage.view(saved);
   }
 }

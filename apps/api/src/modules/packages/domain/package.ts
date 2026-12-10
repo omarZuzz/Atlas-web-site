@@ -1,6 +1,12 @@
 import type { CancellationTierInput, InclusionKind } from '@atlas/shared';
 import type { FareData, PackageDatesRecord, PackageDeparturesData } from './package-dates.js';
 import type { PackageStatus } from './package-status.js';
+import type {
+  PackageItineraryData,
+  PackageRouteData,
+  PackageTravelData,
+  PackageTravelRecord,
+} from './package-travel.js';
 
 /** Ítem "Incluye / No incluye" del paquete (`package_inclusions`). */
 export interface PackageInclusionData {
@@ -10,7 +16,7 @@ export interface PackageInclusionData {
 }
 
 /** Paquete con lo que usa el formulario. Montos en USD como texto decimal. */
-export interface PackageRecord extends PackageDatesRecord {
+export interface PackageRecord extends PackageDatesRecord, PackageTravelRecord {
   id: string;
   status: PackageStatus;
   shipId: string;
@@ -73,6 +79,7 @@ export interface PackageGeneralData {
   specialEventId: string | null;
   durationDays: number;
   durationNights: number;
+  durationIsManual: boolean;
   coverMediaId: string | null;
   pdfMediaId: string | null;
   pdfUrl: string | null;
@@ -134,6 +141,30 @@ export interface PackageRepository {
   ): Promise<boolean>;
   /** `packagePricing.recalculate`: lo usarán también las tareas programadas. */
   recalculatePricing(id: string, today: string): Promise<void>;
+  /**
+   * HU-CRU-15: reemplaza los días (borra y vuelve a insertar: la llave única (paquete, día) impide
+   * renumerar fila por fila) y, si viene, guarda la duración. Una transacción.
+   */
+  saveItinerary(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageItineraryData,
+    updatedById: string,
+  ): Promise<boolean>;
+  /** HU-CRU-16 y HU-CRU-17: vuelo, hoteles y traslados, en una transacción. */
+  saveTravel(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageTravelData,
+    updatedById: string,
+  ): Promise<boolean>;
+  /** HU-CRU-18: mapas de la ruta. */
+  saveRoute(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageRouteData,
+    updatedById: string,
+  ): Promise<boolean>;
 }
 
 export const PACKAGE_REPOSITORY = Symbol('PACKAGE_REPOSITORY');

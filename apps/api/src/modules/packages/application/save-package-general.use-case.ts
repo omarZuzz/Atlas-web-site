@@ -56,6 +56,7 @@ const generalSnapshot = (data: PackageGeneralData | PackageRecord) => ({
   specialEventId: data.specialEventId,
   durationDays: data.durationDays,
   durationNights: data.durationNights,
+  durationIsManual: data.durationIsManual,
   coverMediaId: data.coverMediaId,
   pdfMediaId: data.pdfMediaId,
   pdfUrl: data.pdfUrl,
@@ -63,6 +64,19 @@ const generalSnapshot = (data: PackageGeneralData | PackageRecord) => ({
   metaTitle: data.metaTitle,
   metaDescription: data.metaDescription,
 });
+
+/**
+ * HU-CRU-15 · criterio 3: sin duración manual y con itinerario, los días y las noches salen del
+ * itinerario y no del formulario.
+ */
+const withItineraryDuration = (
+  before: PackageRecord,
+  data: PackageGeneralData,
+): PackageGeneralData => {
+  const days = before.itineraryDays.length;
+  if (data.durationIsManual || days < 2) return data;
+  return { ...data, durationDays: days, durationNights: days - 1 };
+};
 
 /**
  * HU-CRU-10 · Paso 1 del formulario. Se guarda como borrador: resumen y descripción pueden ir
@@ -89,7 +103,7 @@ export class SavePackageGeneralUseCase {
     if (before.updatedAt.getTime() !== expected.getTime()) {
       throw new ConflictException(PACKAGE_MESSAGES.conflict);
     }
-    const data = this.normalize(input);
+    const data = withItineraryDuration(before, this.normalize(input));
     await this.validate(before, data);
 
     try {
@@ -127,6 +141,7 @@ export class SavePackageGeneralUseCase {
       specialEventId: input.specialEventId || null,
       durationDays: input.durationDays,
       durationNights: input.durationNights,
+      durationIsManual: input.durationIsManual,
       coverMediaId: input.coverMediaId || null,
       pdfMediaId: input.pdfMediaId || null,
       pdfUrl: orNull(input.pdfUrl),

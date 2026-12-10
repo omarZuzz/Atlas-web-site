@@ -1,6 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   DEPARTURE_STATUSES,
+  FLIGHT_SEGMENT_TYPES,
+  HOTEL_STAY_TIMINGS,
+  ITINERARY_DAY_TYPES,
+  type FlightSegmentType,
+  type HotelStayTiming,
+  type ItineraryDayType,
   INCLUSION_KINDS,
   PACKAGE_DATE_MODES,
   type DepartureStatus,
@@ -85,7 +91,43 @@ class PackageCabinCategoryDto {
   @ApiProperty() isActive!: boolean;
 }
 
+class ItineraryDayDto {
+  @ApiProperty({ enum: ITINERARY_DAY_TYPES }) dayType!: ItineraryDayType;
+  @ApiProperty({ type: PortRefDto, nullable: true }) port!: PortRefDto | null;
+  @ApiProperty({ type: String, nullable: true, example: '07:00' }) arrivalTime!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '17:00' }) departureTime!: string | null;
+  @ApiProperty({ type: String, nullable: true }) note!: string | null;
+  @ApiProperty({ type: MediaFileDto, nullable: true }) image!: MediaFileDto | null;
+  @ApiProperty({ type: String, nullable: true }) descriptionOverride!: string | null;
+}
+
+class FlightSegmentDto {
+  @ApiProperty({ enum: FLIGHT_SEGMENT_TYPES }) segmentType!: FlightSegmentType;
+  @ApiProperty({ example: 'LATAM' }) airlineName!: string;
+  @ApiProperty({ example: '2027-01-09T23:00', description: 'Hora local, sin zona' })
+  departsAtLocal!: string;
+  @ApiProperty({ type: String, nullable: true, example: '07:40' }) arrivalTime!: string | null;
+}
+
+class HotelStayDto {
+  @ApiProperty({ type: String, nullable: true }) departureId!: string | null;
+  @ApiProperty({ enum: HOTEL_STAY_TIMINGS }) timing!: HotelStayTiming;
+  @ApiProperty() hotelName!: string;
+  @ApiProperty({ type: String, nullable: true }) city!: string | null;
+  @ApiProperty({ example: '2027-01-09' }) checkInDate!: string;
+  @ApiProperty({ example: '2027-01-10' }) checkOutDate!: string;
+  @ApiProperty({ type: String, nullable: true }) boardBasis!: string | null;
+}
+
 export class PackageDetailDto implements PackageDetail {
+  @ApiProperty() durationIsManual!: boolean;
+  @ApiProperty({ type: [ItineraryDayDto] }) itineraryDays!: ItineraryDayDto[];
+  @ApiProperty() includesFlights!: boolean;
+  @ApiProperty({ type: [FlightSegmentDto] }) flights!: FlightSegmentDto[];
+  @ApiProperty({ type: [HotelStayDto] }) hotelStays!: HotelStayDto[];
+  @ApiProperty({ type: [String] }) transfers!: string[];
+  @ApiProperty({ type: MediaFileDto, nullable: true }) routeMap!: MediaFileDto | null;
+  @ApiProperty({ type: MediaFileDto, nullable: true }) routeMapMobile!: MediaFileDto | null;
   @ApiProperty({ enum: PACKAGE_DATE_MODES }) dateMode!: PackageDateMode;
   @ApiProperty() faresByDeparture!: boolean;
   @ApiProperty({ type: String, nullable: true }) minPriceUsd!: string | null;

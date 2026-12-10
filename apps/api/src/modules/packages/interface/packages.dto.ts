@@ -18,7 +18,28 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  AIRLINE_NAME_MAX,
   BUSINESS_DATE_PATTERN,
+  FLIGHT_SEGMENT_TYPES,
+  HOTEL_BOARD_BASIS_MAX,
+  HOTEL_CITY_MAX,
+  HOTEL_NAME_MAX,
+  HOTEL_STAY_TIMINGS,
+  HOTEL_STAYS_MAX,
+  ITINERARY_DAY_TYPES,
+  ITINERARY_DAYS_MAX,
+  ITINERARY_DESCRIPTION_MAX,
+  ITINERARY_NOTE_MAX,
+  LOCAL_DATE_TIME_PATTERN,
+  TIME_PATTERN,
+  TRANSFER_ROUTE_MAX,
+  TRANSFERS_MAX,
+  type FlightSegmentType,
+  type HotelStayTiming,
+  type ItineraryDayType,
+  type SavePackageItineraryRequest,
+  type SavePackageRouteRequest,
+  type SavePackageTravelRequest,
   DEPARTURE_CAPACITY_MAX,
   DEPARTURE_STATUSES,
   FARE_OCCUPANCY,
@@ -140,6 +161,10 @@ export class SavePackageGeneralDto extends PackageCoreFields implements SavePack
   @Min(PACKAGE_NIGHTS.min, { message: NIGHTS_MESSAGE })
   @Max(PACKAGE_NIGHTS.max, { message: NIGHTS_MESSAGE })
   durationNights!: number;
+
+  @ApiProperty({ description: 'Marcada, el itinerario no cambia la duración.' })
+  @IsBoolean()
+  durationIsManual!: boolean;
 
   @ApiProperty({ type: String, nullable: true, description: 'Vacía = portada del barco.' })
   @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
@@ -340,4 +365,192 @@ export class SavePackageFaresDto implements SavePackageFaresRequest {
   @ValidateNested({ each: true })
   @Type(() => FareInputDto)
   fares!: FareInputDto[];
+}
+
+// ─── Pasos 3, 4 y 6 · Itinerario, vuelos, hotel, traslados y ruta (HU-CRU-15 a HU-CRU-18) ───
+
+const TIME_MESSAGE = 'Escribe la hora en formato de 24 horas (por ejemplo, 07:00 o 17:30).';
+
+export class ItineraryDayInputDto {
+  @ApiProperty({ enum: ITINERARY_DAY_TYPES })
+  @IsIn(ITINERARY_DAY_TYPES, { message: 'Elige el tipo de día: Puerto o Navegación.' })
+  dayType!: ItineraryDayType;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX)
+  portId!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '07:00' })
+  @IsOptional()
+  @Matches(TIME_PATTERN, { message: `Llegada: ${TIME_MESSAGE}` })
+  arrivalTime!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '17:00' })
+  @IsOptional()
+  @Matches(TIME_PATTERN, { message: `Salida: ${TIME_MESSAGE}` })
+  departureTime!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: ITINERARY_NOTE_MAX })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(ITINERARY_NOTE_MAX, {
+    message: `La nota admite hasta ${ITINERARY_NOTE_MAX} caracteres.`,
+  })
+  note!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX)
+  imageMediaId!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: ITINERARY_DESCRIPTION_MAX })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(ITINERARY_DESCRIPTION_MAX, {
+    message: `La descripción del día admite hasta ${ITINERARY_DESCRIPTION_MAX} caracteres.`,
+  })
+  descriptionOverride!: string | null;
+}
+
+export class SavePackageItineraryDto implements SavePackageItineraryRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiProperty({ type: [ItineraryDayInputDto], description: 'En su orden: día 1, 2, 3…' })
+  @IsArray()
+  @ArrayMaxSize(ITINERARY_DAYS_MAX, {
+    message: `El itinerario admite hasta ${ITINERARY_DAYS_MAX} días.`,
+  })
+  @ValidateNested({ each: true })
+  @Type(() => ItineraryDayInputDto)
+  days!: ItineraryDayInputDto[];
+}
+
+export class FlightSegmentInputDto {
+  @ApiProperty({ enum: FLIGHT_SEGMENT_TYPES })
+  @IsIn(FLIGHT_SEGMENT_TYPES, { message: 'El tramo debe ser Ida o Regreso.' })
+  segmentType!: FlightSegmentType;
+
+  @ApiProperty({ example: 'LATAM', maxLength: AIRLINE_NAME_MAX })
+  @Trim()
+  @IsString({ message: 'Escribe la aerolínea.' })
+  @IsNotEmpty({ message: 'Escribe la aerolínea.' })
+  @MaxLength(AIRLINE_NAME_MAX, {
+    message: `La aerolínea admite hasta ${AIRLINE_NAME_MAX} caracteres.`,
+  })
+  airlineName!: string;
+
+  @ApiProperty({ example: '2027-01-09T23:00', description: 'Fecha y hora local de salida' })
+  @Matches(LOCAL_DATE_TIME_PATTERN, { message: 'Escribe la fecha y la hora de salida del vuelo.' })
+  departsAtLocal!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '07:40' })
+  @IsOptional()
+  @Matches(TIME_PATTERN, { message: `Llegada del vuelo: ${TIME_MESSAGE}` })
+  arrivalTime!: string | null;
+}
+
+export class HotelStayInputDto {
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'null = todas las salidas' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX)
+  departureId!: string | null;
+
+  @ApiProperty({ enum: HOTEL_STAY_TIMINGS })
+  @IsIn(HOTEL_STAY_TIMINGS, { message: 'Elige si el hotel es antes o después del crucero.' })
+  timing!: HotelStayTiming;
+
+  @ApiProperty({ example: 'Doral Inn & Suites Miami Airport West', maxLength: HOTEL_NAME_MAX })
+  @Trim()
+  @IsString({ message: 'Escribe el nombre del hotel.' })
+  @IsNotEmpty({ message: 'Escribe el nombre del hotel.' })
+  @MaxLength(HOTEL_NAME_MAX, { message: `El hotel admite hasta ${HOTEL_NAME_MAX} caracteres.` })
+  hotelName!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Miami' })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(HOTEL_CITY_MAX, { message: `La ciudad admite hasta ${HOTEL_CITY_MAX} caracteres.` })
+  city!: string | null;
+
+  @ApiProperty({ example: '2027-01-09' })
+  @Matches(BUSINESS_DATE_PATTERN, { message: `Entrada al hotel: ${DATE_MESSAGE}` })
+  checkInDate!: string;
+
+  @ApiProperty({ example: '2027-01-10' })
+  @Matches(BUSINESS_DATE_PATTERN, { message: `Salida del hotel: ${DATE_MESSAGE}` })
+  checkOutDate!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: 'Alojamiento y desayuno' })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(HOTEL_BOARD_BASIS_MAX, {
+    message: `El régimen admite hasta ${HOTEL_BOARD_BASIS_MAX} caracteres.`,
+  })
+  boardBasis!: string | null;
+}
+
+export class SavePackageTravelDto implements SavePackageTravelRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiProperty()
+  @IsBoolean()
+  includesFlights!: boolean;
+
+  @ApiProperty({ type: [FlightSegmentInputDto], description: 'Ida y Regreso (D-56)' })
+  @IsArray()
+  @ArrayMaxSize(FLIGHT_SEGMENT_TYPES.length, {
+    message: 'Se admite un vuelo de ida y uno de regreso.',
+  })
+  @ValidateNested({ each: true })
+  @Type(() => FlightSegmentInputDto)
+  flights!: FlightSegmentInputDto[];
+
+  @ApiProperty({ type: [HotelStayInputDto] })
+  @IsArray()
+  @ArrayMaxSize(HOTEL_STAYS_MAX, {
+    message: `Se admiten hasta ${HOTEL_STAYS_MAX} estadías de hotel.`,
+  })
+  @ValidateNested({ each: true })
+  @Type(() => HotelStayInputDto)
+  hotelStays!: HotelStayInputDto[];
+
+  @ApiProperty({ type: [String], example: ['Aeropuerto – hotel – puerto – aeropuerto'] })
+  @IsArray()
+  @ArrayMaxSize(TRANSFERS_MAX, { message: `Se admiten hasta ${TRANSFERS_MAX} traslados.` })
+  @IsString({ each: true })
+  @MaxLength(TRANSFER_ROUTE_MAX, {
+    each: true,
+    message: `Cada traslado admite hasta ${TRANSFER_ROUTE_MAX} caracteres.`,
+  })
+  transfers!: string[];
+}
+
+export class SavePackageRouteDto implements SavePackageRouteRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX)
+  routeMapMediaId!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ID_MAX)
+  routeMapMobileMediaId!: string | null;
 }

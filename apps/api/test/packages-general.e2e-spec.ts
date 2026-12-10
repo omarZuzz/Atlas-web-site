@@ -27,6 +27,9 @@ import { ListPackagesUseCase } from '../src/modules/packages/application/list-pa
 import { SavePackageDeparturesUseCase } from '../src/modules/packages/application/save-package-departures.use-case.js';
 import { SavePackageFaresUseCase } from '../src/modules/packages/application/save-package-fares.use-case.js';
 import { SavePackageGeneralUseCase } from '../src/modules/packages/application/save-package-general.use-case.js';
+import { SavePackageItineraryUseCase } from '../src/modules/packages/application/save-package-itinerary.use-case.js';
+import { SavePackageRouteUseCase } from '../src/modules/packages/application/save-package-route.use-case.js';
+import { SavePackageTravelUseCase } from '../src/modules/packages/application/save-package-travel.use-case.js';
 import { PACKAGE_REPOSITORY } from '../src/modules/packages/domain/package.js';
 import { AdminPackagesController } from '../src/modules/packages/interface/admin-packages.controller.js';
 import { ROLE_PERMISSION_REPOSITORY } from '../src/modules/roles/domain/role-permission.repository.js';
@@ -138,6 +141,9 @@ describe('Paquetes · datos generales (e2e)', () => {
         SavePackageGeneralUseCase,
         SavePackageDeparturesUseCase,
         SavePackageFaresUseCase,
+        SavePackageItineraryUseCase,
+        SavePackageTravelUseCase,
+        SavePackageRouteUseCase,
         CatalogLookupService,
         ConditionTemplatesService,
         DestinationLookupService,
@@ -183,6 +189,7 @@ describe('Paquetes · datos generales (e2e)', () => {
     specialEventId: detail.specialEvent?.id ?? null,
     durationDays: detail.durationDays,
     durationNights: detail.durationNights,
+    durationIsManual: detail.durationIsManual,
     coverMediaId: detail.cover?.id ?? null,
     pdfMediaId: detail.pdf?.id ?? null,
     pdfUrl: detail.pdfUrl,
