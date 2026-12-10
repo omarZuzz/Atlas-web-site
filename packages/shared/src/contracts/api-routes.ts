@@ -28,6 +28,7 @@ export const ApiRoutes = {
   /**
    * HU-CRU-01: listado, POST; `/:id` GET, PUT, DELETE; `/:id/active` PATCH;
    * `/:id/cancellation-policies` GET, POST y `/:id/cancellation-policies/:policyId` PUT, DELETE.
+   * D-35: `/:id/inclusions` GET (también para editores de paquetes) y PUT con la lista completa.
    */
   adminCruiseLines: '/admin/cruise-lines',
   /** HU-CRU-01 · criterio 4: navieras activas para el selector de barcos. */
@@ -40,6 +41,18 @@ export const ApiRoutes = {
   adminShips: '/admin/ships',
   /** D-36: barcos activos con al menos una categoría activa (`?cruiseLineId=`). */
   adminShipOptions: '/admin/ships/options',
+  /** HU-CRU-04: listado, POST; `/:id` GET, PUT, DELETE; `/:id/active` PATCH. */
+  adminPorts: '/admin/ports',
+  /** Sugerencias del buscador (`?search=`): activos, sin distinguir mayúsculas ni tildes. */
+  adminPortOptions: '/admin/ports/options',
+  /** HU-CRU-07: listado, POST; `/:id` GET, PUT, DELETE; `/:id/active` PATCH. */
+  adminInclusionItems: '/admin/inclusion-items',
+  /** Ítems activos para el paquete (también con `packages.create` o `packages.edit`). */
+  adminInclusionItemOptions: '/admin/inclusion-items/options',
+  /** Criterio 3: crear desde el paquete con `packages.create` o `packages.edit`. */
+  adminInclusionItemQuick: '/admin/inclusion-items/quick',
+  /** HU-CRU-08 · D-44: GET y PUT de la única plantilla general de condiciones. */
+  adminConditionTemplate: '/admin/condition-template',
   cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;

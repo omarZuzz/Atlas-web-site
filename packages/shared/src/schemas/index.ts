@@ -9,3 +9,6 @@ export * from './catalog.schema.js';
 export * from './destinations.schema.js';
 export * from './cruise-line.schema.js';
 export * from './ship.schema.js';
+export * from './port.schema.js';
+export * from './inclusion.schema.js';
+export * from './condition-template.schema.js';
