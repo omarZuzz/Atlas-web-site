@@ -85,11 +85,18 @@ export const mediaMessages = {
 
 /** `true` si un archivo ya subido cumple el tipo y el peso de un perfil (al elegirlo de la biblioteca). */
 export const fitsMediaProfile = (
-  media: { mimeType: string; sizeBytes: number },
+  media: { mimeType: string; sizeBytes: number; width?: number | null; height?: number | null },
   profile: MediaProfile,
 ): boolean => {
   const rule: MediaProfileRule = MEDIA_PROFILES[profile];
-  return (
-    (rule.types as readonly string[]).includes(media.mimeType) && media.sizeBytes <= rule.maxBytes
-  );
+  if (!(rule.types as readonly string[]).includes(media.mimeType)) return false;
+  if (media.sizeBytes > rule.maxBytes) return false;
+  // Un archivo de la biblioteca subido con otro perfil también debe cumplir las medidas.
+  const { width, height } = media;
+  if (typeof width === 'number' && typeof height === 'number') {
+    if (rule.square && width !== height) return false;
+    if (rule.minWidth && width < rule.minWidth) return false;
+    if (rule.minHeight && height < rule.minHeight) return false;
+  }
+  return true;
 };

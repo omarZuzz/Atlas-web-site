@@ -41,6 +41,8 @@ export const ApiRoutes = {
   adminShips: '/admin/ships',
   /** D-36: barcos activos con al menos una categoría activa (`?cruiseLineId=`). */
   adminShipOptions: '/admin/ships/options',
+  /** HU-CRU-20: tarjetas de "Lo mejor del viaje" (biblioteca con `?search=`). */
+  adminHighlightCards: '/admin/highlight-cards',
   /** HU-CRU-10 · criterio 1: `/admin/ships/:id/preview` para el formulario del paquete. */
   /** HU-CRU-04: listado, POST; `/:id` GET, PUT, DELETE; `/:id/active` PATCH. */
   adminPorts: '/admin/ports',

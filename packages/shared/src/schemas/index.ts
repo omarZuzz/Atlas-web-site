@@ -15,3 +15,5 @@ export * from './condition-template.schema.js';
 export * from './package.schema.js';
 export * from './package-dates.schema.js';
 export * from './package-travel.schema.js';
+export * from './highlight-card.schema.js';
+export * from './package-content.schema.js';
