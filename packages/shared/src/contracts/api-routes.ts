@@ -67,10 +67,17 @@ export const ApiRoutes = {
   /** HU-CRU-53 · Bandeja de avisos de quien tiene la sesión. */
   adminNotifications: '/admin/notifications',
   adminNotificationsUnreadCount: '/admin/notifications/unread-count',
+  /**
+   * Sitio público (D-77), sin sesión: listado de publicados con filtros (`?region=&month=`…).
+   * `/packages/:slug`: ficha pública o el slug nuevo si cambió.
+   */
+  publicPackages: '/packages',
+  /** Regiones, meses y navieras con paquetes a la venta y su contador. */
+  publicPackageFilters: '/packages/filters',
   cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
   cronPurgeTrash: '/internal/cron/purge-trash',
   cronExpirePackages: '/internal/cron/expire-packages',
-  // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
+  // TODO(modulos): destinations, departures, fares, promotions, bookings...
 } as const;
 
 export type ApiRoute = (typeof ApiRoutes)[keyof typeof ApiRoutes];

@@ -7,4 +7,6 @@ export const CacheTags = {
   exchangeRate: 'exchange-rate',
   /** Ficha pública de un paquete (D-12). */
   package: (slug: string) => `package:${slug}`,
+  /** Listados y filtros públicos de paquetes (inicio, buscador). Cambia con cualquier ficha. */
+  packages: 'packages',
 } as const;
