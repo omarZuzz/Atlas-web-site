@@ -8,7 +8,7 @@
 
 **Estado:** base del módulo 01: `TransitionPackageStatusUseCase` (punto único de cambio de estado, D-17 y D-22, acción auditada `package.status.update`), revalidación de la web (`HttpWebRevalidator`) y proveedor de usos de archivos para `media`. Desde el módulo 03 registra sus proveedores de usos en `DestinationUsageRegistry` y `CatalogUsageRegistry` (D-32). Módulo 04: pasos 1 y 2 del formulario (HU-CRU-10 a HU-CRU-13). Los pasos 3 a 8 llegan en los módulos 05 a 08.
 
-Lee los catálogos con `CatalogLookupService` y `ConditionTemplatesService` (catalogs), `DestinationLookupService` (destinations) y `MediaLookupService` (media); nunca sus tablas.
+Lee los catálogos con `CatalogLookupService`, `ConditionTemplatesService` y `HighlightCardsService` (catalogs), `DestinationLookupService` (destinations) y `MediaLookupService` (media); nunca sus tablas.
 
 **Servicio público:** `PackagePricingService.recalculate(packageId)` (HU-CRU-12 · criterio 4): precio desde de cada salida con tarifas, `min_price_usd` y `next_departure_date` (D-49, D-54). Guardar salidas o tarifas ya lo aplica dentro de su transacción; el servicio es para las tareas programadas.
 
@@ -26,4 +26,8 @@ Lee los catálogos con `CatalogLookupService` y `ConditionTemplatesService` (cat
 | `PUT /api/v1/admin/packages/:id/itinerary`                                           | `packages.edit`                                      | Paso 3: días del itinerario, reemplazo completo; fija la duración salvo que sea manual (`package.itinerary.update`, D-57) |
 | `PUT /api/v1/admin/packages/:id/travel`                                              | `packages.edit`                                      | Paso 4: vuelos, hoteles y traslados escritos a mano (`package.travel.update`, D-56)                                       |
 | `PUT /api/v1/admin/packages/:id/route`                                               | `packages.edit`                                      | Paso 6: mapa de la ruta y versión móvil (`package.route.update`)                                                          |
+| `GET /api/v1/admin/packages/:id/cruise-line-defaults`                                | `packages.edit`                                      | Pasos 5 y 7: ítems habituales, política de cancelación según las noches y propinas de la naviera (solo lectura)           |
+| `PUT /api/v1/admin/packages/:id/inclusions`                                          | `packages.edit`                                      | Paso 5: Incluye / No incluye, sin mínimo ni máximo (`package.inclusions.update`, D-60)                                    |
+| `PUT /api/v1/admin/packages/:id/highlights`                                          | `packages.edit`                                      | Paso 6: hasta 10 tarjetas en orden; borra las tarjetas sin biblioteca que se quitan (`package.highlights.update`, D-61)   |
+| `PUT /api/v1/admin/packages/:id/terms`                                               | `packages.edit`                                      | Paso 7: condiciones, tramos de cancelación, propinas y adicionales (`package.terms.update`, D-62)                         |
 | Sigue la guía "Crear un módulo nuevo" de `AGENTS.md` y usa `health` como referencia. |
