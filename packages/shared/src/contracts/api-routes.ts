@@ -62,7 +62,13 @@ export const ApiRoutes = {
   adminPackages: '/admin/packages',
   /** `?slug=&excludeId=`: si está libre y el primero libre (`-2`, `-3`…). */
   adminPackageSlugCheck: '/admin/packages/slug-check',
+  /** HU-CRU-28 · Vaciar la papelera (`packages.purge`). */
+  adminPackageTrashEmpty: '/admin/packages/trash/empty',
+  /** HU-CRU-53 · Bandeja de avisos de quien tiene la sesión. */
+  adminNotifications: '/admin/notifications',
+  adminNotificationsUnreadCount: '/admin/notifications/unread-count',
   cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
+  cronPurgeTrash: '/internal/cron/purge-trash',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;
 

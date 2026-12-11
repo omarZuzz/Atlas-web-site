@@ -18,3 +18,4 @@ export * from './package-travel.schema.js';
 export * from './highlight-card.schema.js';
 export * from './package-content.schema.js';
 export * from './package-publish.schema.js';
+export * from './notification.schema.js';

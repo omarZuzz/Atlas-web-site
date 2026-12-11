@@ -31,3 +31,35 @@ export interface PackageStatusRequest {
   /** Obligatorio al despublicar (HU-CRU-27). */
   reason?: string;
 }
+
+/** `POST /admin/packages/:id/trash` (HU-CRU-28 · criterio 1): se confirma escribiendo el título. */
+export interface PackageTrashRequest {
+  updatedAt: string;
+  confirmTitle: string;
+}
+
+/** `POST /admin/packages/trash/empty` y tarea `purge-trash` (HU-CRU-28 y HU-CRU-35). */
+export const packagePurgeResultSchema = z.object({
+  purged: z.number().int().min(0),
+  /** Con reservas o cotizaciones: no se borran (hoy siempre 0, D-69). */
+  blocked: z.number().int().min(0),
+});
+export type PackagePurgeResult = z.infer<typeof packagePurgeResultSchema>;
+
+/** Un campo que cambió en un registro del historial (HU-CRU-52 · criterio 2). */
+export const packageHistoryChangeSchema = z.object({
+  path: z.string(),
+  before: z.unknown(),
+  after: z.unknown(),
+});
+
+/** Un registro del historial del paquete: `actorName` null = "Sistema". */
+export const packageHistoryItemSchema = z.object({
+  id: z.string(),
+  at: z.string(),
+  actorName: z.string().nullable(),
+  action: z.string(),
+  reason: z.string().nullable(),
+  changes: z.array(packageHistoryChangeSchema),
+});
+export type PackageHistoryItem = z.infer<typeof packageHistoryItemSchema>;
