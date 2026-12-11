@@ -26,6 +26,13 @@ import { stepHref } from './package-steps';
 import { StepFooter, cardClass, saveButtonClass, useStepSave } from './use-step-save';
 
 const copy = packageCopy.schedule;
+
+/** `AAAA-MM-DDTHH:mm` (ya en hora de Santiago) → `dd/mm/aaaa HH:mm`. */
+const formatLocalDateTime = (value: string): string => {
+  const [date = '', time = ''] = value.split('T');
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year} ${time}`;
+};
 const alertClass = 'rounded-[var(--radius-field)] bg-danger-soft px-4 py-3 text-sm text-danger';
 
 /**
@@ -81,6 +88,15 @@ export function PackageScheduleStep({
   const show = touched ? issues : [];
   const result = check.version === detail.updatedAt ? check.result : null;
   const published = detail.status === 'PUBLISHED';
+  // HU-CRU-33: un vencido se reactiva con la misma revisión que Publicar (D-73).
+  const expired = detail.expiredReason !== null;
+  const suggestion =
+    result?.suggestedDeadline && !draft.saleDeadlineAt ? result.suggestedDeadline : null;
+  // Mismo formato `AAAA-MM-DDTHH:mm`: se comparan como texto.
+  const latest =
+    result?.latestDeadline && draft.saleDeadlineAt > result.latestDeadline
+      ? result.latestDeadline
+      : null;
   const scheduledAt = result?.scheduledFor ?? null;
   const change = (patch: Partial<ScheduleDraft>) => {
     clearStatus();
@@ -101,7 +117,8 @@ export function PackageScheduleStep({
   }
 
   async function publish() {
-    if (!window.confirm(copy.confirmPublish)) return;
+    const wasExpired = detail.expiredReason !== null;
+    if (!window.confirm(wasExpired ? copy.confirmReactivate : copy.confirmPublish)) return;
     setPublishing(true);
     setPublishError(null);
     setPublishStatus(null);
@@ -111,7 +128,7 @@ export function PackageScheduleStep({
         { schema: packageDetailSchema, json: { updatedAt: detail.updatedAt } },
       );
       setDetail(next);
-      setPublishStatus(copy.published);
+      setPublishStatus(wasExpired ? copy.reactivated : copy.published);
       router.refresh();
     } catch (caught) {
       setPublishError(adminActionError(caught));
@@ -138,6 +155,33 @@ export function PackageScheduleStep({
               error={show.includes('deadline') ? copy.invalid : undefined}
             />
             <p className="px-1 text-xs text-gray-600">{copy.deadlineHint}</p>
+            {suggestion ? (
+              <p className="flex flex-wrap items-center gap-2 px-1 text-xs text-navy">
+                {copy.suggested(formatLocalDateTime(suggestion))}
+                <button
+                  type="button"
+                  className="font-bold underline"
+                  onClick={() => change({ saleDeadlineAt: suggestion })}
+                >
+                  {copy.useSuggested}
+                </button>
+              </p>
+            ) : null}
+            {latest ? (
+              <p
+                role="alert"
+                className="flex flex-wrap items-center gap-2 px-1 text-xs text-danger"
+              >
+                {copy.afterLastDeparture(formatLocalDateTime(latest))}
+                <button
+                  type="button"
+                  className="font-bold underline"
+                  onClick={() => change({ saleDeadlineAt: latest })}
+                >
+                  {copy.useLatest}
+                </button>
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-col gap-1">
             <AuthField
@@ -172,6 +216,9 @@ export function PackageScheduleStep({
           {copy.publishTitle}
         </h2>
         <p className="text-sm text-navy">{copy.statusNow(packageCopy.statuses[detail.status])}</p>
+        {detail.expiredReason ? (
+          <p className="text-sm text-navy">{copy.expired[detail.expiredReason]}</p>
+        ) : null}
         {published ? (
           <p className="text-sm text-gray-600">{copy.alreadyPublished}</p>
         ) : (
@@ -205,7 +252,9 @@ export function PackageScheduleStep({
               <p className="text-sm text-gray-600">{copy.scheduled(formatDateTime(scheduledAt))}</p>
             ) : null}
             {!canPublish ? (
-              <p className="text-sm text-gray-600">{copy.noPermission}</p>
+              <p className="text-sm text-gray-600">
+                {expired ? copy.noPermissionReactivate : copy.noPermission}
+              </p>
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 <button
@@ -215,7 +264,13 @@ export function PackageScheduleStep({
                   onClick={() => void publish()}
                   className={saveButtonClass}
                 >
-                  {publishing ? copy.publishing : copy.publish}
+                  {publishing
+                    ? expired
+                      ? copy.reactivating
+                      : copy.publishing
+                    : expired
+                      ? copy.reactivate
+                      : copy.publish}
                 </button>
                 {dirty ? <p className="text-sm text-gray-600">{copy.unsavedFirst}</p> : null}
               </div>

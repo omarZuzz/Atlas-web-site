@@ -17,6 +17,7 @@ export const pdf: MediaFile = {
 export const detail: PackageDetail = {
   id: 'pkg-1',
   status: 'INACTIVE',
+  expiredReason: null,
   updatedAt: '2026-12-01T12:00:00.000Z',
   createdAt: '2026-12-01T12:00:00.000Z',
   ship: {

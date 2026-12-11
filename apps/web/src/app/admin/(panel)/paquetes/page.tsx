@@ -18,6 +18,7 @@ import {
   AdminPageHeader,
 } from '@/components/admin/catalog/admin-page-header';
 import { Money } from '@/components/admin/money';
+import { ExpiringSoonBadge } from '@/components/admin/packages/expiring-soon-badge';
 import { PackageListFilters } from '@/components/admin/packages/package-list-filters';
 import { packageCopy as copy } from '@/data/package-copy';
 import { catalogCopy } from '@/data/catalog-copy';
@@ -172,7 +173,12 @@ export default async function PackagesPage({
                         <td className="px-4 py-3 text-gray-600">
                           {item.cruiseLineName} / {item.shipName}
                         </td>
-                        <td className="px-4 py-3 text-gray-600">{copy.statuses[item.status]}</td>
+                        <td className="px-4 py-3 text-gray-600">
+                          <span className="inline-flex flex-wrap items-center gap-2">
+                            {copy.statuses[item.status]}
+                            {item.expiringSoon ? <ExpiringSoonBadge /> : null}
+                          </span>
+                        </td>
                         <td className="px-4 py-3">
                           {item.minPriceUsd ? (
                             <Money usd={item.minPriceUsd} rate={rate} showNote={false} />
@@ -186,23 +192,7 @@ export default async function PackagesPage({
                             : list.noDate}
                         </td>
                         <td className="px-4 py-3 text-gray-600">
-                          {item.saleDeadlineAt ? (
-                            <span className="inline-flex items-center gap-1">
-                              {item.expiringSoon ? (
-                                <span
-                                  role="img"
-                                  aria-label={list.expiringSoon}
-                                  title={list.expiringSoon}
-                                  className="font-bold text-danger"
-                                >
-                                  ⚠
-                                </span>
-                              ) : null}
-                              {formatDateTime(item.saleDeadlineAt)}
-                            </span>
-                          ) : (
-                            list.noDate
-                          )}
+                          {item.saleDeadlineAt ? formatDateTime(item.saleDeadlineAt) : list.noDate}
                         </td>
                         <td className="px-4 py-3 text-gray-600">
                           {item.createdByName ?? list.unknownUser}

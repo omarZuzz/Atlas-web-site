@@ -66,6 +66,9 @@ export const packageCopy = {
     noPrice: 'Sin precio',
     noDate: '—',
     expiringSoon: 'Vence en 7 días o menos',
+    /** HU-CRU-32 (D-72): etiqueta en la columna Estado y en la ficha. */
+    expiringSoonBadge: 'Por vencer',
+    expiringSoonNotice: (at: string) => `Este paquete deja de publicarse solo el ${at}.`,
     rateNote: (at: string) => `Precios en CLP con el tipo de cambio de referencia al ${at}.`,
     unknownUser: '—',
   },
@@ -578,7 +581,13 @@ export const packageCopy = {
     deadline: 'Fecha límite de venta',
     deadlineHint: 'Al cumplirse, el paquete deja de verse en el sitio.',
     publishFrom: 'Publicar desde (opcional)',
-    publishFromHint: 'Si es futura, el paquete se publicará solo a esa hora (módulo 08).',
+    publishFromHint:
+      'Si es futura, el paquete se publicará solo a esa hora, siempre que esté completo.',
+    suggested: (at: string) => `Fecha sugerida: ${at} (antes de la primera salida).`,
+    useSuggested: 'Usar la fecha sugerida',
+    afterLastDeparture: (at: string) =>
+      `La fecha límite queda después de la última salida. Te proponemos ${at}.`,
+    useLatest: 'Usar esa fecha',
     invalid: 'Completa fecha y hora, o deja el campo vacío.',
     order: 'La fecha de publicación debe ser anterior a la fecha límite.',
     save: 'Guardar vigencia',
@@ -598,6 +607,17 @@ export const packageCopy = {
     alreadyPublished:
       'El paquete está publicado. Los cambios que guardes se ven de inmediato en el sitio.',
     noPermission: 'Solo quien tiene permiso de publicar puede publicar el paquete.',
+    expired: {
+      DEADLINE_REACHED:
+        'El paquete venció porque se cumplió su fecha límite. Para reactivarlo, define una fecha límite futura.',
+      NO_ACTIVE_DEPARTURES:
+        'El paquete venció porque se quedó sin salidas activas. Para reactivarlo, agrega al menos una salida futura en el paso 2.',
+    },
+    reactivate: 'Reactivar',
+    reactivating: 'Reactivando…',
+    confirmReactivate: 'El paquete volverá a verse en el sitio. ¿Reactivar ahora?',
+    reactivated: 'Paquete reactivado.',
+    noPermissionReactivate: 'Pide a un administrador que reactive el paquete.',
     scheduled: (at: string) =>
       `Publicación programada para el ${at}: se publicará sola a esa hora.`,
     unsavedFirst: 'Guarda la vigencia antes de publicar.',

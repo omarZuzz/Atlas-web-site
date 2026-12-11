@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import {
   ApiRoutes,
   catalogOptionsResponseSchema,
+  isExpiringSoon,
   packageDetailSchema,
   type CatalogOption,
   type PackageDetail,
 } from '@atlas/shared';
 import { AdminAlert, AdminPageHeader } from '@/components/admin/catalog/admin-page-header';
+import { ExpiringSoonBadge } from '@/components/admin/packages/expiring-soon-badge';
 import { PackageDuplicateButton } from '@/components/admin/packages/package-duplicate-button';
 import { PackageEditor } from '@/components/admin/packages/package-editor';
 import { PackageStatusActions } from '@/components/admin/packages/package-status-actions';
@@ -16,6 +18,7 @@ import { adminApiGet } from '@/lib/admin-api';
 import { packageLoadError } from '@/lib/admin-errors';
 import { getAdminSession } from '@/lib/admin-session';
 import { getPublicExchangeRate } from '@/lib/exchange-rate';
+import { formatDateTime } from '@/lib/format';
 import { can } from '@/lib/permissions';
 
 export const metadata: Metadata = { title: copy.metaTitle };
@@ -64,6 +67,19 @@ export default async function EditPackagePage({
           ) : undefined
         }
       />
+      {detail?.saleDeadlineAt &&
+      isExpiringSoon(
+        { status: detail.status, saleDeadlineAt: new Date(detail.saleDeadlineAt) },
+        new Date(),
+      ) ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-card bg-white p-4 text-sm text-navy shadow-card"
+        >
+          <ExpiringSoonBadge />
+          {copy.list.expiringSoonNotice(formatDateTime(detail.saleDeadlineAt))}
+        </p>
+      ) : null}
       {detail && duplicated ? (
         <p role="status" className="rounded-card bg-white p-4 text-sm text-navy shadow-card">
           {copy.duplicate.notice}
