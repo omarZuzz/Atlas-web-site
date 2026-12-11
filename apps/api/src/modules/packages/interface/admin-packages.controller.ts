@@ -17,11 +17,20 @@ import { SavePackageItineraryUseCase } from '../application/save-package-itinera
 import { SavePackageRouteUseCase } from '../application/save-package-route.use-case.js';
 import { SavePackageTravelUseCase } from '../application/save-package-travel.use-case.js';
 import {
+  GetPackageCruiseLineDefaultsUseCase,
+  SavePackageHighlightsUseCase,
+  SavePackageInclusionsUseCase,
+  SavePackageTermsUseCase,
+} from '../application/package-content.use-cases.js';
+import {
   CreatePackageDto,
   PackageListQueryDto,
   SavePackageDeparturesDto,
   SavePackageFaresDto,
   SavePackageGeneralDto,
+  SavePackageHighlightsDto,
+  SavePackageInclusionsDto,
+  SavePackageTermsDto,
   SavePackageItineraryDto,
   SavePackageRouteDto,
   SavePackageTravelDto,
@@ -32,6 +41,7 @@ import {
   PackageDetailDto,
   PackageListResponseDto,
   SlugCheckResponseDto,
+  PackageCruiseLineDefaultsDto,
 } from './packages-response.dto.js';
 
 const READERS = [
@@ -40,7 +50,7 @@ const READERS = [
   PermissionKey.PACKAGES_EDIT,
 ] as const;
 
-/** EP-CRU-02 · Formulario del paquete (pasos 1 a 4 y la ruta del paso 6; los demás, en los módulos 06 a 08). */
+/** EP-CRU-02 · Formulario del paquete (pasos 1 a 7; la publicación y vigencia, en los módulos 07 y 08). */
 @ApiTags('admin-packages')
 @Controller('admin/packages')
 export class AdminPackagesController {
@@ -55,6 +65,10 @@ export class AdminPackagesController {
     private readonly saveItinerary: SavePackageItineraryUseCase,
     private readonly saveTravel: SavePackageTravelUseCase,
     private readonly saveRoute: SavePackageRouteUseCase,
+    private readonly cruiseLineDefaults: GetPackageCruiseLineDefaultsUseCase,
+    private readonly saveInclusions: SavePackageInclusionsUseCase,
+    private readonly saveHighlights: SavePackageHighlightsUseCase,
+    private readonly saveTerms: SavePackageTermsUseCase,
   ) {}
 
   @Get()
@@ -97,6 +111,15 @@ export class AdminPackagesController {
   @ApiOkResponse({ type: PackageDetailDto })
   get(@Param('id') id: string): Promise<PackageDetailDto> {
     return this.getPackage.execute(id);
+  }
+
+  /** HU-CRU-19, HU-CRU-22 y HU-CRU-23: ítems, política y propinas de la naviera para recargar. */
+  @Get(':id/cruise-line-defaults')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PackageCruiseLineDefaultsDto })
+  defaults(@Param('id') id: string): Promise<PackageCruiseLineDefaultsDto> {
+    return this.cruiseLineDefaults.execute(id);
   }
 
   /** Paso 1 · `package.general.update`; 409 si `updatedAt` cambió. */
@@ -180,6 +203,48 @@ export class AdminPackagesController {
     @Req() request: Request,
   ): Promise<PackageDetailDto> {
     const saved = await this.saveRoute.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 5 · HU-CRU-19 · `package.inclusions.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/inclusions')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async inclusions(
+    @Param('id') id: string,
+    @Body() dto: SavePackageInclusionsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveInclusions.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 6 · HU-CRU-20 · `package.highlights.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/highlights')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async highlights(
+    @Param('id') id: string,
+    @Body() dto: SavePackageHighlightsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveHighlights.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 7 · HU-CRU-21 a HU-CRU-23 · `package.terms.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/terms')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async terms(
+    @Param('id') id: string,
+    @Body() dto: SavePackageTermsDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveTerms.execute(id, dto, actorFrom(user, request));
     return this.getPackage.view(saved);
   }
 }

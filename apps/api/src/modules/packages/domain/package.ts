@@ -1,4 +1,10 @@
 import type { CancellationTierInput, InclusionKind } from '@atlas/shared';
+import type {
+  PackageContentRecord,
+  PackageHighlightsData,
+  PackageInclusionsData,
+  PackageTermsData,
+} from './package-content.js';
 import type { FareData, PackageDatesRecord, PackageDeparturesData } from './package-dates.js';
 import type { PackageStatus } from './package-status.js';
 import type {
@@ -16,7 +22,8 @@ export interface PackageInclusionData {
 }
 
 /** Paquete con lo que usa el formulario. Montos en USD como texto decimal. */
-export interface PackageRecord extends PackageDatesRecord, PackageTravelRecord {
+export interface PackageRecord
+  extends PackageDatesRecord, PackageTravelRecord, PackageContentRecord {
   id: string;
   status: PackageStatus;
   shipId: string;
@@ -163,6 +170,27 @@ export interface PackageRepository {
     id: string,
     expectedUpdatedAt: Date,
     data: PackageRouteData,
+    updatedById: string,
+  ): Promise<boolean>;
+  /** HU-CRU-19: ítems "Incluye / No incluye", en una transacción. */
+  saveInclusions(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageInclusionsData,
+    updatedById: string,
+  ): Promise<boolean>;
+  /** HU-CRU-20: tarjetas de "Lo mejor del viaje", en una transacción. */
+  saveHighlights(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageHighlightsData,
+    updatedById: string,
+  ): Promise<boolean>;
+  /** HU-CRU-21 a HU-CRU-23: condiciones, tramos, propinas y adicionales, en una transacción. */
+  saveTerms(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageTermsData,
     updatedById: string,
   ): Promise<boolean>;
 }

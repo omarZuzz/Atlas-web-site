@@ -66,7 +66,19 @@ import {
   PACKAGE_TITLE_MAX,
   type CreatePackageRequest,
   type SavePackageGeneralRequest,
+  CONDITIONS_BODY_MAX,
+  EXTRA_DESCRIPTION_MAX,
+  EXTRA_NAME_MAX,
+  INCLUSION_DETAIL_MAX,
+  INCLUSION_KINDS,
+  PACKAGE_EXTRAS_MAX,
+  type InclusionKind,
+  type PackageExtra,
+  type SavePackageHighlightsRequest,
+  type SavePackageInclusionsRequest,
+  type SavePackageTermsRequest,
 } from '@atlas/shared';
+import { CancellationTierDto } from '../../catalogs/interface/cruise-lines.dto.js';
 import { Trim } from '../../../shared/catalog/catalog.dto.js';
 import { PaginationQueryDto } from '../../../shared/pagination/pagination-query.dto.js';
 
@@ -553,4 +565,131 @@ export class SavePackageRouteDto implements SavePackageRouteRequest {
   @IsString()
   @MaxLength(ID_MAX)
   routeMapMobileMediaId!: string | null;
+}
+
+// ─── Pasos 5 a 7 · Contenido comercial (HU-CRU-19 a HU-CRU-23) ───
+
+export class PackageInclusionInputDto {
+  @ApiProperty()
+  @IsString({ message: 'Cada fila debe tener su ítem.' })
+  @IsNotEmpty({ message: 'Cada fila debe tener su ítem.' })
+  @MaxLength(ID_MAX)
+  inclusionItemId!: string;
+
+  @ApiProperty({ enum: INCLUSION_KINDS })
+  @IsIn(INCLUSION_KINDS, { message: 'Elige Incluye o No incluye.' })
+  kind!: InclusionKind;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: INCLUSION_DETAIL_MAX })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'El detalle debe ser texto.' })
+  @MaxLength(INCLUSION_DETAIL_MAX, {
+    message: `El detalle admite hasta ${INCLUSION_DETAIL_MAX} caracteres.`,
+  })
+  detail!: string | null;
+}
+
+export class SavePackageInclusionsDto implements SavePackageInclusionsRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiProperty({ type: [PackageInclusionInputDto], description: 'Cada columna en su orden.' })
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => PackageInclusionInputDto)
+  items!: PackageInclusionInputDto[];
+}
+
+export class SavePackageHighlightsDto implements SavePackageHighlightsRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiProperty({
+    type: [String],
+    description: 'Tarjetas en su orden (máximo 10, se valida aparte).',
+  })
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(ID_MAX, { each: true })
+  cardIds!: string[];
+}
+
+export class PackageExtraInputDto implements PackageExtra {
+  @ApiProperty({ maxLength: EXTRA_NAME_MAX, example: 'Paquete de bebidas Easy' })
+  @Trim()
+  @IsString({ message: 'El nombre del adicional debe ser texto.' })
+  @IsNotEmpty({ message: 'Escribe el nombre del adicional.' })
+  @MaxLength(EXTRA_NAME_MAX, {
+    message: `El nombre del adicional admite hasta ${EXTRA_NAME_MAX} caracteres.`,
+  })
+  name!: string;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: EXTRA_DESCRIPTION_MAX })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'La descripción del adicional debe ser texto.' })
+  @MaxLength(EXTRA_DESCRIPTION_MAX, {
+    message: `La descripción del adicional admite hasta ${EXTRA_DESCRIPTION_MAX} caracteres.`,
+  })
+  description!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '120' })
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @Matches(USD_AMOUNT_PATTERN, { message: usdMessage('Precio del adicional') })
+  priceUsd!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, description: 'Variante de tarifa ligada.' })
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @IsString()
+  @MaxLength(ID_MAX)
+  variantId!: string | null;
+}
+
+export class SavePackageTermsDto implements SavePackageTermsRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Texto plano: párrafos y "- " viñetas.',
+  })
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsString({ message: 'Las condiciones deben ser texto.' })
+  @MaxLength(CONDITIONS_BODY_MAX * 2, { message: 'Las condiciones son demasiado largas.' })
+  conditionsBody!: string | null;
+
+  @ApiProperty({ type: [CancellationTierDto] })
+  @IsArray()
+  @ArrayMaxSize(20, { message: 'La política admite hasta 20 tramos.' })
+  @ValidateNested({ each: true })
+  @Type(() => CancellationTierDto)
+  cancellationTiers!: CancellationTierDto[];
+
+  @ApiProperty()
+  @IsBoolean({ message: 'Indica si las propinas están incluidas.' })
+  tipsIncluded!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, example: '16' })
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @Matches(USD_AMOUNT_PATTERN, { message: usdMessage('Propina prepago por noche') })
+  tipsPrepaidPerNightUsd!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: '18' })
+  @ValidateIf((_, value) => value !== null && value !== undefined && value !== '')
+  @Matches(USD_AMOUNT_PATTERN, { message: usdMessage('Propina a bordo por noche') })
+  tipsOnboardPerNightUsd!: string | null;
+
+  @ApiProperty({ type: [PackageExtraInputDto] })
+  @IsArray()
+  @ArrayMaxSize(PACKAGE_EXTRAS_MAX, {
+    message: `Se admiten hasta ${PACKAGE_EXTRAS_MAX} adicionales.`,
+  })
+  @ValidateNested({ each: true })
+  @Type(() => PackageExtraInputDto)
+  extras!: PackageExtraInputDto[];
 }

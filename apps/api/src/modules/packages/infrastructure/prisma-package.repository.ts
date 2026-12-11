@@ -19,6 +19,11 @@ import type {
   PackageRecord,
   PackageRepository,
 } from '../domain/package.js';
+import type {
+  PackageHighlightsData,
+  PackageInclusionsData,
+  PackageTermsData,
+} from '../domain/package-content.js';
 import type { FareData, PackageDeparturesData } from '../domain/package-dates.js';
 import type {
   PackageItineraryData,
@@ -39,6 +44,8 @@ const include = {
   flightSegments: { orderBy: { sortOrder: 'asc' } },
   hotelStays: { orderBy: { sortOrder: 'asc' } },
   transfers: { orderBy: { sortOrder: 'asc' } },
+  highlights: { select: { highlightCardId: true }, orderBy: { sortOrder: 'asc' } },
+  extras: { orderBy: { sortOrder: 'asc' } },
 } as const satisfies Prisma.PackageInclude;
 type Row = Prisma.PackageGetPayload<{ include: typeof include }>;
 
@@ -100,6 +107,13 @@ const toRecord = (row: Row): PackageRecord => ({
     detail: row.detail,
   })),
   fareCount: row.fares.length,
+  highlightCardIds: row.highlights.map((card) => card.highlightCardId),
+  extras: row.extras.map((extra) => ({
+    name: extra.name,
+    description: extra.description,
+    priceUsd: usdOrNull(extra.priceUsd),
+    variantId: extra.variantId,
+  })),
   dateMode: row.dateMode as PackageDateMode,
   faresByDeparture: row.faresByDeparture,
   minPriceUsd: usdOrNull(row.minPriceUsd),
@@ -504,6 +518,97 @@ export class PrismaPackageRepository implements PackageRepository {
     } catch (error) {
       return translatePrismaError(error);
     }
+  }
+
+  /** Actualiza la versión (409 si cambió) y reemplaza los hijos dentro de la misma transacción. */
+  private async replaceChildren(
+    id: string,
+    expectedUpdatedAt: Date,
+    updatedById: string,
+    columns: Prisma.PackageUpdateManyMutationInput,
+    replace: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ): Promise<boolean> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.package.updateMany({
+          where: { id, updatedAt: expectedUpdatedAt },
+          data: { ...columns, updatedById },
+        });
+        if (count === 0) return false;
+        await replace(tx);
+        return true;
+      });
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
+  saveInclusions(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageInclusionsData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.replaceChildren(id, expectedUpdatedAt, updatedById, {}, async (tx) => {
+      await tx.packageInclusion.deleteMany({ where: { packageId: id } });
+      if (data.items.length > 0) {
+        await tx.packageInclusion.createMany({
+          data: data.items.map((row, sortOrder) => ({ ...row, packageId: id, sortOrder })),
+        });
+      }
+    });
+  }
+
+  saveHighlights(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageHighlightsData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.replaceChildren(id, expectedUpdatedAt, updatedById, {}, async (tx) => {
+      await tx.packageHighlight.deleteMany({ where: { packageId: id } });
+      if (data.cardIds.length > 0) {
+        await tx.packageHighlight.createMany({
+          data: data.cardIds.map((highlightCardId, sortOrder) => ({
+            packageId: id,
+            highlightCardId,
+            sortOrder,
+          })),
+        });
+      }
+    });
+  }
+
+  saveTerms(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageTermsData,
+    updatedById: string,
+  ): Promise<boolean> {
+    const columns = {
+      conditionsBody: data.conditionsBody,
+      tipsIncluded: data.tipsIncluded,
+      tipsPrepaidPerNightUsd: data.tipsPrepaidPerNightUsd,
+      tipsOnboardPerNightUsd: data.tipsOnboardPerNightUsd,
+    };
+    return this.replaceChildren(id, expectedUpdatedAt, updatedById, columns, async (tx) => {
+      await tx.packageCancellationTier.deleteMany({ where: { packageId: id } });
+      await tx.packageExtra.deleteMany({ where: { packageId: id } });
+      if (data.cancellationTiers.length > 0) {
+        await tx.packageCancellationTier.createMany({
+          data: data.cancellationTiers.map((tier, sortOrder) => ({
+            ...tier,
+            packageId: id,
+            sortOrder,
+          })),
+        });
+      }
+      if (data.extras.length > 0) {
+        await tx.packageExtra.createMany({
+          data: data.extras.map((extra, sortOrder) => ({ ...extra, packageId: id, sortOrder })),
+        });
+      }
+    });
   }
 
   async recalculatePricing(id: string, today: string): Promise<void> {

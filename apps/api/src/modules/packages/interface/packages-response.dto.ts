@@ -14,6 +14,7 @@ import {
   PACKAGE_VISIBLE_STATUSES,
   PENALTY_TYPES,
   type InclusionKind,
+  type PackageCruiseLineDefaults,
   type PackageDetail,
   type PackageListItem,
   type PackageListResponse,
@@ -24,6 +25,15 @@ import {
 import { PaginationMetaDto } from '../../../shared/catalog/catalog-response.dto.js';
 import { ShipPreviewDto } from '../../catalogs/interface/ship-preview.dto.js';
 import { MediaFileDto } from '../../media/interface/media-response.dto.js';
+import { HighlightCardDto } from '../../catalogs/interface/highlight-cards.dto.js';
+import { CancellationTierResponseDto } from '../../catalogs/interface/cruise-lines-response.dto.js';
+
+export class PackageExtraDto {
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: String, nullable: true }) description!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '120.00' }) priceUsd!: string | null;
+  @ApiProperty({ type: String, nullable: true }) variantId!: string | null;
+}
 
 class RefDto {
   @ApiProperty() id!: string;
@@ -119,6 +129,26 @@ class HotelStayDto {
   @ApiProperty({ type: String, nullable: true }) boardBasis!: string | null;
 }
 
+class CruiseLineDefaultInclusionDto {
+  @ApiProperty() itemId!: string;
+  @ApiProperty() label!: string;
+  @ApiProperty({ enum: INCLUSION_KINDS }) kind!: InclusionKind;
+  @ApiProperty({ type: String, nullable: true }) detail!: string | null;
+}
+
+class CruiseLineDefaultTipsDto {
+  @ApiProperty({ type: String, nullable: true }) prepaidPerNightUsd!: string | null;
+  @ApiProperty({ type: String, nullable: true }) onboardPerNightUsd!: string | null;
+}
+
+export class PackageCruiseLineDefaultsDto implements PackageCruiseLineDefaults {
+  @ApiProperty({ type: [CruiseLineDefaultInclusionDto] })
+  inclusions!: CruiseLineDefaultInclusionDto[];
+  @ApiProperty({ type: [CancellationTierResponseDto], nullable: true })
+  cancellationTiers!: CancellationTierResponseDto[] | null;
+  @ApiProperty({ type: CruiseLineDefaultTipsDto }) tips!: CruiseLineDefaultTipsDto;
+}
+
 export class PackageDetailDto implements PackageDetail {
   @ApiProperty() durationIsManual!: boolean;
   @ApiProperty({ type: [ItineraryDayDto] }) itineraryDays!: ItineraryDayDto[];
@@ -128,6 +158,14 @@ export class PackageDetailDto implements PackageDetail {
   @ApiProperty({ type: [String] }) transfers!: string[];
   @ApiProperty({ type: MediaFileDto, nullable: true }) routeMap!: MediaFileDto | null;
   @ApiProperty({ type: MediaFileDto, nullable: true }) routeMapMobile!: MediaFileDto | null;
+  @ApiProperty({ type: [HighlightCardDto] }) highlights!: HighlightCardDto[];
+  @ApiProperty({ type: [PackageExtraDto] }) extras!: PackageExtraDto[];
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Texto actual de la plantilla general.',
+  })
+  conditionTemplateBody!: string | null;
   @ApiProperty({ enum: PACKAGE_DATE_MODES }) dateMode!: PackageDateMode;
   @ApiProperty() faresByDeparture!: boolean;
   @ApiProperty({ type: String, nullable: true }) minPriceUsd!: string | null;

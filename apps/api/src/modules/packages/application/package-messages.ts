@@ -125,3 +125,20 @@ export const PACKAGE_TRAVEL_MESSAGES = {
   mapProfile: (count: number) =>
     `${count} mapa(s) de la ruta no son JPG, PNG, WEBP o SVG de hasta 8 MB.`,
 } as const;
+
+export const PACKAGE_CONTENT_MESSAGES = {
+  inclusionRepeated: (label: string) =>
+    `«${label}» está dos veces: un ítem va en Incluye o en No incluye, no en las dos.`,
+  inclusionNotFound: 'Uno de los ítems ya no existe. Recarga la página.',
+  inclusionInactive: (label: string) =>
+    `«${label}» está desactivado en el catálogo: no se puede agregar.`,
+  highlightsTooMany: (max: number, count: number) =>
+    `Hay ${count} tarjetas: el máximo es ${max}. Quita ${count - max}.`,
+  highlightRepeated: 'La misma tarjeta está dos veces.',
+  highlightNotFound: 'Una de las tarjetas ya no existe. Recarga la página.',
+  conditionsTooLong: (max: number, length: number) =>
+    `Las condiciones tienen ${length} caracteres: el máximo es ${max}.`,
+  tiers: (detail: string) => `Política de cancelación: ${detail}`,
+  extraVariant: (n: number) =>
+    `Adicional ${n}: la variante ligada ya no existe en las tarifas del paquete.`,
+} as const;

@@ -27,6 +27,10 @@ export class PrismaPackagesCatalogUsageProvider implements UsageProvider<Catalog
         return this.prisma.package.count({
           where: { inclusions: { some: { inclusionItemId: id } } },
         });
+      case 'highlight_card':
+        return this.prisma.package.count({
+          where: { highlights: { some: { highlightCardId: id } } },
+        });
     }
   }
 }

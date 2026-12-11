@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { MediaFile, PackageDetail } from '@atlas/shared';
 import { CatalogLookupService } from '../../catalogs/application/catalog-lookup.service.js';
+import { ConditionTemplatesService } from '../../catalogs/application/condition-templates.service.js';
+import { HighlightCardsService } from '../../catalogs/application/highlight-cards.service.js';
 import { DestinationLookupService } from '../../destinations/application/destination-lookup.service.js';
 import { MediaLookupService } from '../../media/application/media-lookup.service.js';
 import {
@@ -20,6 +22,8 @@ export class GetPackageUseCase {
     private readonly catalogs: CatalogLookupService,
     private readonly destinations: DestinationLookupService,
     private readonly media: MediaLookupService,
+    private readonly highlightCards: HighlightCardsService,
+    private readonly conditions: ConditionTemplatesService,
   ) {}
 
   async execute(id: string): Promise<PackageDetail> {
@@ -27,23 +31,26 @@ export class GetPackageUseCase {
   }
 
   async view(record: PackageRecord): Promise<PackageDetail> {
-    const [ship, region, port, event, files, labels, cabins] = await Promise.all([
-      this.catalogs.shipPreview(record.shipId),
-      this.destinations.region(record.regionId),
-      this.catalogs.port(record.departurePortId),
-      record.specialEventId ? this.destinations.specialEvent(record.specialEventId) : null,
-      this.media.findViews(
-        [
-          record.coverMediaId,
-          record.pdfMediaId,
-          record.routeMapMediaId,
-          record.routeMapMobileMediaId,
-          ...record.itineraryDays.map((day) => day.imageMediaId),
-        ].filter((value): value is string => !!value),
-      ),
-      this.catalogs.inclusionLabels(record.inclusions.map((row) => row.inclusionItemId)),
-      this.catalogs.cabinCategories(record.shipId),
-    ]);
+    const [ship, region, port, event, files, labels, cabins, highlights, template] =
+      await Promise.all([
+        this.catalogs.shipPreview(record.shipId),
+        this.destinations.region(record.regionId),
+        this.catalogs.port(record.departurePortId),
+        record.specialEventId ? this.destinations.specialEvent(record.specialEventId) : null,
+        this.media.findViews(
+          [
+            record.coverMediaId,
+            record.pdfMediaId,
+            record.routeMapMediaId,
+            record.routeMapMobileMediaId,
+            ...record.itineraryDays.map((day) => day.imageMediaId),
+          ].filter((value): value is string => !!value),
+        ),
+        this.catalogs.inclusionLabels(record.inclusions.map((row) => row.inclusionItemId)),
+        this.catalogs.cabinCategories(record.shipId),
+        this.highlightCards.views(record.highlightCardIds),
+        this.conditions.general(),
+      ]);
     const file = (fileId: string | null): MediaFile | null =>
       fileId ? (files.get(fileId) ?? null) : null;
     const portIds = [
@@ -136,6 +143,16 @@ export class GetPackageUseCase {
       transfers: [...record.transfers],
       routeMap: file(record.routeMapMediaId),
       routeMapMobile: file(record.routeMapMobileMediaId),
+      highlights: highlights.map((card) => ({
+        id: card.id,
+        title: card.title,
+        description: card.description,
+        isLibrary: card.isLibrary,
+        image: card.image,
+        usageCount: card.usageCount,
+      })),
+      extras: record.extras.map((extra) => ({ ...extra })),
+      conditionTemplateBody: template?.body ?? null,
     };
   }
 }

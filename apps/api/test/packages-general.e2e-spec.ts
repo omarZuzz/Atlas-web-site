@@ -5,6 +5,15 @@ import {
 } from '@atlas/shared';
 import { CatalogLookupService } from '../src/modules/catalogs/application/catalog-lookup.service.js';
 import { ConditionTemplatesService } from '../src/modules/catalogs/application/condition-templates.service.js';
+import { CatalogUsageRegistry } from '../src/modules/catalogs/application/catalog-usage.registry.js';
+import { HighlightCardsService } from '../src/modules/catalogs/application/highlight-cards.service.js';
+import { HIGHLIGHT_CARD_REPOSITORY } from '../src/modules/catalogs/domain/highlight-card.js';
+import {
+  GetPackageCruiseLineDefaultsUseCase,
+  SavePackageHighlightsUseCase,
+  SavePackageInclusionsUseCase,
+  SavePackageTermsUseCase,
+} from '../src/modules/packages/application/package-content.use-cases.js';
 import { CABIN_CATEGORY_REPOSITORY } from '../src/modules/catalogs/domain/cabin-category.js';
 import { CANCELLATION_POLICY_REPOSITORY } from '../src/modules/catalogs/domain/cancellation-policy.js';
 import { CONDITION_TEMPLATE_REPOSITORY } from '../src/modules/catalogs/domain/condition-template.js';
@@ -42,6 +51,7 @@ import {
   InMemoryConditionTemplates,
   InMemoryCruiseLineInclusions,
   InMemoryCruiseLines,
+  InMemoryHighlightCards,
   InMemoryInclusionItems,
   InMemoryPorts,
   InMemoryShips,
@@ -144,6 +154,13 @@ describe('Paquetes · datos generales (e2e)', () => {
         SavePackageItineraryUseCase,
         SavePackageTravelUseCase,
         SavePackageRouteUseCase,
+        GetPackageCruiseLineDefaultsUseCase,
+        SavePackageInclusionsUseCase,
+        SavePackageHighlightsUseCase,
+        SavePackageTermsUseCase,
+        HighlightCardsService,
+        CatalogUsageRegistry,
+        { provide: HIGHLIGHT_CARD_REPOSITORY, useValue: new InMemoryHighlightCards() },
         CatalogLookupService,
         ConditionTemplatesService,
         DestinationLookupService,

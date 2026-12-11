@@ -20,6 +20,11 @@ import type {
   PackageRouteData,
   PackageTravelData,
 } from '../../src/modules/packages/domain/package-travel.js';
+import type {
+  PackageHighlightsData,
+  PackageInclusionsData,
+  PackageTermsData,
+} from '../../src/modules/packages/domain/package-content.js';
 
 /** Paquetes en memoria. Cada guardado avanza `updatedAt` 1 s para probar la concurrencia. */
 export class InMemoryPackages implements PackageRepository {
@@ -112,6 +117,8 @@ export class InMemoryPackages implements PackageRepository {
       transfers: [],
       routeMapMediaId: null,
       routeMapMobileMediaId: null,
+      highlightCardIds: [],
+      extras: [],
       createdAt: now,
       updatedAt: now,
       createdById: data.createdById,
@@ -265,6 +272,49 @@ export class InMemoryPackages implements PackageRepository {
       row.routeMapMediaId = data.routeMapMediaId;
       row.routeMapMobileMediaId = data.routeMapMobileMediaId;
     });
+  }
+
+  saveInclusions(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageInclusionsData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.inclusions = data.items.map((item) => ({ ...item }));
+    });
+  }
+
+  saveHighlights(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageHighlightsData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.highlightCardIds = [...data.cardIds];
+    });
+  }
+
+  saveTerms(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageTermsData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.conditionsBody = data.conditionsBody;
+      row.cancellationTiers = data.cancellationTiers.map((tier) => ({ ...tier }));
+      row.tipsIncluded = data.tipsIncluded;
+      row.tipsPrepaidPerNightUsd = data.tipsPrepaidPerNightUsd;
+      row.tipsOnboardPerNightUsd = data.tipsOnboardPerNightUsd;
+      row.extras = data.extras.map((extra) => ({ ...extra }));
+    });
+  }
+
+  /** Para el registro de uso de catálogos en las pruebas (HU-CRU-20). */
+  highlightUsage(cardId: string): number {
+    return [...this.rows.values()].filter((row) => row.highlightCardIds.includes(cardId)).length;
   }
 
   private update(
