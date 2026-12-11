@@ -34,6 +34,13 @@ import {
 import { PACKAGE_COMMITMENTS } from './domain/package-commitments.js';
 import { NoPackageCommitments } from './infrastructure/no-package-commitments.js';
 import { CronPackagesController } from './interface/cron-packages.controller.js';
+import { PublicPackagesController } from './interface/public-packages.controller.js';
+import { GetPublicPackageFiltersUseCase } from './application/get-public-package-filters.use-case.js';
+import { GetPublicPackageUseCase } from './application/get-public-package.use-case.js';
+import { ListPublicPackagesUseCase } from './application/list-public-packages.use-case.js';
+import { PublicPackageViews } from './application/public-package-views.js';
+import { PUBLIC_PACKAGE_REPOSITORY } from './domain/public-package.js';
+import { PrismaPublicPackageRepository } from './infrastructure/prisma-public-package.repository.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { GetPackageUseCase } from './application/get-package.use-case.js';
 import { ListPackagesUseCase } from './application/list-packages.use-case.js';
@@ -75,7 +82,7 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     WebRevalidationModule,
     SettingsModule,
   ],
-  controllers: [AdminPackagesController, CronPackagesController],
+  controllers: [AdminPackagesController, CronPackagesController, PublicPackagesController],
   providers: [
     PublishedPackageRefresher,
     SavePackageScheduleUseCase,
@@ -109,6 +116,12 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     SavePackageHighlightsUseCase,
     SavePackageTermsUseCase,
     { provide: PACKAGE_REPOSITORY, useClass: PrismaPackageRepository },
+    // Sitio público (D-77)
+    PublicPackageViews,
+    ListPublicPackagesUseCase,
+    GetPublicPackageFiltersUseCase,
+    GetPublicPackageUseCase,
+    { provide: PUBLIC_PACKAGE_REPOSITORY, useClass: PrismaPublicPackageRepository },
     { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
     { provide: PACKAGE_STATUS_REPOSITORY, useClass: PrismaPackageStatusRepository },
     PrismaPackagesMediaUsageProvider,

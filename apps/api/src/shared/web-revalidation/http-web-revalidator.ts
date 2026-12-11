@@ -16,11 +16,13 @@ export class HttpWebRevalidator implements WebRevalidator {
 
   constructor(private readonly config: ConfigService<Env, true>) {}
 
-  revalidatePackage(slug: string): Promise<void> {
-    return this.send(
+  /** La ficha y los listados públicos (inicio, buscador y filtros, D-77). */
+  async revalidatePackage(slug: string): Promise<void> {
+    await this.send(
       { tag: CacheTags.package(slug), path: `/cruceros/${slug}` },
       `el paquete ${slug}`,
     );
+    await this.send({ tag: CacheTags.packages }, 'los listados de paquetes');
   }
 
   revalidateExchangeRate(): Promise<void> {

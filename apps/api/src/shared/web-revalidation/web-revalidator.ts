@@ -4,7 +4,7 @@
  * en el log y la acción del usuario sigue.
  */
 export interface WebRevalidator {
-  /** Ficha pública de un paquete (tag `package:<slug>` y su ruta). */
+  /** Ficha pública de un paquete (tag `package:<slug>` y su ruta) y los listados (tag `packages`). */
   revalidatePackage(slug: string): Promise<void>;
   /** Todo precio en CLP del sitio (tag `exchange-rate`, HU-CRU-41 · criterio 3). */
   revalidateExchangeRate(): Promise<void>;

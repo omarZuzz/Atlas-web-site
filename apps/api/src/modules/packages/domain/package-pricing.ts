@@ -78,3 +78,10 @@ export const addUsd = (a: string, b: string): string => fromCents(toCents(a) + t
 /** Monto USD por un entero (total cabina = total por pasajero × personas). */
 export const timesUsd = (amount: string, times: number): string =>
   fromCents(toCents(amount) * BigInt(times));
+
+/** El menor de dos montos USD; `null` cuenta como "sin precio" (sitio público, D-77). */
+export const minUsd = (a: string | null, b: string | null): string | null => {
+  if (a === null) return b;
+  if (b === null) return a;
+  return toCents(b) < toCents(a) ? b : a;
+};

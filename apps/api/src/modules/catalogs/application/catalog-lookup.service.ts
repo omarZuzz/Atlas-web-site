@@ -46,6 +46,9 @@ export interface PortForPackage {
   name: string;
   countryCode: string;
   isActive: boolean;
+  /** Sitio público: texto e imagen del día del itinerario cuando el paquete no trae los suyos. */
+  shortDescription: string | null;
+  imageMediaId: string | null;
 }
 
 export interface CruiseLineInclusionForPackage {
@@ -108,6 +111,20 @@ export class CatalogLookupService {
     return (await this.previews([ship], line ? [line] : []))[0] ?? null;
   }
 
+  /** Sitio público (D-77): barco con su naviera, logo y portada, para cada id pedido. */
+  async shipPreviews(ids: readonly string[]): Promise<Map<string, ShipPreview>> {
+    const ships = (
+      await Promise.all([...new Set(ids)].map((id) => this.ships.findById(id)))
+    ).filter((ship): ship is ShipRecord => ship !== null);
+    const lines = (
+      await Promise.all(
+        [...new Set(ships.map((ship) => ship.cruiseLineId))].map((id) => this.lines.findById(id)),
+      )
+    ).filter((line): line is CruiseLineRecord => line !== null);
+    const previews = await this.previews(ships, lines);
+    return new Map(previews.map((preview) => [preview.id, preview]));
+  }
+
   /** Nombre del barco y de su naviera, para listados. */
   async shipNames(
     ids: readonly string[],
@@ -127,10 +144,31 @@ export class CatalogLookupService {
   }
 
   async port(id: string): Promise<PortForPackage | null> {
-    const port = await this.ports.findById(id);
-    return port
-      ? { id: port.id, name: port.name, countryCode: port.countryCode, isActive: port.isActive }
-      : null;
+    return (await this.portsByIds([id])).get(id) ?? null;
+  }
+
+  /** Varios puertos por id (los que no existen no vienen). */
+  async portsByIds(ids: readonly string[]): Promise<Map<string, PortForPackage>> {
+    const rows = await Promise.all([...new Set(ids)].map((id) => this.ports.findById(id)));
+    return new Map(
+      rows.flatMap((port) =>
+        port
+          ? [
+              [
+                port.id,
+                {
+                  id: port.id,
+                  name: port.name,
+                  countryCode: port.countryCode,
+                  isActive: port.isActive,
+                  shortDescription: port.shortDescription,
+                  imageMediaId: port.mediaIds[0] ?? null,
+                },
+              ] as const,
+            ]
+          : [],
+      ),
+    );
   }
 
   async cancellationPolicyFor(

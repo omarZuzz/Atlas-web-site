@@ -41,6 +41,10 @@ export class PrismaRegionRepository implements RegionRepository {
     return this.prisma.region.findUnique({ where: { id } });
   }
 
+  findBySlug(slug: string): Promise<RegionRecord | null> {
+    return this.prisma.region.findUnique({ where: { slug } });
+  }
+
   async findConflict(data: RegionData, excludeId?: string): Promise<'name' | 'slug' | null> {
     const notSelf = excludeId ? { NOT: { id: excludeId } } : {};
     // El nombre primero: es el mensaje más claro cuando chocan los dos.

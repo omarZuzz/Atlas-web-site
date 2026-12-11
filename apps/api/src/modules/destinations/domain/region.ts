@@ -22,6 +22,8 @@ export interface RegionRepository {
   /** Ids de todas las regiones (para validar un cambio de orden). */
   listIds(): Promise<string[]>;
   findById(id: string): Promise<RegionRecord | null>;
+  /** Sitio público: el filtro por región usa el slug (D-77). */
+  findBySlug(slug: string): Promise<RegionRecord | null>;
   /** Qué campo choca con otra región (la base compara sin mayúsculas ni tildes). */
   findConflict(data: RegionData, excludeId?: string): Promise<'name' | 'slug' | null>;
   nextSortOrder(): Promise<number>;

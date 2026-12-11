@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { REGION_REPOSITORY, type RegionRepository } from '../domain/region.js';
+import { REGION_REPOSITORY, type RegionRecord, type RegionRepository } from '../domain/region.js';
 import { SPECIAL_EVENT_REPOSITORY, type SpecialEventRepository } from '../domain/special-event.js';
 
 export interface DestinationRef {
@@ -8,6 +8,21 @@ export interface DestinationRef {
   /** Región: activa. Evento: activo y no vencido (HU-CRU-09 · criterio 2). */
   selectable: boolean;
 }
+
+/** Región tal como la muestra el sitio público. */
+export interface PublicRegionRef {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+}
+
+const toPublicRegion = (region: RegionRecord): PublicRegionRef => ({
+  id: region.id,
+  name: region.name,
+  slug: region.slug,
+  sortOrder: region.sortOrder,
+});
 
 /** Servicio público de `destinations` para `packages` (sin consultar sus tablas). */
 @Injectable()
@@ -20,6 +35,18 @@ export class DestinationLookupService {
   async region(id: string): Promise<DestinationRef | null> {
     const region = await this.regions.findById(id);
     return region ? { id: region.id, name: region.name, selectable: region.isActive } : null;
+  }
+
+  /** Sitio público (D-77): región para el filtro por slug, aunque esté inactiva. */
+  async regionBySlug(slug: string): Promise<PublicRegionRef | null> {
+    const region = await this.regions.findBySlug(slug);
+    return region ? toPublicRegion(region) : null;
+  }
+
+  /** Sitio público (D-77): nombre, slug y orden de cada región pedida. */
+  async publicRegions(ids: readonly string[]): Promise<Map<string, PublicRegionRef>> {
+    const rows = await Promise.all([...new Set(ids)].map((id) => this.regions.findById(id)));
+    return new Map(rows.flatMap((row) => (row ? [[row.id, toPublicRegion(row)] as const] : [])));
   }
 
   async specialEvent(id: string, now: Date = new Date()): Promise<DestinationRef | null> {

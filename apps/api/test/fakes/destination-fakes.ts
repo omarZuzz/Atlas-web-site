@@ -59,6 +59,9 @@ export class InMemoryRegions implements RegionRepository {
   findById(id: string) {
     return Promise.resolve(this.rows.get(id) ?? null);
   }
+  findBySlug(slug: string) {
+    return Promise.resolve([...this.rows.values()].find((r) => r.slug === slug) ?? null);
+  }
   findConflict(data: RegionData, excludeId?: string) {
     const others = [...this.rows.values()].filter((r) => r.id !== excludeId);
     if (others.some((r) => sameText(r.name, data.name))) return Promise.resolve('name' as const);

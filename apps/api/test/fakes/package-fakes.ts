@@ -10,7 +10,17 @@ import type {
   PackageScheduleData,
   PackageRepository,
 } from '../../src/modules/packages/domain/package.js';
-import { PACKAGE_EXPIRING_DAYS, normalizeForSearch, type PackageListTab } from '@atlas/shared';
+import {
+  PACKAGE_EXPIRING_DAYS,
+  normalizeForSearch,
+  type PackageListTab,
+  type PublicPackageSort,
+} from '@atlas/shared';
+import type {
+  PublicPackageFilter,
+  PublicPackageRepository,
+  PublicPackageSummary,
+} from '../../src/modules/packages/domain/public-package.js';
 import type {
   FareData,
   PackageDeparturesData,
@@ -584,5 +594,113 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
     }));
     row.minPriceUsd = pricing.minPriceUsd;
     row.nextDepartureDate = pricing.nextDepartureDate;
+  }
+}
+
+/**
+ * Sitio público (D-77) sobre las mismas filas que `InMemoryPackages`, con las reglas del
+ * repositorio de Prisma: visibles, filtros, orden y paginación.
+ */
+export class InMemoryPublicPackages implements PublicPackageRepository {
+  constructor(private readonly packages: InMemoryPackages) {}
+
+  private onSale(row: PackageRecord, now: Date, today: string): string[] {
+    return row.departures
+      .filter(
+        (departure) =>
+          departure.status === 'ACTIVE' &&
+          departure.departureDate >= today &&
+          (departure.saleClosesAt === null || departure.saleClosesAt > now),
+      )
+      .map((departure) => departure.departureDate)
+      .sort();
+  }
+
+  private summary(row: PackageRecord, now: Date, today: string): PublicPackageSummary {
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      summary: row.summary,
+      durationDays: row.durationDays,
+      durationNights: row.durationNights,
+      shipId: row.shipId,
+      regionId: row.regionId,
+      departurePortId: row.departurePortId,
+      coverMediaId: row.coverMediaId,
+      badges: [...row.badges],
+      minPriceUsd: row.minPriceUsd,
+      nextDepartureDate: row.nextDepartureDate,
+      departureDates: this.onSale(row, now, today),
+      itineraryPortIds: row.itineraryDays.flatMap((day) => (day.portId ? [day.portId] : [])),
+    };
+  }
+
+  private visible(now: Date, today: string): PackageRecord[] {
+    return [...this.packages.rows.values()].filter(
+      (row) =>
+        row.status === 'PUBLISHED' &&
+        row.saleDeadlineAt !== null &&
+        row.saleDeadlineAt > now &&
+        this.onSale(row, now, today).length > 0,
+    );
+  }
+
+  private sort(rows: PackageRecord[], sort: PublicPackageSort): PackageRecord[] {
+    const text = (value: string | null) => value ?? '9999';
+    const cents = (value: string | null) =>
+      value === null ? Number.MAX_SAFE_INTEGER : Math.round(Number(value) * 100);
+    return [...rows].sort((a, b) => {
+      if (sort === 'price-asc') {
+        return cents(a.minPriceUsd) - cents(b.minPriceUsd) || a.id.localeCompare(b.id);
+      }
+      if (sort === 'recent') {
+        return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
+      }
+      return (
+        text(a.nextDepartureDate).localeCompare(text(b.nextDepartureDate)) ||
+        a.id.localeCompare(b.id)
+      );
+    });
+  }
+
+  listVisible(filter: PublicPackageFilter) {
+    const { now, today, departureRange } = filter;
+    const rows = this.sort(
+      this.visible(now, today).filter(
+        (row) =>
+          (!filter.regionId || row.regionId === filter.regionId) &&
+          (!filter.shipIds || filter.shipIds.includes(row.shipId)) &&
+          (!departureRange ||
+            this.onSale(row, now, today).some(
+              (date) => date >= departureRange.from && date < departureRange.to,
+            )),
+      ),
+      filter.sort,
+    );
+    const start = (filter.page - 1) * filter.pageSize;
+    return Promise.resolve({
+      items: rows.slice(start, start + filter.pageSize).map((row) => this.summary(row, now, today)),
+      totalItems: rows.length,
+    });
+  }
+
+  findAllVisible(now: Date, today: string) {
+    return Promise.resolve(
+      this.sort(this.visible(now, today), 'next-departure').map((row) =>
+        this.summary(row, now, today),
+      ),
+    );
+  }
+
+  findIdBySlug(slug: string) {
+    return Promise.resolve(
+      [...this.packages.rows.values()].find((row) => row.slug === slug)?.id ?? null,
+    );
+  }
+
+  findCurrentSlug(oldSlug: string) {
+    const id = this.packages.redirects.get(oldSlug);
+    return Promise.resolve((id && this.packages.rows.get(id)?.slug) ?? null);
   }
 }
