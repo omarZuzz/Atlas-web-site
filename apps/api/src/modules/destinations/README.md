@@ -6,7 +6,7 @@
 
 **Depende de (solo vía servicios públicos exportados):** audit
 
-**Servicios públicos:** `DestinationLookupService` (región y evento especial del paquete, con si se pueden elegir) y `DestinationUsageRegistry`. `packages` registra ahí cuántos paquetes usan cada región o evento; así una región o un evento en uso no se elimina (409) sin que este módulo consulte tablas ajenas.
+**Servicios públicos:** `DestinationLookupService` (región y evento especial del paquete, con si se pueden elegir; para el sitio público, `regionBySlug` y `publicRegions` con nombre, slug y orden, D-77) y `DestinationUsageRegistry`. `packages` registra ahí cuántos paquetes usan cada región o evento; así una región o un evento en uso no se elimina (409) sin que este módulo consulte tablas ajenas.
 
 **Endpoints** (todos con `catalogs.manage`, salvo los selectores, que también aceptan `packages.create` o `packages.edit`):
 
