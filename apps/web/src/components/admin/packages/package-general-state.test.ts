@@ -10,8 +10,9 @@ import {
 import { detail, pdf } from './package-detail.fixture';
 
 describe('paso 1 · datos generales', () => {
-  it('precarga el SEO desde el título y el resumen', () => {
+  it('precarga el SEO desde el título y el resumen, y la naviera del barco', () => {
     const draft = toGeneralDraft(detail);
+    expect(draft.cruiseLineId).toBe('line-1');
     expect(draft.metaTitle).not.toBe('');
     expect(draft.metaDescription).toContain('Siete noches');
     expect(validateGeneral(draft)).toEqual({});
@@ -59,6 +60,7 @@ describe('paso 1 · datos generales', () => {
 
 describe('alta del paquete (D-47)', () => {
   const valid = {
+    cruiseLineId: 'line-1',
     shipId: 'ship-1',
     title: 'Caribe',
     regionId: 'region-1',
@@ -66,7 +68,7 @@ describe('alta del paquete (D-47)', () => {
     durationNights: '7',
   };
 
-  it('acepta barco, título, región, puerto y noches', () => {
+  it('acepta naviera, barco, título, región, puerto y noches', () => {
     expect(validateCreate(valid)).toEqual({});
   });
 
@@ -76,8 +78,19 @@ describe('alta del paquete (D-47)', () => {
   });
 
   it('marca los obligatorios', () => {
-    const errors = validateCreate({ ...valid, shipId: '', title: ' ', port: null });
-    expect(errors).toMatchObject({ shipId: 'required', title: 'required', port: 'required' });
+    const errors = validateCreate({
+      ...valid,
+      cruiseLineId: '',
+      shipId: '',
+      title: ' ',
+      port: null,
+    });
+    expect(errors).toMatchObject({
+      cruiseLineId: 'required',
+      shipId: 'required',
+      title: 'required',
+      port: 'required',
+    });
   });
 });
 

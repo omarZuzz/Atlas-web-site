@@ -18,7 +18,7 @@ import { PACKAGE_STEP_COUNT, stepHref } from './package-steps';
 export function PackageEditor({
   detail,
   step,
-  ships,
+  cruiseLines,
   regions,
   events,
   canCreatePort,
@@ -26,7 +26,7 @@ export function PackageEditor({
 }: {
   detail: PackageDetail;
   step: number;
-  ships: CatalogOption[];
+  cruiseLines: CatalogOption[];
   regions: CatalogOption[];
   events: CatalogOption[];
   canCreatePort: boolean;
@@ -85,7 +85,7 @@ export function PackageEditor({
       {step === 1 ? (
         <PackageGeneralForm
           initial={detail}
-          ships={ships}
+          cruiseLines={cruiseLines}
           regions={regions}
           events={events}
           canCreatePort={canCreatePort}

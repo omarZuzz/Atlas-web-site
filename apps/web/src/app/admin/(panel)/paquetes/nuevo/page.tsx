@@ -13,15 +13,15 @@ export const metadata: Metadata = { title: copy.newTitle };
 /** HU-CRU-10: crear el paquete como borrador (Inactivo). */
 export default async function NewPackagePage() {
   const session = await getAdminSession();
-  let ships: CatalogOption[] | null = null;
+  let cruiseLines: CatalogOption[] | null = null;
   let regions: CatalogOption[] = [];
   let message: string | null = null;
   try {
-    const [shipResult, regionResult] = await Promise.all([
-      adminApiGet(ApiRoutes.adminShipOptions, catalogOptionsResponseSchema),
+    const [lineResult, regionResult] = await Promise.all([
+      adminApiGet(ApiRoutes.adminCruiseLineOptions, catalogOptionsResponseSchema),
       adminApiGet(ApiRoutes.adminRegionOptions, catalogOptionsResponseSchema),
     ]);
-    ships = shipResult.data;
+    cruiseLines = lineResult.data;
     regions = regionResult.data;
   } catch (error) {
     message = packageLoadError(error);
@@ -30,9 +30,9 @@ export default async function NewPackagePage() {
   return (
     <section className="flex max-w-3xl flex-col gap-6">
       <AdminPageHeader eyebrow={copy.eyebrow} title={copy.newTitle} intro={copy.newIntro} />
-      {ships && can(session, 'packages.create') ? (
+      {cruiseLines && can(session, 'packages.create') ? (
         <CreatePackageForm
-          ships={ships}
+          cruiseLines={cruiseLines}
           regions={regions}
           canCreatePort={can(session, 'catalogs.manage')}
         />

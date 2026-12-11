@@ -21,6 +21,8 @@ import {
 } from '@atlas/shared';
 
 export interface GeneralDraft {
+  /** Solo filtra los barcos (D-59); no se envía: la naviera es la del barco. */
+  cruiseLineId: string;
   shipId: string;
   title: string;
   slug: string;
@@ -41,6 +43,7 @@ export interface GeneralDraft {
 }
 
 export type GeneralField =
+  | 'cruiseLineId'
   | 'shipId'
   | 'title'
   | 'slug'
@@ -58,6 +61,7 @@ export type GeneralErrors = Partial<Record<GeneralField, GeneralIssue>>;
 
 /** Precarga el SEO desde el título y el resumen si está vacío (HU-CRU-10). */
 export const toGeneralDraft = (detail: PackageDetail): GeneralDraft => ({
+  cruiseLineId: detail.ship.cruiseLine.id,
   shipId: detail.ship.id,
   title: detail.title,
   slug: detail.slug,
@@ -87,6 +91,7 @@ const cleanBadge = (badge: string) => badge.trim().replace(/\s+/g, ' ');
 /** Las mismas reglas que el DTO y el caso de uso de la API. */
 export const validateGeneral = (draft: GeneralDraft): GeneralErrors => {
   const errors: GeneralErrors = {};
+  if (!draft.cruiseLineId) errors.cruiseLineId = 'required';
   const tooLong = (field: GeneralField, text: string, max: number) => {
     if (text.trim().length > max) errors[field] = 'tooLong';
   };
@@ -159,6 +164,7 @@ export const sameGeneral = (a: GeneralDraft, b: GeneralDraft): boolean =>
 
 /** Formulario de alta (D-47). */
 export interface CreateDraft {
+  cruiseLineId: string;
   shipId: string;
   title: string;
   regionId: string;
@@ -170,6 +176,7 @@ export const validateCreate = (
   draft: CreateDraft,
 ): Partial<Record<keyof CreateDraft, GeneralIssue>> => {
   const errors: Partial<Record<keyof CreateDraft, GeneralIssue>> = {};
+  if (!draft.cruiseLineId) errors.cruiseLineId = 'required';
   if (!draft.shipId) errors.shipId = 'required';
   if (!draft.title.trim()) errors.title = 'required';
   else if (draft.title.trim().length > PACKAGE_TITLE_MAX) errors.title = 'tooLong';

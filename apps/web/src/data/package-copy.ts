@@ -43,8 +43,13 @@ export const packageCopy = {
   },
   unsaved: 'Tienes cambios sin guardar. ¿Quieres salir de todos modos?',
   fields: {
+    cruiseLine: 'Naviera',
+    cruiseLinePlaceholder: 'Elige una naviera',
     ship: 'Barco',
     shipPlaceholder: 'Elige un barco',
+    shipNeedsLine: 'Primero elige la naviera.',
+    shipLoading: 'Cargando los barcos de la naviera…',
+    shipNone: 'Esta naviera no tiene barcos activos con al menos una categoría de cabina activa.',
     shipHint: 'Solo barcos activos con al menos una categoría de cabina activa.',
     title: 'Título',
     titleCount: (length: number, max: number) => `${length} de ${max} caracteres`,
@@ -128,6 +133,7 @@ export const packageCopy = {
   errors: {
     required: 'Este campo es obligatorio.',
     tooLong: (max: number) => `Admite hasta ${max} caracteres.`,
+    cruiseLine: 'Elige la naviera.',
     ship: 'Elige el barco.',
     region: 'Elige la región.',
     port: 'Elige el puerto de salida.',

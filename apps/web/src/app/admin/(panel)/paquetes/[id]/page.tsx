@@ -30,19 +30,19 @@ export default async function EditPackagePage({
   const step = parseStep((await searchParams).paso);
   const [session, rate] = await Promise.all([getAdminSession(), getPublicExchangeRate()]);
   let detail: PackageDetail | null = null;
-  let ships: CatalogOption[] = [];
+  let cruiseLines: CatalogOption[] = [];
   let regions: CatalogOption[] = [];
   let events: CatalogOption[] = [];
   let message: string | null = null;
   try {
-    const [detailResult, shipResult, regionResult, eventResult] = await Promise.all([
+    const [detailResult, lineResult, regionResult, eventResult] = await Promise.all([
       adminApiGet(`${ApiRoutes.adminPackages}/${id}`, packageDetailSchema),
-      adminApiGet(ApiRoutes.adminShipOptions, catalogOptionsResponseSchema),
+      adminApiGet(ApiRoutes.adminCruiseLineOptions, catalogOptionsResponseSchema),
       adminApiGet(ApiRoutes.adminRegionOptions, catalogOptionsResponseSchema),
       adminApiGet(ApiRoutes.adminSpecialEventOptions, catalogOptionsResponseSchema),
     ]);
     detail = detailResult;
-    ships = shipResult.data;
+    cruiseLines = lineResult.data;
     regions = regionResult.data;
     events = eventResult.data;
   } catch (error) {
@@ -59,7 +59,7 @@ export default async function EditPackagePage({
         <PackageEditor
           detail={detail}
           step={step}
-          ships={ships}
+          cruiseLines={cruiseLines}
           regions={regions}
           events={events}
           canCreatePort={can(session, 'catalogs.manage')}

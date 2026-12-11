@@ -39,6 +39,7 @@ import {
   type GeneralField,
 } from './package-general-state';
 import { SelectField, textAreaClass } from './select-field';
+import { CruiseLineShipFields } from './cruise-line-ship-fields';
 import { ShipPreviewCard } from './ship-preview-card';
 
 const fieldErrors = copy.errors;
@@ -59,6 +60,8 @@ const messageFor = (field: GeneralField, errors: GeneralErrors): string | undefi
   if (!issue) return undefined;
   if (issue === 'tooLong') return fieldErrors.tooLong(MAX[field] ?? 0);
   switch (field) {
+    case 'cruiseLineId':
+      return fieldErrors.cruiseLine;
     case 'shipId':
       return fieldErrors.ship;
     case 'regionId':
@@ -81,14 +84,14 @@ const messageFor = (field: GeneralField, errors: GeneralErrors): string | undefi
 /** HU-CRU-10 · Paso 1: datos generales. Se guarda como borrador. */
 export function PackageGeneralForm({
   initial,
-  ships,
+  cruiseLines,
   regions,
   events,
   canCreatePort,
   onDirtyChange,
 }: {
   initial: PackageDetail;
-  ships: CatalogOption[];
+  cruiseLines: CatalogOption[];
   regions: CatalogOption[];
   events: CatalogOption[];
   canCreatePort: boolean;
@@ -115,10 +118,10 @@ export function PackageGeneralForm({
     setDraft((d) => ({ ...d, ...patch }));
   };
 
-  // El barco puede ser uno que ya no está en el selector (inactivo): se muestra igual.
-  const shipOptions = ships.some((ship) => ship.id === initial.ship.id)
-    ? ships
-    : [{ id: initial.ship.id, name: initial.ship.name }, ...ships];
+  // La naviera del barco guardado puede no estar en el selector (inactiva): se muestra igual.
+  const lineOptions = cruiseLines.some((line) => line.id === initial.ship.cruiseLine.id)
+    ? cruiseLines
+    : [{ id: initial.ship.cruiseLine.id, name: initial.ship.cruiseLine.name }, ...cruiseLines];
   const regionOptions = regions.some((region) => region.id === initial.region.id)
     ? regions
     : [initial.region, ...regions];
@@ -197,14 +200,20 @@ export function PackageGeneralForm({
         <h2 id="general-main" className="text-lg font-bold text-navy">
           {copy.sections.main}
         </h2>
-        <SelectField
-          id="general-ship"
-          label={copy.fields.ship}
-          hint={copy.fields.shipHint}
-          options={shipOptions}
-          value={draft.shipId}
-          onChange={(event) => update({ shipId: event.target.value })}
-          error={show('shipId')}
+        <CruiseLineShipFields
+          idPrefix="general"
+          cruiseLines={lineOptions}
+          cruiseLineId={draft.cruiseLineId}
+          shipId={draft.shipId}
+          onCruiseLineChange={(cruiseLineId) => update({ cruiseLineId, shipId: '' })}
+          onShipChange={(shipId) => update({ shipId })}
+          currentShip={{
+            id: initial.ship.id,
+            name: initial.ship.name,
+            cruiseLineId: initial.ship.cruiseLine.id,
+          }}
+          cruiseLineError={show('cruiseLineId')}
+          shipError={show('shipId')}
         />
         <ShipPreviewCard shipId={draft.shipId} initial={initial.ship} />
         <AuthField

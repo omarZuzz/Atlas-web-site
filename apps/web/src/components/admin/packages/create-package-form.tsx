@@ -15,22 +15,24 @@ import { PortPicker } from '@/components/admin/ports/port-picker';
 import { packageCopy as copy } from '@/data/package-copy';
 import { adminActionError } from '@/lib/admin-errors';
 import { apiClient } from '@/lib/api-client';
+import { CruiseLineShipFields } from './cruise-line-ship-fields';
 import { validateCreate, type CreateDraft } from './package-general-state';
 import { SelectField } from './select-field';
 import { ShipPreviewCard } from './ship-preview-card';
 
 /** HU-CRU-10 · criterio 3 y D-47: crea el borrador y abre su formulario. */
 export function CreatePackageForm({
-  ships,
+  cruiseLines,
   regions,
   canCreatePort,
 }: {
-  ships: CatalogOption[];
+  cruiseLines: CatalogOption[];
   regions: CatalogOption[];
   canCreatePort: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<CreateDraft>({
+    cruiseLineId: '',
     shipId: '',
     title: '',
     regionId: '',
@@ -47,6 +49,7 @@ export function CreatePackageForm({
       return copy.errors.tooLong(PACKAGE_TITLE_MAX);
     if (field === 'durationNights')
       return copy.errors.nights(PACKAGE_NIGHTS.min, PACKAGE_NIGHTS.max);
+    if (field === 'cruiseLineId') return copy.errors.cruiseLine;
     if (field === 'shipId') return copy.errors.ship;
     if (field === 'regionId') return copy.errors.region;
     if (field === 'port') return copy.errors.port;
@@ -86,16 +89,15 @@ export function CreatePackageForm({
       className="flex max-w-3xl flex-col gap-5"
     >
       <div className="flex flex-col gap-4 rounded-card bg-white p-6 shadow-card">
-        <SelectField
-          id="package-ship"
-          label={copy.fields.ship}
-          placeholder={copy.fields.shipPlaceholder}
-          hint={copy.fields.shipHint}
-          options={ships}
-          value={draft.shipId}
-          required
-          onChange={(event) => update({ shipId: event.target.value })}
-          error={show('shipId')}
+        <CruiseLineShipFields
+          idPrefix="package"
+          cruiseLines={cruiseLines}
+          cruiseLineId={draft.cruiseLineId}
+          shipId={draft.shipId}
+          onCruiseLineChange={(cruiseLineId) => update({ cruiseLineId, shipId: '' })}
+          onShipChange={(shipId) => update({ shipId })}
+          cruiseLineError={show('cruiseLineId')}
+          shipError={show('shipId')}
         />
         <ShipPreviewCard shipId={draft.shipId} />
         <AuthField
