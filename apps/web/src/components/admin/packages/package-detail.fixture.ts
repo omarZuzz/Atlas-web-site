@@ -65,6 +65,8 @@ export const detail: PackageDetail = {
   transfers: [],
   routeMap: null,
   routeMapMobile: null,
+  saleDeadlineAt: null,
+  publishFrom: null,
   highlights: [],
   extras: [],
   conditionTemplateBody: null,

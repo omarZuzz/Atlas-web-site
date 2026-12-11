@@ -9,6 +9,7 @@ import { PackageGeneralForm } from './package-general-form';
 import { PackageItineraryStep } from './package-itinerary-step';
 import { PackageInclusionsStep } from './package-inclusions-step';
 import { PackageStepSix } from './package-step-six';
+import { PackageScheduleStep } from './package-schedule-step';
 import { PackageTermsStep } from './package-terms-step';
 import { PackageTravelStep } from './package-travel-step';
 import { PACKAGE_STEP_COUNT, stepHref } from './package-steps';
@@ -24,6 +25,7 @@ export function PackageEditor({
   regions,
   events,
   canCreatePort,
+  canPublish,
   rate,
 }: {
   detail: PackageDetail;
@@ -32,6 +34,7 @@ export function PackageEditor({
   regions: CatalogOption[];
   events: CatalogOption[];
   canCreatePort: boolean;
+  canPublish: boolean;
   rate: CurrentExchangeRate | null;
 }) {
   const [dirty, setDirty] = useState(false);
@@ -109,6 +112,12 @@ export function PackageEditor({
         <PackageStepSix initial={detail} onDirtyChange={onDirtyChange} />
       ) : step === 7 ? (
         <PackageTermsStep initial={detail} onDirtyChange={onDirtyChange} />
+      ) : step === 8 ? (
+        <PackageScheduleStep
+          initial={detail}
+          canPublish={canPublish}
+          onDirtyChange={onDirtyChange}
+        />
       ) : (
         <p className="max-w-3xl rounded-card bg-white p-6 text-gray-600 shadow-card">
           {copy.steps.soon}

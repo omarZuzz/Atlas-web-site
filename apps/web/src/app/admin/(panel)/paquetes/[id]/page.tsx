@@ -7,6 +7,7 @@ import {
   type PackageDetail,
 } from '@atlas/shared';
 import { AdminAlert, AdminPageHeader } from '@/components/admin/catalog/admin-page-header';
+import { PackageDuplicateButton } from '@/components/admin/packages/package-duplicate-button';
 import { PackageEditor } from '@/components/admin/packages/package-editor';
 import { parseStep } from '@/components/admin/packages/package-steps';
 import { packageCopy as copy } from '@/data/package-copy';
@@ -24,10 +25,12 @@ export default async function EditPackagePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ paso?: string | string[] }>;
+  searchParams: Promise<{ paso?: string | string[]; duplicado?: string | string[] }>;
 }) {
   const id = encodeURIComponent((await params).id);
-  const step = parseStep((await searchParams).paso);
+  const query = await searchParams;
+  const step = parseStep(query.paso);
+  const duplicated = query.duplicado === '1';
   const [session, rate] = await Promise.all([getAdminSession(), getPublicExchangeRate()]);
   let detail: PackageDetail | null = null;
   let cruiseLines: CatalogOption[] = [];
@@ -54,7 +57,17 @@ export default async function EditPackagePage({
       <AdminPageHeader
         eyebrow={detail ? `${copy.eyebrow} · ${copy.statuses[detail.status]}` : copy.eyebrow}
         title={detail ? detail.title : copy.title}
+        action={
+          detail && detail.status !== 'TRASHED' && can(session, 'packages.create') ? (
+            <PackageDuplicateButton packageId={detail.id} title={detail.title} variant="button" />
+          ) : undefined
+        }
       />
+      {detail && duplicated ? (
+        <p role="status" className="rounded-card bg-white p-4 text-sm text-navy shadow-card">
+          {copy.duplicate.notice}
+        </p>
+      ) : null}
       {detail && can(session, 'packages.edit') ? (
         <PackageEditor
           detail={detail}
@@ -63,6 +76,7 @@ export default async function EditPackagePage({
           regions={regions}
           events={events}
           canCreatePort={can(session, 'catalogs.manage')}
+          canPublish={can(session, 'packages.publish')}
           rate={rate}
         />
       ) : (
