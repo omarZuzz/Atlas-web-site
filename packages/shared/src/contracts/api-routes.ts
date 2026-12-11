@@ -69,6 +69,7 @@ export const ApiRoutes = {
   adminNotificationsUnreadCount: '/admin/notifications/unread-count',
   cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
   cronPurgeTrash: '/internal/cron/purge-trash',
+  cronExpirePackages: '/internal/cron/expire-packages',
   // TODO(modulos): packages, destinations, departures, fares, promotions, bookings...
 } as const;
 

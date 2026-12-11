@@ -87,6 +87,8 @@ export const packageDetailSchema = packageDatesSchema
   .extend({
     id: z.string(),
     status: z.enum(PACKAGE_VISIBLE_STATUSES),
+    /** HU-CRU-31: por qué lo apagó el Sistema; null si no está vencido (Inactivo a mano o nunca publicado). */
+    expiredReason: z.enum(['DEADLINE_REACHED', 'NO_ACTIVE_DEPARTURES']).nullable(),
     /** Se reenvía en cada PUT: si cambió, la API responde 409 (RNF-CRU-15). */
     updatedAt: z.string(),
     /** Paso 8 (HU-CRU-30): instantes UTC; el panel los muestra en hora de Santiago. */

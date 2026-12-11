@@ -15,6 +15,10 @@ export const packagePublishCheckSchema = z.object({
   issues: z.array(packagePublishIssueSchema),
   /** Publicación programada futura (UTC): "Publicar" no se usa; lo publica la tarea (módulo 08). */
   scheduledFor: z.string().nullable(),
+  /** HU-CRU-30 · criterio 2: fecha límite sugerida (Santiago `AAAA-MM-DDTHH:mm`), si hay salidas. */
+  suggestedDeadline: z.string().nullable(),
+  /** HU-CRU-30 · criterio 1: la más tardía permitida, el día de la última salida (Santiago). */
+  latestDeadline: z.string().nullable(),
 });
 export type PackagePublishCheck = z.infer<typeof packagePublishCheckSchema>;
 
