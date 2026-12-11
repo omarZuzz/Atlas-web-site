@@ -4,6 +4,7 @@ import {
   packagePublishCheckSchema,
   toBusinessDateTime,
   slugCheckResponseSchema,
+  addDays,
 } from '@atlas/shared';
 import { CatalogLookupService } from '../src/modules/catalogs/application/catalog-lookup.service.js';
 import { ConditionTemplatesService } from '../src/modules/catalogs/application/condition-templates.service.js';
@@ -67,9 +68,9 @@ import { InMemoryMedia } from './fakes/media-fakes.js';
 import { InMemoryPackages } from './fakes/package-fakes.js';
 import { InMemoryRolePermissions } from './fakes/roles-fakes.js';
 import { FakePackageCommitments, packageStatusProviders } from './support/package-providers.js';
+import { ExpirePackagesUseCase } from '../src/modules/packages/application/expire-packages.use-case.js';
 import { PurgePackageTrashUseCase } from '../src/modules/packages/application/package-lifecycle.use-cases.js';
 import { CronPackagesController } from '../src/modules/packages/interface/cron-packages.controller.js';
-import { SystemSettingsService } from '../src/modules/settings/application/system-settings.service.js';
 import { InMemorySystemSettings } from './fakes/exchange-rate-fakes.js';
 import { createAdminTestApp, type AdminTestApp } from './support/admin-test-app.js';
 
@@ -177,9 +178,9 @@ describe('Paquetes · datos generales (e2e)', () => {
         DestinationLookupService,
         MediaLookupService,
         { provide: PACKAGE_REPOSITORY, useValue: packages },
-        ...packageStatusProviders(packages, commitments),
+        ...packageStatusProviders(packages, commitments, settings),
         PurgePackageTrashUseCase,
-        { provide: SystemSettingsService, useValue: settings },
+        ExpirePackagesUseCase,
         { provide: MEDIA_REPOSITORY, useValue: media },
         { provide: CRUISE_LINE_REPOSITORY, useValue: lines },
         { provide: SHIP_REPOSITORY, useValue: ships },
@@ -497,6 +498,34 @@ describe('Paquetes · datos generales (e2e)', () => {
       role: 'ADMIN' | 'AGENTE' = 'AGENTE',
     ) => t.http(role).put(`${PACKAGES}/${id}/schedule`).send(body);
 
+    it('HU-CRU-30: sugiere la fecha límite N días antes de la primera salida y propone la última', async () => {
+      const { id, zarpe } = await ready('Sugerencia');
+      const check = async () =>
+        packagePublishCheckSchema.parse(
+          (await t.http('AGENTE').get(`${PACKAGES}/${id}/publish-check`).expect(200)).body,
+        );
+      const byDefault = await check();
+      expect(byDefault.suggestedDeadline).toBe(`${addDays(zarpe, -30)}T23:59`);
+      expect(byDefault.latestDeadline).toBe(`${zarpe}T23:59`);
+      for (const [key, value] of [
+        ['packages.default_deadline_days', 5],
+        ['packages.default_deadline_time', '18:00'],
+      ] as const) {
+        settings.store.set(key, { key, value, updatedById: null, updatedAt: new Date() });
+      }
+      expect((await check()).suggestedDeadline).toBe(`${addDays(zarpe, -5)}T18:00`);
+      // Una sugerencia que ya pasó no se ofrece.
+      settings.store.set('packages.default_deadline_days', {
+        key: 'packages.default_deadline_days',
+        value: 60,
+        updatedById: null,
+        updatedAt: new Date(),
+      });
+      expect((await check()).suggestedDeadline).toBeNull();
+      settings.store.delete('packages.default_deadline_days');
+      settings.store.delete('packages.default_deadline_time');
+    });
+
     it('un paquete nuevo devuelve la lista completa de faltantes con su paso', async () => {
       const id = (
         await t
@@ -669,6 +698,169 @@ describe('Paquetes · datos generales (e2e)', () => {
         saleDeadlineAt: null,
         publishFrom: null,
       }).expect(422);
+    });
+
+    describe('Vigencia: tarea expire-packages (HU-CRU-31) y reactivar (HU-CRU-33)', () => {
+      const expire = () => t.app.get(ExpirePackagesUseCase);
+      const at = (days: number) => new Date(Date.now() + days * day);
+      const publishNow = async (id: string, deadlineDays = 30) => {
+        const detail = await read(id);
+        const saved = packageDetailSchema.parse(
+          (
+            await schedule(id, {
+              updatedAt: detail.updatedAt,
+              saleDeadlineAt: santiago(at(deadlineDays)),
+              publishFrom: null,
+            }).expect(200)
+          ).body,
+        );
+        await t
+          .http('ADMIN')
+          .post(`${PACKAGES}/${id}/publish`)
+          .send({ updatedAt: saved.updatedAt })
+          .expect(200);
+      };
+
+      it('exige el token de cron (401) y responde los contadores', async () => {
+        const cron = () => t.http().post('/api/v1/internal/cron/expire-packages');
+        await cron().expect(401);
+        const ok = await cron().set('X-Cron-Token', 'k'.repeat(32)).expect(200);
+        expect(ok.body).toEqual({
+          published: expect.any(Number),
+          notReady: expect.any(Number),
+          departuresExpired: expect.any(Number),
+          expiredByDeadline: expect.any(Number),
+          expiredWithoutDepartures: expect.any(Number),
+        });
+        expect(t.audit.entries.at(-1)).toMatchObject({
+          action: 'cron.expire-packages',
+          userId: null,
+        });
+      });
+
+      it('vence salidas, apaga sin salidas y por fecha límite, con el Sistema como origen; idempotente', async () => {
+        const byDeadline = (await ready('Vence por fecha')).id;
+        const noDepartures = (await ready('Se queda sin salidas')).id;
+        await publishNow(byDeadline, 30);
+        await publishNow(noDepartures, 30);
+        packages.rows.get(noDepartures)!.departures[0]!.saleClosesAt = at(1);
+
+        // Día 2: la salida de uno cerró su venta → sin salidas activas, aunque la fecha límite sea futura.
+        const first = await expire().execute(at(2));
+        expect(first.departuresExpired).toBeGreaterThanOrEqual(1);
+        expect(packages.rows.get(noDepartures)!.departures[0]!.status).toBe('EXPIRED');
+        expect(packages.rows.get(noDepartures)).toMatchObject({
+          status: 'EXPIRED',
+          expiredReason: 'NO_ACTIVE_DEPARTURES',
+        });
+        expect(packages.rows.get(byDeadline)!.status).toBe('PUBLISHED');
+        expect(packages.statusChanges.at(-1)).toMatchObject({
+          packageId: noDepartures,
+          from: 'PUBLISHED',
+          to: 'EXPIRED',
+          triggeredBy: 'SYSTEM',
+          userId: null,
+          reason: 'Sin salidas activas',
+        });
+
+        // Día 31: la fecha límite del otro ya pasó.
+        await expire().execute(at(31));
+        expect(packages.rows.get(byDeadline)).toMatchObject({
+          status: 'EXPIRED',
+          expiredReason: 'DEADLINE_REACHED',
+        });
+        expect(packages.statusChanges.at(-1)).toMatchObject({
+          packageId: byDeadline,
+          triggeredBy: 'SYSTEM',
+          reason: 'Fecha límite cumplida',
+        });
+        expect(t.revalidator.packages).toContain(packages.rows.get(byDeadline)!.slug);
+
+        // Correrla otra vez no duplica nada.
+        const changes = packages.statusChanges.length;
+        const again = await expire().execute(at(31));
+        expect(again).toMatchObject({
+          published: 0,
+          expiredByDeadline: 0,
+          expiredWithoutDepartures: 0,
+        });
+        expect(packages.statusChanges).toHaveLength(changes);
+        expect((await read(byDeadline)).expiredReason).toBe('DEADLINE_REACHED');
+      });
+
+      it('HU-CRU-33: un vencido se reactiva con Publicar; el agente no puede y sin salidas no se puede', async () => {
+        const id = (await ready('Para reactivar')).id;
+        await publishNow(id, 30);
+        await expire().execute(at(31));
+        expect(packages.rows.get(id)!.status).toBe('EXPIRED');
+        const detail = await read(id);
+        expect(detail).toMatchObject({ status: 'INACTIVE', expiredReason: 'DEADLINE_REACHED' });
+        await t
+          .http('AGENTE')
+          .post(`${PACKAGES}/${id}/publish`)
+          .send({ updatedAt: detail.updatedAt })
+          .expect(403);
+        // La fecha límite real sigue siendo futura: el administrador lo reactiva.
+        await t
+          .http('ADMIN')
+          .post(`${PACKAGES}/${id}/publish`)
+          .send({ updatedAt: detail.updatedAt })
+          .expect(200);
+        expect(packages.rows.get(id)).toMatchObject({ status: 'PUBLISHED', expiredReason: null });
+
+        const empty = (await ready('Vencido sin salidas')).id;
+        await publishNow(empty, 30);
+        packages.rows.get(empty)!.departures[0]!.saleClosesAt = at(1);
+        await expire().execute(at(2));
+        const expired = await read(empty);
+        const blocked = await t
+          .http('ADMIN')
+          .post(`${PACKAGES}/${empty}/publish`)
+          .send({ updatedAt: expired.updatedAt })
+          .expect(422);
+        expect(blocked.body.message).toContain('Falta 1 cosa');
+        const check = packagePublishCheckSchema.parse(
+          (await t.http('ADMIN').get(`${PACKAGES}/${empty}/publish-check`).expect(200)).body,
+        );
+        expect(check.issues.map((issue) => issue.code)).toEqual(['NO_SELLABLE_DEPARTURE']);
+      });
+
+      it('HU-CRU-30 · criterio 3: publica el programado completo; el incompleto y el despublicado a mano no', async () => {
+        const ok = (await ready('Programado completo')).id;
+        const missing = (await ready('Programado incompleto')).id;
+        for (const id of [ok, missing]) {
+          const detail = await read(id);
+          await schedule(id, {
+            updatedAt: detail.updatedAt,
+            saleDeadlineAt: santiago(at(30)),
+            publishFrom: santiago(at(2)),
+          }).expect(200);
+        }
+        packages.rows.get(missing)!.itineraryDays = [];
+
+        const run = await expire().execute(at(3));
+        expect(run.published).toBeGreaterThanOrEqual(1);
+        expect(packages.rows.get(ok)!.status).toBe('PUBLISHED');
+        expect(packages.statusChanges.find((c) => c.packageId === ok)).toMatchObject({
+          to: 'PUBLISHED',
+          triggeredBy: 'SYSTEM',
+          reason: 'Publicación programada',
+        });
+        expect(packages.rows.get(missing)!.status).toBe('DRAFT');
+        expect(t.audit.entries.at(-1)).toMatchObject({
+          action: 'cron.expire-packages',
+          after: { notReadyTitles: expect.arrayContaining(['Programado incompleto']) },
+        });
+
+        // Despublicado a mano: su "Publicar desde" antiguo no lo vuelve a publicar.
+        await t
+          .http('ADMIN')
+          .post(`${PACKAGES}/${ok}/unpublish`)
+          .send({ updatedAt: (await read(ok)).updatedAt, reason: 'Revisar tarifas' })
+          .expect(200);
+        await expire().execute(at(4));
+        expect(packages.rows.get(ok)!.status).toBe('DRAFT');
+      });
     });
   });
 

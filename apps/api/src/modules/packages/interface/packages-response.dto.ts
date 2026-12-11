@@ -184,6 +184,8 @@ export class PackageDetailDto implements PackageDetail {
   @ApiProperty({ type: [PackageCabinCategoryDto] }) cabinCategories!: PackageCabinCategoryDto[];
   @ApiProperty() id!: string;
   @ApiProperty({ enum: PACKAGE_VISIBLE_STATUSES }) status!: PackageVisibleStatus;
+  @ApiProperty({ enum: ['DEADLINE_REACHED', 'NO_ACTIVE_DEPARTURES'], nullable: true })
+  expiredReason!: 'DEADLINE_REACHED' | 'NO_ACTIVE_DEPARTURES' | null;
   @ApiProperty() updatedAt!: string;
   @ApiProperty() createdAt!: string;
   @ApiProperty({ type: ShipPreviewDto }) ship!: ShipPreviewDto;
@@ -276,6 +278,16 @@ export class PackageHistoryResponseDto {
   @ApiProperty({ type: PaginationMetaDto }) meta!: PaginationMetaDto;
 }
 
+export class ExpirePackagesResultDto {
+  @ApiProperty() published!: number;
+  @ApiProperty({ description: 'Programados que siguen Inactivos porque les falta algo.' })
+  notReady!: number;
+  @ApiProperty({ description: 'Paquetes con salidas que vencieron en esta ejecución.' })
+  departuresExpired!: number;
+  @ApiProperty() expiredByDeadline!: number;
+  @ApiProperty() expiredWithoutDepartures!: number;
+}
+
 export class PackagePurgeResultDto {
   @ApiProperty() purged!: number;
   @ApiProperty({ description: 'Con reservas o cotizaciones: no se borran.' }) blocked!: number;
@@ -285,4 +297,8 @@ export class PackagePublishCheckDto implements PackagePublishCheck {
   @ApiProperty() ready!: boolean;
   @ApiProperty({ type: [PackagePublishIssueDto] }) issues!: PackagePublishIssueDto[];
   @ApiProperty({ type: String, nullable: true }) scheduledFor!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2026-12-11T23:59' })
+  suggestedDeadline!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2027-01-10T23:59' })
+  latestDeadline!: string | null;
 }

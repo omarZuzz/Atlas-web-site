@@ -28,6 +28,9 @@ export const PACKAGE_MESSAGES = {
 } as const;
 
 /** Motivo que se guarda cuando el Sistema vence un paquete (HU-CRU-31 · criterio 5). */
+/** HU-CRU-30 · criterio 3: motivo con que el Sistema publica un programado. */
+export const SCHEDULED_PUBLISH_REASON = 'Publicación programada';
+
 export const SYSTEM_EXPIRED_REASONS = {
   DEADLINE_REACHED: 'Fecha límite cumplida',
   NO_ACTIVE_DEPARTURES: 'Sin salidas activas',

@@ -1,4 +1,5 @@
 import type {
+  PackageToExpire,
   TrashedPackage,
   DuplicatePackageData,
   NewPackageData,
@@ -134,6 +135,8 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
     this.rows.set(id, {
       id,
       status: 'DRAFT',
+      expiredReason: null,
+      publishedAt: null,
       shipId: data.shipId,
       regionId: data.regionId,
       departurePortId: data.departurePortId,
@@ -222,6 +225,8 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
       ...structuredClone(source),
       id,
       status: 'DRAFT',
+      expiredReason: null,
+      publishedAt: null,
       title: data.title,
       slug: data.slug,
       saleDeadlineAt: null,
@@ -456,6 +461,10 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
     if (!row || row.status !== transition.from) return Promise.resolve(false);
     const { updatedById } = transition.fields;
     row.status = transition.to;
+    row.expiredReason =
+      transition.to === 'EXPIRED' ? (transition.fields.expiredReason ?? null) : null;
+    if (transition.fields.publishedAt !== undefined)
+      row.publishedAt = transition.fields.publishedAt;
     if (transition.fields.trashedAt) this.trashedAt.set(row.id, transition.fields.trashedAt);
     if (transition.fields.trashedAt === null) this.trashedAt.delete(row.id);
     if (updatedById) row.updatedById = updatedById;
@@ -479,6 +488,57 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
         highlightCardIds: [...row.highlightCardIds],
       })),
     );
+  }
+
+  findDueForPublishing(now: Date): Promise<string[]> {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter(
+          (row) =>
+            row.status === 'DRAFT' &&
+            row.publishFrom !== null &&
+            row.publishFrom <= now &&
+            (row.publishedAt === null || row.publishedAt < row.publishFrom),
+        )
+        .map((row) => row.id),
+    );
+  }
+
+  expireDepartures(now: Date, today: string): Promise<string[]> {
+    const touched: string[] = [];
+    for (const row of this.rows.values()) {
+      let changed = false;
+      row.departures = row.departures.map((departure) => {
+        const due =
+          departure.status === 'ACTIVE' &&
+          (departure.departureDate < today ||
+            (departure.saleClosesAt !== null && departure.saleClosesAt <= now));
+        if (!due) return departure;
+        changed = true;
+        return { ...departure, status: 'EXPIRED' };
+      });
+      if (changed) touched.push(row.id);
+    }
+    return Promise.resolve(touched);
+  }
+
+  findPublishedToExpire(now: Date, today: string): Promise<PackageToExpire[]> {
+    const published = [...this.rows.values()].filter((row) => row.status === 'PUBLISHED');
+    const onSale = (row: PackageRecord) =>
+      row.departures.some(
+        (d) =>
+          d.status === 'ACTIVE' &&
+          d.departureDate >= today &&
+          (d.saleClosesAt === null || d.saleClosesAt > now),
+      );
+    return Promise.resolve([
+      ...published
+        .filter((row) => row.saleDeadlineAt !== null && row.saleDeadlineAt <= now)
+        .map((row) => ({ id: row.id, reason: 'DEADLINE_REACHED' as const })),
+      ...published
+        .filter((row) => (row.saleDeadlineAt === null || row.saleDeadlineAt > now) && !onSale(row))
+        .map((row) => ({ id: row.id, reason: 'NO_ACTIVE_DEPARTURES' as const })),
+    ]);
   }
 
   deleteTrashed(id: string): Promise<boolean> {

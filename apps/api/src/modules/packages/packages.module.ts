@@ -20,6 +20,7 @@ import { SanitizeHtmlPlainTextSanitizer } from '../../shared/text/sanitize-html-
 import { CheckPackageSlugUseCase } from './application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from './application/create-package.use-case.js';
 import { DuplicatePackageUseCase } from './application/duplicate-package.use-case.js';
+import { ExpirePackagesUseCase } from './application/expire-packages.use-case.js';
 import { GetPackageHistoryUseCase } from './application/get-package-history.use-case.js';
 import {
   EmptyPackageTrashUseCase,
@@ -85,6 +86,7 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     CheckPackageSlugUseCase,
     CreatePackageUseCase,
     DuplicatePackageUseCase,
+    ExpirePackagesUseCase,
     PackageStatusChanger,
     UnpublishPackageUseCase,
     TrashPackageUseCase,

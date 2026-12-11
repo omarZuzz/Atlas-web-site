@@ -2,12 +2,17 @@ import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common
 import {
   PACKAGE_PUBLISH_ISSUE_STEPS,
   businessDateTimeToInstant,
+  deadlineDaysSetting,
+  deadlineTimeSetting,
+  latestDeadline,
+  suggestedDeadline,
   isBusinessDateTime,
   type PackagePublishCheck,
   type RoleName,
 } from '@atlas/shared';
 import { AuditService } from '../../audit/application/audit.service.js';
 import { RolePermissionsService } from '../../roles/application/role-permissions.service.js';
+import { SystemSettingsService } from '../../settings/application/system-settings.service.js';
 import {
   WEB_REVALIDATOR,
   type WebRevalidator,
@@ -40,22 +45,52 @@ export class PublishedPackageRefresher {
   }
 }
 
-/** D-63 · La lista completa de lo que falta para publicar, con el paso de cada faltante. */
+/** Claves de `system_settings` de la fecha límite sugerida (HU-CRU-30). */
+export const DEADLINE_SETTING_KEYS = {
+  days: 'packages.default_deadline_days',
+  time: 'packages.default_deadline_time',
+} as const;
+
+/**
+ * D-63 · La lista completa de lo que falta para publicar, con el paso de cada faltante, más la
+ * fecha límite sugerida y la más tardía permitida (HU-CRU-30 · criterios 1 y 2).
+ */
 @Injectable()
 export class GetPackagePublishCheckUseCase {
-  constructor(@Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository) {}
+  constructor(
+    @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
+    private readonly settings: SystemSettingsService,
+  ) {}
 
   async execute(id: string, now: Date = new Date()): Promise<PackagePublishCheck> {
-    return publishCheck(await findPackageOrFail(this.packages, id), now);
+    const pkg = await findPackageOrFail(this.packages, id);
+    const stored = await this.settings.getMany(Object.values(DEADLINE_SETTING_KEYS));
+    const days = deadlineDaysSetting(stored.get(DEADLINE_SETTING_KEYS.days)?.value);
+    const time = deadlineTimeSetting(stored.get(DEADLINE_SETTING_KEYS.time)?.value);
+    const dates = saleDates(pkg, now);
+    const suggested = dates.first ? suggestedDeadline(dates.first, days, time) : null;
+    return {
+      ...publishCheck(pkg, now),
+      // Una sugerencia ya pasada no sirve: se omite.
+      suggestedDeadline: suggested && businessDateTimeToInstant(suggested) > now ? suggested : null,
+      latestDeadline: dates.last ? latestDeadline(dates.last) : null,
+    };
   }
 }
 
-const publishCheck = (pkg: PackageRecord, now: Date): PackagePublishCheck => {
-  const lastDeparture =
-    sellableDepartures(pkg, now)
-      .map((departure) => departure.departureDate)
-      .sort()
-      .at(-1) ?? null;
+/** Primera y última salida vendible (`AAAA-MM-DD`). */
+const saleDates = (pkg: PackageRecord, now: Date) => {
+  const dates = sellableDepartures(pkg, now)
+    .map((departure) => departure.departureDate)
+    .sort();
+  return { first: dates[0] ?? null, last: dates.at(-1) ?? null };
+};
+
+const publishCheck = (
+  pkg: PackageRecord,
+  now: Date,
+): Omit<PackagePublishCheck, 'suggestedDeadline' | 'latestDeadline'> => {
+  const lastDeparture = saleDates(pkg, now).last;
   const issues = packagePublishIssues(pkg, now).map((code) => ({
     code,
     step: PACKAGE_PUBLISH_ISSUE_STEPS[code],

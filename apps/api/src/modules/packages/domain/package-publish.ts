@@ -1,21 +1,16 @@
 import {
   endOfBusinessDay,
-  toBusinessDate,
+  isDepartureOnSale,
   validateCancellationTiers,
   type PackagePublishIssueCode,
 } from '@atlas/shared';
 import type { PackageRecord } from './package.js';
 
-/** Salidas que se pueden vender: activas, con zarpe desde hoy (Santiago) y con precio. */
-export const sellableDepartures = (pkg: PackageRecord, now: Date) => {
-  const today = toBusinessDate(now);
-  return pkg.departures.filter(
-    (departure) =>
-      departure.status === 'ACTIVE' &&
-      departure.departureDate >= today &&
-      departure.priceFromUsd !== null,
+/** Salidas que se pueden vender: activas, sin zarpar ni cerrar su venta (Santiago) y con precio. */
+export const sellableDepartures = (pkg: PackageRecord, now: Date) =>
+  pkg.departures.filter(
+    (departure) => isDepartureOnSale(departure, now) && departure.priceFromUsd !== null,
   );
-};
 
 /**
  * D-63 · Qué le falta a un paquete para publicarse (la lista completa, en el orden de los pasos).

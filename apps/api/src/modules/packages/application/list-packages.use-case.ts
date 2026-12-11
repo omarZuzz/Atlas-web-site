@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import {
-  PACKAGE_EXPIRING_DAYS,
+  isExpiringSoon,
   endOfBusinessDay,
   startOfBusinessDay,
   type PackageListCounts,
@@ -11,7 +11,7 @@ import {
 import { CatalogLookupService } from '../../catalogs/application/catalog-lookup.service.js';
 import { UserAccountsService } from '../../users/application/user-accounts.service.js';
 import { PACKAGE_REPOSITORY, type PackageRepository } from '../domain/package.js';
-import { PackageStatus, toVisibleStatus } from '../domain/package-status.js';
+import { toVisibleStatus } from '../domain/package-status.js';
 import { PACKAGE_MESSAGES } from './package-messages.js';
 
 export interface ListPackagesQuery {
@@ -65,7 +65,6 @@ export class ListPackagesUseCase {
       this.catalogs.shipNames(items.map((item) => item.shipId)),
       this.users.namesByIds(items.flatMap((item) => (item.createdById ? [item.createdById] : []))),
     ]);
-    const soon = now.getTime() + PACKAGE_EXPIRING_DAYS * 86_400_000;
     return {
       totalItems,
       counts,
@@ -81,11 +80,7 @@ export class ListPackagesUseCase {
           ? item.nextDepartureDate.toISOString().slice(0, 10)
           : null,
         saleDeadlineAt: item.saleDeadlineAt?.toISOString() ?? null,
-        expiringSoon:
-          item.status === PackageStatus.PUBLISHED &&
-          item.saleDeadlineAt !== null &&
-          item.saleDeadlineAt.getTime() > now.getTime() &&
-          item.saleDeadlineAt.getTime() <= soon,
+        expiringSoon: isExpiringSoon(item, now),
         createdByName: item.createdById ? (users.get(item.createdById) ?? null) : null,
         createdAt: item.createdAt.toISOString(),
         updatedAt: item.updatedAt.toISOString(),

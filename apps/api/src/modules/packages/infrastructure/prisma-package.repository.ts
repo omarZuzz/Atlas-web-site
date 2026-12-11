@@ -15,6 +15,7 @@ import { translatePrismaError } from '../../../shared/prisma/prisma-errors.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type {
+  PackageToExpire,
   TrashedPackage,
   DuplicatePackageData,
   NewPackageData,
@@ -37,7 +38,7 @@ import type {
   PackageTravelData,
 } from '../domain/package-travel.js';
 import { computePricing } from '../domain/package-pricing.js';
-import type { PackageStatus } from '../domain/package-status.js';
+import type { PackageExpiredReason, PackageStatus } from '../domain/package-status.js';
 
 const include = {
   badges: { select: { label: true }, orderBy: { sortOrder: 'asc' } },
@@ -81,6 +82,9 @@ const PROVISIONAL_DATE = '1000-01-01';
 const toRecord = (row: Row): PackageRecord => ({
   id: row.id,
   status: row.status as PackageStatus,
+  expiredReason:
+    row.status === 'EXPIRED' ? (row.expiredReason as PackageExpiredReason | null) : null,
+  publishedAt: row.publishedAt,
   shipId: row.shipId,
   regionId: row.regionId,
   departurePortId: row.departurePortId,
@@ -550,6 +554,57 @@ export class PrismaPackageRepository implements PackageRepository {
       trashedAt: row.trashedAt,
       highlightCardIds: row.highlights.map((card) => card.highlightCardId),
     }));
+  }
+
+  async findDueForPublishing(now: Date): Promise<string[]> {
+    const rows = await this.prisma.package.findMany({
+      where: { status: 'DRAFT', publishFrom: { lte: now } },
+      select: { id: true, publishFrom: true, publishedAt: true },
+      orderBy: { publishFrom: 'asc' },
+    });
+    return rows
+      .filter((row) => !row.publishedAt || (row.publishFrom && row.publishedAt < row.publishFrom))
+      .map((row) => row.id);
+  }
+
+  async expireDepartures(now: Date, today: string): Promise<string[]> {
+    const where: Prisma.PackageDepartureWhereInput = {
+      status: 'ACTIVE',
+      OR: [{ departureDate: { lt: toDate(today) } }, { saleClosesAt: { lte: now } }],
+    };
+    return this.prisma.$transaction(async (tx) => {
+      const due = await tx.packageDeparture.findMany({ where, select: { packageId: true } });
+      if (due.length === 0) return [];
+      await tx.packageDeparture.updateMany({ where, data: { status: 'EXPIRED', expiredAt: now } });
+      return [...new Set(due.map((row) => row.packageId))];
+    });
+  }
+
+  async findPublishedToExpire(now: Date, today: string): Promise<PackageToExpire[]> {
+    const [deadline, noDepartures] = await Promise.all([
+      this.prisma.package.findMany({
+        where: { status: 'PUBLISHED', saleDeadlineAt: { lte: now } },
+        select: { id: true },
+      }),
+      this.prisma.package.findMany({
+        where: {
+          status: 'PUBLISHED',
+          OR: [{ saleDeadlineAt: null }, { saleDeadlineAt: { gt: now } }],
+          departures: {
+            none: {
+              status: 'ACTIVE',
+              departureDate: { gte: toDate(today) },
+              OR: [{ saleClosesAt: null }, { saleClosesAt: { gt: now } }],
+            },
+          },
+        },
+        select: { id: true },
+      }),
+    ]);
+    return [
+      ...deadline.map((row) => ({ id: row.id, reason: 'DEADLINE_REACHED' as const })),
+      ...noDepartures.map((row) => ({ id: row.id, reason: 'NO_ACTIVE_DEPARTURES' as const })),
+    ];
   }
 
   async deleteTrashed(id: string): Promise<boolean> {

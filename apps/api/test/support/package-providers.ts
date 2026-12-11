@@ -24,7 +24,9 @@ import {
 import { TransitionPackageStatusUseCase } from '../../src/modules/packages/application/transition-package-status.use-case.js';
 import { PACKAGE_COMMITMENTS } from '../../src/modules/packages/domain/package-commitments.js';
 import { PACKAGE_STATUS_REPOSITORY } from '../../src/modules/packages/domain/package-status.repository.js';
+import { SystemSettingsService } from '../../src/modules/settings/application/system-settings.service.js';
 import type { FakeAudit } from '../fakes/auth-fakes.js';
+import { InMemorySystemSettings } from '../fakes/exchange-rate-fakes.js';
 import type { InMemoryPackages } from '../fakes/package-fakes.js';
 
 /** Compromisos (reservas o cotizaciones) ajustables desde la prueba; hoy en producción, ninguno. */
@@ -77,7 +79,9 @@ class FakeAuditHistory implements AuditRepository {
 export const packageStatusProviders = (
   packages: InMemoryPackages,
   commitments: FakePackageCommitments = new FakePackageCommitments(),
+  settings: InMemorySystemSettings = new InMemorySystemSettings(),
 ): Provider[] => [
+  { provide: SystemSettingsService, useValue: settings },
   PublishedPackageRefresher,
   SavePackageScheduleUseCase,
   GetPackagePublishCheckUseCase,

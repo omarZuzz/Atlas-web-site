@@ -66,6 +66,7 @@ export class GetPackageUseCase {
     return {
       id: record.id,
       status: toVisibleStatus(record.status),
+      expiredReason: record.expiredReason,
       updatedAt: record.updatedAt.toISOString(),
       createdAt: record.createdAt.toISOString(),
       saleDeadlineAt: record.saleDeadlineAt?.toISOString() ?? null,

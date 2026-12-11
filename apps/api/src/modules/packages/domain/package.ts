@@ -11,7 +11,7 @@ import type {
   PackageTermsData,
 } from './package-content.js';
 import type { FareData, PackageDatesRecord, PackageDeparturesData } from './package-dates.js';
-import type { PackageStatus } from './package-status.js';
+import type { PackageExpiredReason, PackageStatus } from './package-status.js';
 import type {
   PackageItineraryData,
   PackageRouteData,
@@ -31,6 +31,10 @@ export interface PackageRecord
   extends PackageDatesRecord, PackageTravelRecord, PackageContentRecord {
   id: string;
   status: PackageStatus;
+  /** HU-CRU-31: motivo del vencimiento; null si no está vencido. */
+  expiredReason: PackageExpiredReason | null;
+  /** Última publicación (para no republicar solo un paquete despublicado a mano). */
+  publishedAt: Date | null;
   shipId: string;
   regionId: string;
   departurePortId: string;
@@ -165,6 +169,12 @@ export interface TrashedPackage {
   highlightCardIds: string[];
 }
 
+/** HU-CRU-31 · Un Publicado que debe vencer, con su motivo. */
+export interface PackageToExpire {
+  id: string;
+  reason: PackageExpiredReason;
+}
+
 export interface PackageRepository {
   /** De lo más reciente a lo más antiguo, con el contador de cada pestaña. */
   list(filter: PackageListFilter): Promise<PackageListPage>;
@@ -179,6 +189,18 @@ export interface PackageRepository {
   duplicate(sourceId: string, data: DuplicatePackageData): Promise<{ id: string }>;
   /** Paquetes en la papelera desde antes de `cutoff` (`null` = todos), del más antiguo al más nuevo. */
   findTrashed(cutoff: Date | null): Promise<TrashedPackage[]>;
+  /**
+   * HU-CRU-30 · criterio 3: Inactivos (no vencidos) cuyo "Publicar desde" llegó y que no se
+   * publicaron desde entonces (un despublicado a mano no se vuelve a publicar solo).
+   */
+  findDueForPublishing(now: Date): Promise<string[]>;
+  /**
+   * HU-CRU-31 · criterio 2: marca como vencidas las salidas activas que ya zarparon (`today`, día de
+   * Santiago) o cuya venta cerró. Devuelve los paquetes afectados, sin repetir.
+   */
+  expireDepartures(now: Date, today: string): Promise<string[]>;
+  /** HU-CRU-31 · criterios 1 y 3: Publicados con la fecha límite cumplida o sin salidas a la venta. */
+  findPublishedToExpire(now: Date, today: string): Promise<PackageToExpire[]>;
   /**
    * Borra el paquete y sus hijos (cascada de la base), solo si sigue en la papelera. No toca los
    * archivos ni los catálogos. `false` = ya no estaba en la papelera.
