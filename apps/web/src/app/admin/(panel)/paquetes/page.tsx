@@ -2,6 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PackageDuplicateButton } from '@/components/admin/packages/package-duplicate-button';
 import {
+  EmptyTrashButton,
+  PackageRestoreButton,
+} from '@/components/admin/packages/package-trash-buttons';
+import {
   ApiRoutes,
   catalogOptionsResponseSchema,
   packageListResponseSchema,
@@ -120,6 +124,11 @@ export default async function PackagesPage({
               );
             })}
           </nav>
+          {query.tab === 'papelera' &&
+          result.counts.TRASHED > 0 &&
+          can(session, 'packages.purge') ? (
+            <EmptyTrashButton />
+          ) : null}
           {result.data.length === 0 ? (
             <p className="rounded-card bg-white p-6 text-gray-600 shadow-card">
               {result.counts.ALL + result.counts.TRASHED === 0 ? copy.empty : list.noMatches}
@@ -214,6 +223,13 @@ export default async function PackagesPage({
                             ) : null}
                             {can(session, 'packages.create') && item.status !== 'TRASHED' ? (
                               <PackageDuplicateButton packageId={item.id} title={item.title} />
+                            ) : null}
+                            {can(session, 'packages.trash') && item.status === 'TRASHED' ? (
+                              <PackageRestoreButton
+                                packageId={item.id}
+                                title={item.title}
+                                updatedAt={item.updatedAt}
+                              />
                             ) : null}
                           </div>
                         </td>

@@ -9,6 +9,7 @@ import {
 import { AdminAlert, AdminPageHeader } from '@/components/admin/catalog/admin-page-header';
 import { PackageDuplicateButton } from '@/components/admin/packages/package-duplicate-button';
 import { PackageEditor } from '@/components/admin/packages/package-editor';
+import { PackageStatusActions } from '@/components/admin/packages/package-status-actions';
 import { parseStep } from '@/components/admin/packages/package-steps';
 import { packageCopy as copy } from '@/data/package-copy';
 import { adminApiGet } from '@/lib/admin-api';
@@ -68,7 +69,19 @@ export default async function EditPackagePage({
           {copy.duplicate.notice}
         </p>
       ) : null}
-      {detail && can(session, 'packages.edit') ? (
+      {detail ? (
+        <PackageStatusActions
+          key={detail.updatedAt}
+          detail={detail}
+          canPublish={can(session, 'packages.publish')}
+          canTrash={can(session, 'packages.trash')}
+        />
+      ) : null}
+      {detail?.status === 'TRASHED' ? (
+        <p role="status" className="rounded-card bg-white p-4 text-sm text-navy shadow-card">
+          {copy.lifecycle.trashedNotice}
+        </p>
+      ) : detail && can(session, 'packages.edit') ? (
         <PackageEditor
           detail={detail}
           step={step}
