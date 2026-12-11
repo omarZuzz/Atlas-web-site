@@ -11,16 +11,20 @@ const copy = packageCopy.route;
 const same = (a: RouteDraft, b: RouteDraft) =>
   a.map?.id === b.map?.id && a.mobile?.id === b.mobile?.id;
 
-/** Paso 6 (primera parte) · Mapa de la ruta y su versión para celular (HU-CRU-18). */
-export function PackageRouteStep({
-  initial,
+/**
+ * Paso 6 · Mapa de la ruta y su versión para celular (HU-CRU-18). Comparte el `detail` con las
+ * tarjetas del mismo paso (cada guardado renueva el `updatedAt`).
+ */
+export function PackageRouteSection({
+  detail,
+  onSaved,
   onDirtyChange,
 }: {
-  initial: PackageDetail;
+  detail: PackageDetail;
+  onSaved: (next: PackageDetail) => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const [detail, setDetail] = useState(initial);
-  const [saved, setSaved] = useState(() => toRouteDraft(initial));
+  const [saved, setSaved] = useState(() => toRouteDraft(detail));
   const [draft, setDraft] = useState(saved);
   const { saving, status, error, save, clearStatus } = useStepSave(detail.id);
 
@@ -36,9 +40,9 @@ export function PackageRouteStep({
     const next = await save('route', toRouteRequest(draft, detail.updatedAt), copy.saved);
     if (!next) return;
     const nextDraft = toRouteDraft(next);
-    setDetail(next);
     setSaved(nextDraft);
     setDraft(nextDraft);
+    onSaved(next);
   }
 
   return (
@@ -59,7 +63,6 @@ export function PackageRouteStep({
         value={draft.mobile}
         onChange={(mobile) => change({ mobile })}
       />
-      <p className="text-sm text-gray-600">{copy.later}</p>
       <StepFooter
         saving={saving}
         status={status}

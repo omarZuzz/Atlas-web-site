@@ -65,6 +65,9 @@ export const detail: PackageDetail = {
   transfers: [],
   routeMap: null,
   routeMapMobile: null,
+  highlights: [],
+  extras: [],
+  conditionTemplateBody: null,
   cabinCategories: [
     {
       id: 'cabin-interior',

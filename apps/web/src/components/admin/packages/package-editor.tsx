@@ -7,7 +7,9 @@ import { packageCopy as copy } from '@/data/package-copy';
 import { PackageDatesStep } from './package-dates-step';
 import { PackageGeneralForm } from './package-general-form';
 import { PackageItineraryStep } from './package-itinerary-step';
-import { PackageRouteStep } from './package-route-step';
+import { PackageInclusionsStep } from './package-inclusions-step';
+import { PackageStepSix } from './package-step-six';
+import { PackageTermsStep } from './package-terms-step';
 import { PackageTravelStep } from './package-travel-step';
 import { PACKAGE_STEP_COUNT, stepHref } from './package-steps';
 
@@ -101,8 +103,12 @@ export function PackageEditor({
         />
       ) : step === 4 ? (
         <PackageTravelStep initial={detail} onDirtyChange={onDirtyChange} />
+      ) : step === 5 ? (
+        <PackageInclusionsStep initial={detail} onDirtyChange={onDirtyChange} />
       ) : step === 6 ? (
-        <PackageRouteStep initial={detail} onDirtyChange={onDirtyChange} />
+        <PackageStepSix initial={detail} onDirtyChange={onDirtyChange} />
+      ) : step === 7 ? (
+        <PackageTermsStep initial={detail} onDirtyChange={onDirtyChange} />
       ) : (
         <p className="max-w-3xl rounded-card bg-white p-6 text-gray-600 shadow-card">
           {copy.steps.soon}
