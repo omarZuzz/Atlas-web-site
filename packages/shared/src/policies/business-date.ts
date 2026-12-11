@@ -55,3 +55,31 @@ export const endOfBusinessDay = (date: string): Date => {
   next.setUTCDate(next.getUTCDate() + 1);
   return new Date(startOfBusinessDay(next.toISOString().slice(0, 10)).getTime() - 1);
 };
+
+/** Fecha y hora de Santiago `AAAA-MM-DDTHH:mm` (campo `datetime-local` del panel). */
+export const BUSINESS_DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+/** `true` si es una fecha y hora `AAAA-MM-DDTHH:mm` válida. */
+export const isBusinessDateTime = (value: string): boolean => {
+  if (!BUSINESS_DATE_TIME_PATTERN.test(value)) return false;
+  const [date, time] = value.split('T') as [string, string];
+  const [hour, minute] = time.split(':').map(Number) as [number, number];
+  return isBusinessDate(date) && hour < 24 && minute < 60;
+};
+
+/** Instante UTC de una fecha y hora de Santiago, con su horario de verano. */
+export const businessDateTimeToInstant = (value: string): Date => {
+  const [date, time] = value.split('T') as [string, string];
+  const [hour, minute] = time.split(':').map(Number) as [number, number];
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = target;
+  for (let i = 0; i < 2; i += 1) guess += target - read(new Date(guess)).asUtc;
+  return new Date(guess);
+};
+
+/** Fecha y hora de Santiago de un instante (`2027-01-05T23:59`). */
+export const toBusinessDateTime = (instant: Date): string => {
+  const local = new Date(read(instant).asUtc);
+  return local.toISOString().slice(0, 16);
+};

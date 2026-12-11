@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { INCLUSION_KINDS } from '../policies/inclusion-rules.js';
 import { PENALTY_TYPES } from '../policies/cancellation-tiers.js';
+import {
+  PACKAGE_LIST_TABS,
+  type PackageListTab,
+  type PackageValidityFilter,
+} from '../policies/package-list-rules.js';
 import { PACKAGE_VISIBLE_STATUSES } from '../policies/package-rules.js';
 import { mediaFileSchema } from './media.schema.js';
 import { packageContentSchema } from './package-content.schema.js';
@@ -25,7 +30,7 @@ export const shipPreviewSchema = z.object({
 });
 export type ShipPreview = z.infer<typeof shipPreviewSchema>;
 
-/** Fila del listado mínimo del panel (el listado completo llega en el módulo 07). */
+/** Fila del listado del panel (HU-CRU-24 · criterio 3). Montos en USD como texto decimal. */
 export const packageListItemSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -33,11 +38,47 @@ export const packageListItemSchema = z.object({
   shipName: z.string(),
   cruiseLineName: z.string(),
   status: z.enum(PACKAGE_VISIBLE_STATUSES),
+  minPriceUsd: z.string().nullable(),
+  /** AAAA-MM-DD. */
+  nextDepartureDate: z.string().nullable(),
+  saleDeadlineAt: z.string().nullable(),
+  /** Criterio 4: publicado y la fecha límite llega en 7 días o menos. */
+  expiringSoon: z.boolean(),
+  createdByName: z.string().nullable(),
+  createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type PackageListItem = z.infer<typeof packageListItemSchema>;
-export const packageListResponseSchema = paginatedResponseSchema(packageListItemSchema);
+
+/** Criterio 1: contador por pestaña con los demás filtros aplicados. */
+export const packageListCountsSchema = z.object(
+  Object.fromEntries(PACKAGE_LIST_TABS.map((tab) => [tab, z.number().int()])) as Record<
+    PackageListTab,
+    z.ZodNumber
+  >,
+);
+export type PackageListCounts = z.infer<typeof packageListCountsSchema>;
+
+export const packageListResponseSchema = paginatedResponseSchema(packageListItemSchema).extend({
+  counts: packageListCountsSchema,
+});
 export type PackageListResponse = z.infer<typeof packageListResponseSchema>;
+
+/** `GET /admin/packages` (criterio 2): filtros combinables; viajan en la URL del panel. */
+export interface PackageListQuery {
+  page?: number;
+  pageSize?: number;
+  tab?: PackageListTab;
+  search?: string;
+  cruiseLineId?: string;
+  shipId?: string;
+  regionId?: string;
+  specialEventId?: string;
+  validity?: PackageValidityFilter;
+  /** AAAA-MM-DD (Santiago), ambos días incluidos. */
+  createdFrom?: string;
+  createdTo?: string;
+}
 
 /** Paquete para el formulario (`GET /admin/packages/:id`). Montos en USD como texto decimal. */
 export const packageDetailSchema = packageDatesSchema
@@ -48,6 +89,9 @@ export const packageDetailSchema = packageDatesSchema
     status: z.enum(PACKAGE_VISIBLE_STATUSES),
     /** Se reenvía en cada PUT: si cambió, la API responde 409 (RNF-CRU-15). */
     updatedAt: z.string(),
+    /** Paso 8 (HU-CRU-30): instantes UTC; el panel los muestra en hora de Santiago. */
+    saleDeadlineAt: z.string().nullable(),
+    publishFrom: z.string().nullable(),
     createdAt: z.string(),
     ship: shipPreviewSchema,
     title: z.string(),
