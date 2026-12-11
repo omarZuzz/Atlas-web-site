@@ -36,10 +36,14 @@ import {
   testPolicy,
 } from '../fakes/auth-fakes.js';
 import { InMemoryRolePermissions } from '../fakes/roles-fakes.js';
+import { SpyRevalidator } from '../fakes/exchange-rate-fakes.js';
+import { WEB_REVALIDATOR } from '../../src/shared/web-revalidation/web-revalidator.js';
 
 export interface AdminTestApp {
   app: INestApplication;
   audit: FakeAudit;
+  /** Fichas públicas revalidadas (si la prueba no pasa su propio WEB_REVALIDATOR). */
+  revalidator: SpyRevalidator;
   /** Cookie de sesión por rol (ADMIN y AGENTE, con los permisos por defecto de D-19). */
   cookies: Record<'ADMIN' | 'AGENTE', string>;
   /** `supertest` sobre el servidor; agrega la cookie del rol si se indica. */
@@ -70,6 +74,7 @@ export async function createAdminTestApp(options: {
     CORS_ORIGINS: 'http://localhost:3000',
   });
   const audit = new FakeAudit();
+  const revalidator = new SpyRevalidator();
 
   const moduleRef = await Test.createTestingModule({
     imports: [ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, validate: validateEnv })],
@@ -95,6 +100,7 @@ export async function createAdminTestApp(options: {
       { provide: LOGIN_ATTEMPT_REPOSITORY, useValue: new InMemoryLoginAttempts() },
       { provide: ROLE_PERMISSION_REPOSITORY, useValue: new InMemoryRolePermissions() },
       { provide: AUTH_POLICY, useValue: testPolicy },
+      { provide: WEB_REVALIDATOR, useValue: revalidator },
       { provide: APP_FILTER, useClass: AllExceptionsFilter },
       { provide: APP_GUARD, useClass: OriginGuard },
       { provide: APP_GUARD, useClass: SessionAuthGuard },
@@ -137,5 +143,5 @@ export async function createAdminTestApp(options: {
     };
   };
 
-  return { app, audit, cookies, http };
+  return { app, audit, revalidator, cookies, http };
 }

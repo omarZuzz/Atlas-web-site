@@ -58,6 +58,8 @@ export interface ShipRepository {
   /** D-36: activos, de naviera activa y con al menos una categoría activa. */
   listSelectable(cruiseLineId?: string): Promise<ShipRecord[]>;
   findById(id: string): Promise<ShipRecord | null>;
+  /** Todos los barcos de la naviera, activos o no (filtro del listado de paquetes). */
+  idsByCruiseLine(cruiseLineId: string): Promise<string[]>;
   /** Nombre único dentro de la naviera; la base compara sin mayúsculas ni tildes. */
   nameTaken(cruiseLineId: string, name: string, excludeId?: string): Promise<boolean>;
   create(data: ShipData): Promise<ShipRecord>;

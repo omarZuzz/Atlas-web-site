@@ -1,3 +1,4 @@
+import { BUSINESS_TIME_ZONE } from '@atlas/shared';
 import type { PackageStatus } from '../domain/package-status.js';
 
 /** Nombre de cada estado en pantalla (D-17). */
@@ -13,6 +14,7 @@ export const PACKAGE_STATUS_LABELS: Record<PackageStatus, string> = {
 /** Mensajes al usuario del módulo packages (español de Chile). */
 export const PACKAGE_MESSAGES = {
   notFound: 'El paquete no existe.',
+  createdRangeInverted: 'La fecha de creación "desde" no puede ser posterior a "hasta".',
   sameStatus: (status: PackageStatus) =>
     `El paquete ya está en estado «${PACKAGE_STATUS_LABELS[status]}».`,
   transitionNotAllowed: (from: PackageStatus, to: PackageStatus) =>
@@ -141,4 +143,47 @@ export const PACKAGE_CONTENT_MESSAGES = {
   tiers: (detail: string) => `Política de cancelación: ${detail}`,
   extraVariant: (n: number) =>
     `Adicional ${n}: la variante ligada ya no existe en las tarifas del paquete.`,
+} as const;
+
+const dmy = (date: string) => date.split('-').reverse().join('/');
+
+const SANTIAGO_DATE_TIME = new Intl.DateTimeFormat('es-CL', {
+  timeZone: BUSINESS_TIME_ZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+/** "05-01-2027, 23:59" en hora de Santiago. */
+export const formatSantiagoDateTime = (date: Date): string => SANTIAGO_DATE_TIME.format(date);
+
+/** D-63 · Faltantes para publicar, con la cifra o fecha concreta cuando la hay. */
+export const PACKAGE_PUBLISH_MESSAGES = {
+  issues: {
+    SUMMARY_MISSING: () => 'Falta el resumen del paquete.',
+    DESCRIPTION_MISSING: () => 'Falta la descripción general del paquete.',
+    NO_SELLABLE_DEPARTURE: () =>
+      'Falta al menos una salida activa con zarpe desde hoy y con precio (propio o de tarifas).',
+    ITINERARY_MISSING: () => 'Falta el itinerario: agrega al menos un día.',
+    ITINERARY_NOT_PORT_TO_PORT: () => 'El itinerario debe empezar y terminar en un día de puerto.',
+    CANCELLATION_MISSING: () => 'Faltan los tramos de la política de cancelación.',
+    CANCELLATION_INVALID: () =>
+      'Los tramos de cancelación tienen huecos o solapes: revísalos en el paso 7.',
+    DEADLINE_MISSING: () => 'Falta la fecha límite de venta.',
+    DEADLINE_PAST: () => 'La fecha límite de venta ya pasó: indica una fecha futura.',
+    DEADLINE_AFTER_LAST_DEPARTURE: (lastDeparture: string | null) =>
+      `La fecha límite de venta no puede ser posterior a la última salida (${lastDeparture ? dmy(lastDeparture) : '—'}).`,
+  },
+  notReady: (count: number) =>
+    count === 1
+      ? 'Falta 1 cosa para publicar el paquete: revisa la lista en el formulario.'
+      : `Faltan ${count} cosas para publicar el paquete: revisa la lista en el formulario.`,
+  scheduled: (at: string) =>
+    `El paquete tiene publicación programada para el ${at}: se publicará solo a esa hora.`,
+  publishFromAfterDeadline: 'La fecha de publicación debe ser anterior a la fecha límite de venta.',
+  publishedNeedsDeadline:
+    'Un paquete publicado necesita una fecha límite de venta futura: despublícalo antes de quitarla.',
+  invalidDateTime: 'Usa fecha y hora válidas (AAAA-MM-DDTHH:mm, hora de Santiago).',
 } as const;

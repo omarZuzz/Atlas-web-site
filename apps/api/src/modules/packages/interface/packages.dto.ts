@@ -77,6 +77,13 @@ import {
   type SavePackageHighlightsRequest,
   type SavePackageInclusionsRequest,
   type SavePackageTermsRequest,
+  BUSINESS_DATE_TIME_PATTERN,
+  PACKAGE_LIST_TABS,
+  PACKAGE_VALIDITY_FILTERS,
+  type PackageListTab,
+  type PackageStatusRequest,
+  type SavePackageScheduleRequest,
+  type PackageValidityFilter,
 } from '@atlas/shared';
 import { CancellationTierDto } from '../../catalogs/interface/cruise-lines.dto.js';
 import { Trim } from '../../../shared/catalog/catalog.dto.js';
@@ -229,11 +236,55 @@ export class SavePackageGeneralDto extends PackageCoreFields implements SavePack
 }
 
 export class PackageListQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: PACKAGE_LIST_TABS, default: 'ALL' })
+  @IsOptional()
+  @IsIn(PACKAGE_LIST_TABS)
+  tab?: PackageListTab;
+
   @ApiPropertyOptional({ description: 'Busca en el título.' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(191)
+  cruiseLineId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(191)
+  shipId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(191)
+  regionId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(191)
+  specialEventId?: string;
+
+  @ApiPropertyOptional({ enum: PACKAGE_VALIDITY_FILTERS })
+  @IsOptional()
+  @IsIn(PACKAGE_VALIDITY_FILTERS)
+  validity?: PackageValidityFilter;
+
+  @ApiPropertyOptional({ description: 'AAAA-MM-DD (Santiago).' })
+  @IsOptional()
+  @Matches(BUSINESS_DATE_PATTERN, { message: 'La fecha "desde" debe tener el formato AAAA-MM-DD.' })
+  createdFrom?: string;
+
+  @ApiPropertyOptional({ description: 'AAAA-MM-DD (Santiago).' })
+  @IsOptional()
+  @Matches(BUSINESS_DATE_PATTERN, { message: 'La fecha "hasta" debe tener el formato AAAA-MM-DD.' })
+  createdTo?: string;
 }
 
 export class SlugCheckQueryDto {
@@ -692,4 +743,36 @@ export class SavePackageTermsDto implements SavePackageTermsRequest {
   @ValidateNested({ each: true })
   @Type(() => PackageExtraInputDto)
   extras!: PackageExtraInputDto[];
+}
+
+const SANTIAGO_DATE_TIME_MESSAGE = 'Usa fecha y hora de Santiago con el formato AAAA-MM-DDTHH:mm.';
+
+/** Paso 8 (D-64): fechas y horas de Santiago; la API las guarda en UTC. */
+export class SavePackageScheduleDto implements SavePackageScheduleRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2027-01-05T23:59' })
+  @IsOptional()
+  @Matches(BUSINESS_DATE_TIME_PATTERN, { message: SANTIAGO_DATE_TIME_MESSAGE })
+  saleDeadlineAt!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, example: '2026-12-15T09:00' })
+  @IsOptional()
+  @Matches(BUSINESS_DATE_TIME_PATTERN, { message: SANTIAGO_DATE_TIME_MESSAGE })
+  publishFrom!: string | null;
+}
+
+/** Publicar (y, en la parte B, despublicar con motivo). */
+export class PackageStatusRequestDto implements PackageStatusRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiPropertyOptional({ maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255, { message: 'El motivo admite hasta 255 caracteres.' })
+  reason?: string;
 }

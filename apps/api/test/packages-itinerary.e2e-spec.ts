@@ -27,6 +27,7 @@ import { MediaLookupService } from '../src/modules/media/application/media-looku
 import { MEDIA_REPOSITORY } from '../src/modules/media/domain/media-file.js';
 import { CheckPackageSlugUseCase } from '../src/modules/packages/application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from '../src/modules/packages/application/create-package.use-case.js';
+import { DuplicatePackageUseCase } from '../src/modules/packages/application/duplicate-package.use-case.js';
 import { GetPackageUseCase } from '../src/modules/packages/application/get-package.use-case.js';
 import { ListPackagesUseCase } from '../src/modules/packages/application/list-packages.use-case.js';
 import { SavePackageDeparturesUseCase } from '../src/modules/packages/application/save-package-departures.use-case.js';
@@ -58,6 +59,7 @@ import { InMemoryRegions, InMemorySpecialEvents } from './fakes/destination-fake
 import { InMemoryMedia } from './fakes/media-fakes.js';
 import { InMemoryPackages } from './fakes/package-fakes.js';
 import { InMemoryRolePermissions } from './fakes/roles-fakes.js';
+import { packageStatusProviders } from './support/package-providers.js';
 import { createAdminTestApp, type AdminTestApp } from './support/admin-test-app.js';
 
 type Detail = ReturnType<typeof packageDetailSchema.parse>;
@@ -137,6 +139,7 @@ describe('Paquetes · itinerario, viaje y ruta (e2e)', () => {
         ListPackagesUseCase,
         CheckPackageSlugUseCase,
         CreatePackageUseCase,
+        DuplicatePackageUseCase,
         GetPackageUseCase,
         SavePackageGeneralUseCase,
         SavePackageDeparturesUseCase,
@@ -156,6 +159,7 @@ describe('Paquetes · itinerario, viaje y ruta (e2e)', () => {
         DestinationLookupService,
         MediaLookupService,
         { provide: PACKAGE_REPOSITORY, useValue: packages },
+        ...packageStatusProviders(packages),
         { provide: MEDIA_REPOSITORY, useValue: media },
         { provide: CRUISE_LINE_REPOSITORY, useValue: lines },
         { provide: SHIP_REPOSITORY, useValue: ships },

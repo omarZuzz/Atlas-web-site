@@ -28,6 +28,7 @@
     "db:deploy": "npm run db:deploy -w @atlas/api",
     "db:seed": "npm run db:seed -w @atlas/api",
     "db:seed:dev": "npm run db:seed:dev -w @atlas/api",
+    "db:seed:perf": "npm run db:seed:perf -w @atlas/api --",
     "db:studio": "npm run db:studio -w @atlas/api",
     "user:create": "npm run user:create -w @atlas/api --"
   },

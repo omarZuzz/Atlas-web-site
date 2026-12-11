@@ -13,6 +13,7 @@ import {
 import type { ItineraryDayRecord } from '../domain/package-travel.js';
 import { PACKAGE_ITINERARY_MESSAGES as M } from './package-messages.js';
 import { failIfNotSaved, findForSave, orNull } from './package-step-support.js';
+import { PublishedPackageRefresher } from './package-publish.use-cases.js';
 import { findPackageOrFail } from './package-support.js';
 
 /**
@@ -26,6 +27,7 @@ export class SavePackageItineraryUseCase {
     private readonly catalogs: CatalogLookupService,
     private readonly media: MediaLookupService,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -70,7 +72,9 @@ export class SavePackageItineraryUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 
   private async validate(before: PackageRecord, days: readonly ItineraryDayRecord[]) {

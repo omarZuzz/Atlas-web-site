@@ -32,6 +32,8 @@ import {
   type PackageRepository,
 } from '../domain/package.js';
 import { PACKAGE_GENERAL_MESSAGES as M, PACKAGE_MESSAGES } from './package-messages.js';
+import { PublishedPackageRefresher } from './package-publish.use-cases.js';
+import { PackageStatus } from '../domain/package-status.js';
 import {
   checkDuration,
   findPackageOrFail,
@@ -91,6 +93,7 @@ export class SavePackageGeneralUseCase {
     private readonly media: MediaLookupService,
     @Inject(PLAIN_TEXT_SANITIZER) private readonly sanitizer: PlainTextSanitizer,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -107,7 +110,15 @@ export class SavePackageGeneralUseCase {
     await this.validate(before, data);
 
     try {
-      const saved = await this.packages.saveGeneral(id, expected, data, actor.actorId);
+      // HU-CRU-25 · criterio 6: el slug anterior de un publicado redirige (301) al nuevo.
+      const redirectFrom = before.status === PackageStatus.PUBLISHED ? before.slug : null;
+      const saved = await this.packages.saveGeneral(
+        id,
+        expected,
+        data,
+        actor.actorId,
+        redirectFrom,
+      );
       if (!saved) throw new ConflictException(PACKAGE_MESSAGES.conflict);
     } catch (error) {
       if (error instanceof DuplicateEntryError) {
@@ -126,7 +137,9 @@ export class SavePackageGeneralUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 
   private normalize(input: SavePackageGeneralRequest): PackageGeneralData {

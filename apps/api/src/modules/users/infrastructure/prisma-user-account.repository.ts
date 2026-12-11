@@ -72,4 +72,13 @@ export class PrismaUserAccountRepository implements UserAccountRepository {
     });
     return records.map(({ id }) => id);
   }
+
+  async namesByIds(ids: readonly string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const records = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: { id: true, name: true },
+    });
+    return new Map(records.map((record) => [record.id, record.name]));
+  }
 }

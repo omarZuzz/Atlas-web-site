@@ -1,21 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import {
   addDays,
+  PACKAGE_EXPIRING_DAYS,
   type DepartureStatus,
   type FlightSegmentType,
   type HotelStayTiming,
   type ItineraryDayType,
   type PackageDateMode,
+  type PackageListTab,
+  type PackageValidityFilter,
   type PenaltyType,
 } from '@atlas/shared';
 import { translatePrismaError } from '../../../shared/prisma/prisma-errors.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type {
+  DuplicatePackageData,
   NewPackageData,
   PackageGeneralData,
   PackageListFilter,
-  PackageListRow,
+  PackageListPage,
+  PackageScheduleData,
   PackageRecord,
   PackageRepository,
 } from '../domain/package.js';
@@ -88,6 +93,9 @@ const toRecord = (row: Row): PackageRecord => ({
   coverMediaId: row.coverMediaId,
   pdfMediaId: row.pdfMediaId,
   pdfUrl: row.pdfUrl,
+  saleDeadlineAt: row.saleDeadlineAt,
+  publishFrom: row.publishFrom,
+  createdById: row.createdById,
   badges: row.badges.map((badge) => badge.label),
   metaTitle: row.metaTitle,
   metaDescription: row.metaDescription,
@@ -194,28 +202,93 @@ const generalColumns = (data: PackageGeneralData) => ({
   metaDescription: data.metaDescription,
 });
 
+/** HU-CRU-24 · criterio 1 (D-17): Inactivo = todo lo que no es Publicado ni Papelera. */
+const TAB_WHERE: Record<PackageListTab, Prisma.PackageWhereInput> = {
+  ALL: { status: { not: 'TRASHED' } },
+  PUBLISHED: { status: 'PUBLISHED' },
+  INACTIVE: { status: { notIn: ['PUBLISHED', 'TRASHED'] } },
+  TRASHED: { status: 'TRASHED' },
+};
+
+/** Filtros del criterio 2, sin la pestaña (los contadores los usan tal cual). */
+const listWhere = (filter: PackageListFilter): Prisma.PackageWhereInput => {
+  const soon = new Date(filter.now.getTime() + PACKAGE_EXPIRING_DAYS * 86_400_000);
+  const validity: Record<PackageValidityFilter, Prisma.PackageWhereInput> = {
+    CURRENT: { status: { not: 'EXPIRED' }, saleDeadlineAt: { gt: filter.now } },
+    EXPIRING: { status: { not: 'EXPIRED' }, saleDeadlineAt: { gt: filter.now, lte: soon } },
+    EXPIRED: { OR: [{ status: 'EXPIRED' }, { saleDeadlineAt: { lte: filter.now } }] },
+  };
+  return {
+    AND: [
+      filter.search ? { title: { contains: filter.search } } : {},
+      filter.shipIds ? { shipId: { in: filter.shipIds } } : {},
+      filter.regionId ? { regionId: filter.regionId } : {},
+      filter.specialEventId ? { specialEventId: filter.specialEventId } : {},
+      filter.validity ? validity[filter.validity] : {},
+      filter.createdFrom || filter.createdTo
+        ? { createdAt: { gte: filter.createdFrom, lte: filter.createdTo } }
+        : {},
+    ],
+  };
+};
+
 @Injectable()
 export class PrismaPackageRepository implements PackageRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(filter: PackageListFilter): Promise<{ items: PackageListRow[]; totalItems: number }> {
-    const where: Prisma.PackageWhereInput = {
-      status: { not: 'TRASHED' },
-      ...(filter.search ? { title: { contains: filter.search } } : {}),
-    };
-    const [rows, totalItems] = await this.prisma.$transaction([
+  async list(filter: PackageListFilter): Promise<PackageListPage> {
+    const base = listWhere(filter);
+    const where: Prisma.PackageWhereInput = { AND: [base, TAB_WHERE[filter.tab]] };
+    const [rows, totalItems, groups] = await this.prisma.$transaction([
       this.prisma.package.findMany({
         where,
-        orderBy: { updatedAt: 'desc' },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
         skip: (filter.page - 1) * filter.pageSize,
         take: filter.pageSize,
-        select: { id: true, title: true, slug: true, shipId: true, status: true, updatedAt: true },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          shipId: true,
+          status: true,
+          minPriceUsd: true,
+          nextDepartureDate: true,
+          saleDeadlineAt: true,
+          createdById: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       }),
       this.prisma.package.count({ where }),
+      this.prisma.package.groupBy({
+        by: ['status'],
+        where: base,
+        orderBy: { status: 'asc' },
+        _count: { _all: true },
+      }),
     ]);
+    const byStatus = new Map(
+      groups.map((group) => [
+        group.status,
+        typeof group._count === 'object' ? (group._count._all ?? 0) : 0,
+      ]),
+    );
+    const sum = (statuses: readonly string[]) =>
+      statuses.reduce((total, status) => total + (byStatus.get(status as PackageStatus) ?? 0), 0);
+    const all = [...byStatus.keys()].filter((status) => status !== 'TRASHED');
     return {
       totalItems,
-      items: rows.map((row) => ({ ...row, status: row.status as PackageStatus })),
+      counts: {
+        ALL: sum(all),
+        PUBLISHED: sum(['PUBLISHED']),
+        INACTIVE: sum(all.filter((status) => status !== 'PUBLISHED')),
+        TRASHED: sum(['TRASHED']),
+      },
+      items: rows.map((row) => ({
+        ...row,
+        status: row.status as PackageStatus,
+        minPriceUsd: row.minPriceUsd?.toFixed(2) ?? null,
+      })),
     };
   }
 
@@ -270,11 +343,199 @@ export class PrismaPackageRepository implements PackageRepository {
     }
   }
 
+  async duplicate(sourceId: string, data: DuplicatePackageData): Promise<{ id: string }> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const source = await tx.package.findUniqueOrThrow({ where: { id: sourceId }, include });
+        const copy = await tx.package.create({
+          data: {
+            shipId: source.shipId,
+            regionId: source.regionId,
+            departurePortId: source.departurePortId,
+            specialEventId: source.specialEventId,
+            title: data.title,
+            slug: data.slug,
+            summary: source.summary,
+            description: source.description,
+            durationDays: source.durationDays,
+            durationNights: source.durationNights,
+            durationIsManual: source.durationIsManual,
+            coverMediaId: source.coverMediaId,
+            pdfMediaId: source.pdfMediaId,
+            pdfUrl: source.pdfUrl,
+            routeMapMediaId: source.routeMapMediaId,
+            routeMapMobileMediaId: source.routeMapMobileMediaId,
+            metaTitle: source.metaTitle,
+            metaDescription: source.metaDescription,
+            dateMode: source.dateMode,
+            faresByDeparture: source.faresByDeparture,
+            includesFlights: source.includesFlights,
+            tipsIncluded: source.tipsIncluded,
+            tipsPrepaidPerNightUsd: source.tipsPrepaidPerNightUsd,
+            tipsOnboardPerNightUsd: source.tipsOnboardPerNightUsd,
+            conditionTemplateId: source.conditionTemplateId,
+            conditionsBody: source.conditionsBody,
+            cancellationPolicyId: source.cancellationPolicyId,
+            createdById: data.createdById,
+            updatedById: data.createdById,
+            badges: {
+              create: source.badges.map((badge, sortOrder) => ({ label: badge.label, sortOrder })),
+            },
+            cancellationTiers: {
+              create: source.cancellationTiers.map((tier) => ({
+                daysBeforeMin: tier.daysBeforeMin,
+                daysBeforeMax: tier.daysBeforeMax,
+                penaltyType: tier.penaltyType,
+                penaltyValue: tier.penaltyValue,
+                sortOrder: tier.sortOrder,
+              })),
+            },
+            inclusions: {
+              create: source.inclusions.map((row) => ({
+                inclusionItemId: row.inclusionItemId,
+                kind: row.kind,
+                detail: row.detail,
+                sortOrder: row.sortOrder,
+              })),
+            },
+            itineraryDays: {
+              create: source.itineraryDays.map((day) => ({
+                dayNumber: day.dayNumber,
+                dayType: day.dayType,
+                portId: day.portId,
+                arrivalTime: day.arrivalTime,
+                departureTime: day.departureTime,
+                note: day.note,
+                imageOverrideMediaId: day.imageOverrideMediaId,
+                descriptionOverride: day.descriptionOverride,
+              })),
+            },
+            flightSegments: {
+              create: source.flightSegments.map((segment) => ({
+                airlineName: segment.airlineName,
+                departsAtLocal: segment.departsAtLocal,
+                arrivalTime: segment.arrivalTime,
+                segmentType: segment.segmentType,
+                sortOrder: segment.sortOrder,
+              })),
+            },
+            transfers: {
+              create: source.transfers.map((transfer) => ({
+                route: transfer.route,
+                sortOrder: transfer.sortOrder,
+              })),
+            },
+            highlights: {
+              create: source.highlights.map((card, sortOrder) => ({
+                highlightCardId: card.highlightCardId,
+                sortOrder,
+              })),
+            },
+          },
+          select: { id: true },
+        });
+
+        // Los hijos que apuntan a salidas o variantes necesitan los ids nuevos.
+        const variantIds = new Map<string, string>();
+        for (const variant of source.fareVariants) {
+          const created = await tx.packageFareVariant.create({
+            data: { packageId: copy.id, name: variant.name, sortOrder: variant.sortOrder },
+            select: { id: true },
+          });
+          variantIds.set(variant.id, created.id);
+        }
+        const departureIds = new Map<string, string>();
+        const today = toDate(data.today);
+        for (const departure of source.departures) {
+          if (departure.status === 'EXPIRED' || departure.departureDate < today) continue;
+          const created = await tx.packageDeparture.create({
+            data: {
+              packageId: copy.id,
+              departureDate: departure.departureDate,
+              returnDate: departure.returnDate,
+              priceFromUsd: departure.priceFromUsd,
+              taxesUsd: departure.taxesUsd,
+              capacity: departure.capacity,
+              status: departure.status,
+              saleClosesAt: departure.saleClosesAt,
+              sortOrder: departure.sortOrder,
+            },
+            select: { id: true },
+          });
+          departureIds.set(departure.id, created.id);
+        }
+        /** `null` = para todas las salidas; `undefined` = su salida no se copió. */
+        const departureOf = (id: string | null): string | null | undefined =>
+          id === null ? null : departureIds.get(id);
+        const variantOf = (id: string | null): string | null =>
+          id === null ? null : (variantIds.get(id) ?? null);
+
+        const fares = source.fares.flatMap((fare) => {
+          const departureId = departureOf(fare.departureId);
+          if (departureId === undefined) return [];
+          return [
+            {
+              packageId: copy.id,
+              departureId,
+              cabinCategoryId: fare.cabinCategoryId,
+              variantId: variantOf(fare.variantId),
+              isGuaranteed: fare.isGuaranteed,
+              occupancy: fare.occupancy,
+              programPriceUsd: fare.programPriceUsd,
+              taxesUsd: fare.taxesUsd,
+              previousPriceUsd: fare.previousPriceUsd,
+              sortOrder: fare.sortOrder,
+            },
+          ];
+        });
+        if (fares.length > 0) await tx.packageFare.createMany({ data: fares });
+
+        const stays = source.hotelStays.flatMap((stay) => {
+          const departureId = departureOf(stay.departureId);
+          if (departureId === undefined) return [];
+          return [
+            {
+              packageId: copy.id,
+              departureId,
+              hotelName: stay.hotelName,
+              city: stay.city,
+              timing: stay.timing,
+              checkInDate: stay.checkInDate,
+              checkOutDate: stay.checkOutDate,
+              boardBasis: stay.boardBasis,
+              sortOrder: stay.sortOrder,
+            },
+          ];
+        });
+        if (stays.length > 0) await tx.packageHotelStay.createMany({ data: stays });
+
+        if (source.extras.length > 0) {
+          await tx.packageExtra.createMany({
+            data: source.extras.map((extra) => ({
+              packageId: copy.id,
+              variantId: variantOf(extra.variantId),
+              name: extra.name,
+              description: extra.description,
+              priceUsd: extra.priceUsd,
+              sortOrder: extra.sortOrder,
+            })),
+          });
+        }
+
+        await this.applyPricing(tx, copy.id, data.today);
+        return copy;
+      });
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
   async saveGeneral(
     id: string,
     expectedUpdatedAt: Date,
     data: PackageGeneralData,
     updatedById: string,
+    redirectFromSlug: string | null = null,
   ): Promise<boolean> {
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -283,6 +544,13 @@ export class PrismaPackageRepository implements PackageRepository {
           data: { ...generalColumns(data), updatedById },
         });
         if (count === 0) return false;
+        // Volver a un slug anterior quita su redirección; el slug que se deja la recibe.
+        await tx.packageSlugRedirect.deleteMany({ where: { packageId: id, oldSlug: data.slug } });
+        if (redirectFromSlug && redirectFromSlug !== data.slug) {
+          await tx.packageSlugRedirect.create({
+            data: { packageId: id, oldSlug: redirectFromSlug },
+          });
+        }
         await tx.packageBadge.deleteMany({ where: { packageId: id } });
         if (data.badges.length > 0) {
           await tx.packageBadge.createMany({
@@ -577,6 +845,17 @@ export class PrismaPackageRepository implements PackageRepository {
         });
       }
     });
+  }
+
+  saveSchedule(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageScheduleData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.replaceChildren(id, expectedUpdatedAt, updatedById, { ...data }, () =>
+      Promise.resolve(),
+    );
   }
 
   saveTerms(

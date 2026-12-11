@@ -101,7 +101,7 @@ describe('TransitionPackageStatusUseCase (D-17, D-22)', () => {
     expect(audit.entries).toEqual([
       expect.objectContaining({
         action: 'package.status.update',
-        entity: 'package',
+        entity: 'packages',
         entityId: 'pkg-1',
         before: { status: 'DRAFT' },
         after: { status: 'PUBLISHED', reason: null, triggeredBy: 'USER' },

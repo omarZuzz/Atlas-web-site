@@ -22,6 +22,8 @@ export interface UserAccountRepository {
   changePassword(id: string, passwordHash: string): Promise<void>;
   /** Ids de los usuarios activos que tienen el rol. */
   findActiveIdsByRole(role: RoleName): Promise<string[]>;
+  /** Nombre visible de cada cuenta (listados del panel). */
+  namesByIds(ids: readonly string[]): Promise<Map<string, string>>;
 }
 
 export const USER_ACCOUNT_REPOSITORY = Symbol('USER_ACCOUNT_REPOSITORY');

@@ -273,6 +273,13 @@ export class InMemoryShips implements ShipRepository {
       .sort((a, b) => a.name.localeCompare(b.name));
     return Promise.resolve(page(items, filter));
   }
+  idsByCruiseLine(cruiseLineId: string) {
+    return Promise.resolve(
+      this.all()
+        .filter((s) => s.cruiseLineId === cruiseLineId)
+        .map((s) => s.id),
+    );
+  }
   listSelectable(cruiseLineId?: string) {
     return Promise.resolve(
       this.all().filter(

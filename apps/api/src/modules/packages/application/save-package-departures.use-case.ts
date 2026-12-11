@@ -14,6 +14,7 @@ import {
 } from '../domain/package.js';
 import type { DepartureData, PackageDeparturesData } from '../domain/package-dates.js';
 import { PACKAGE_DEPARTURE_MESSAGES as M, PACKAGE_MESSAGES } from './package-messages.js';
+import { PublishedPackageRefresher } from './package-publish.use-cases.js';
 import { findPackageOrFail } from './package-support.js';
 
 const orNull = (text: string | null | undefined): string | null => text?.trim() || null;
@@ -43,6 +44,7 @@ export class SavePackageDeparturesUseCase {
   constructor(
     @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -73,7 +75,9 @@ export class SavePackageDeparturesUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 
   private normalize(input: SavePackageDeparturesRequest): PackageDeparturesData {

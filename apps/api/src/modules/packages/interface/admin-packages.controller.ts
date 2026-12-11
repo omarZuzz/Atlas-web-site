@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Header, Param, Post, Put, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { buildPaginationMeta, PermissionKey } from '@atlas/shared';
@@ -8,6 +19,7 @@ import { actorFrom } from '../../../shared/http/actor.js';
 import type { AuthenticatedUser } from '../../../shared/types/authenticated-user.js';
 import { CheckPackageSlugUseCase } from '../application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from '../application/create-package.use-case.js';
+import { DuplicatePackageUseCase } from '../application/duplicate-package.use-case.js';
 import { GetPackageUseCase } from '../application/get-package.use-case.js';
 import { ListPackagesUseCase } from '../application/list-packages.use-case.js';
 import { SavePackageDeparturesUseCase } from '../application/save-package-departures.use-case.js';
@@ -23,8 +35,15 @@ import {
   SavePackageTermsUseCase,
 } from '../application/package-content.use-cases.js';
 import {
+  GetPackagePublishCheckUseCase,
+  PublishPackageUseCase,
+  SavePackageScheduleUseCase,
+} from '../application/package-publish.use-cases.js';
+import {
   CreatePackageDto,
   PackageListQueryDto,
+  PackageStatusRequestDto,
+  SavePackageScheduleDto,
   SavePackageDeparturesDto,
   SavePackageFaresDto,
   SavePackageGeneralDto,
@@ -42,6 +61,7 @@ import {
   PackageListResponseDto,
   SlugCheckResponseDto,
   PackageCruiseLineDefaultsDto,
+  PackagePublishCheckDto,
 } from './packages-response.dto.js';
 
 const READERS = [
@@ -58,6 +78,7 @@ export class AdminPackagesController {
     private readonly listPackages: ListPackagesUseCase,
     private readonly checkSlug: CheckPackageSlugUseCase,
     private readonly createPackage: CreatePackageUseCase,
+    private readonly duplicatePackage: DuplicatePackageUseCase,
     private readonly getPackage: GetPackageUseCase,
     private readonly saveGeneral: SavePackageGeneralUseCase,
     private readonly saveDepartures: SavePackageDeparturesUseCase,
@@ -69,6 +90,9 @@ export class AdminPackagesController {
     private readonly saveInclusions: SavePackageInclusionsUseCase,
     private readonly saveHighlights: SavePackageHighlightsUseCase,
     private readonly saveTerms: SavePackageTermsUseCase,
+    private readonly saveSchedule: SavePackageScheduleUseCase,
+    private readonly publishCheck: GetPackagePublishCheckUseCase,
+    private readonly publishPackage: PublishPackageUseCase,
   ) {}
 
   @Get()
@@ -76,12 +100,15 @@ export class AdminPackagesController {
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PackageListResponseDto })
   async list(@Query() query: PackageListQueryDto): Promise<PackageListResponseDto> {
-    const { items, totalItems } = await this.listPackages.execute({
-      page: query.page,
-      pageSize: query.pageSize,
+    const { items, totalItems, counts } = await this.listPackages.execute({
+      ...query,
       search: query.search?.trim() || undefined,
     });
-    return { data: items, meta: buildPaginationMeta(query.page, query.pageSize, totalItems) };
+    return {
+      data: items,
+      meta: buildPaginationMeta(query.page, query.pageSize, totalItems),
+      counts,
+    };
   }
 
   /** HU-CRU-10 · criterio 2. */
@@ -103,6 +130,18 @@ export class AdminPackagesController {
     @Req() request: Request,
   ): Promise<CreatedPackageDto> {
     return this.createPackage.execute(dto, actorFrom(user, request));
+  }
+
+  /** HU-CRU-26 · Duplicar: la copia queda Inactiva y la crea quien duplica. */
+  @Post(':id/duplicate')
+  @RequirePermission(PermissionKey.PACKAGES_CREATE)
+  @ApiOkResponse({ type: CreatedPackageDto })
+  duplicate(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<CreatedPackageDto> {
+    return this.duplicatePackage.execute(id, actorFrom(user, request));
   }
 
   @Get(':id')
@@ -245,6 +284,49 @@ export class AdminPackagesController {
     @Req() request: Request,
   ): Promise<PackageDetailDto> {
     const saved = await this.saveTerms.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** Paso 8 (D-64) · `package.schedule.update`; 409 si `updatedAt` cambió. */
+  @Put(':id/schedule')
+  @RequirePermission(PermissionKey.PACKAGES_EDIT)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async schedule(
+    @Param('id') id: string,
+    @Body() dto: SavePackageScheduleDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.saveSchedule.execute(id, dto, actorFrom(user, request));
+    return this.getPackage.view(saved);
+  }
+
+  /** D-63 · Lo que falta para publicar, con el paso de cada faltante. */
+  @Get(':id/publish-check')
+  @RequirePermission(...READERS)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PackagePublishCheckDto })
+  check(@Param('id') id: string): Promise<PackagePublishCheckDto> {
+    return this.publishCheck.execute(id);
+  }
+
+  /** HU-CRU-29 adaptada (D-17) · Publicar un paquete completo; 422 con lo que falta. */
+  @Post(':id/publish')
+  @RequirePermission(PermissionKey.PACKAGES_PUBLISH)
+  @HttpCode(200)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async publish(
+    @Param('id') id: string,
+    @Body() dto: PackageStatusRequestDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.publishPackage.execute(
+      id,
+      dto.updatedAt,
+      actorFrom(user, request),
+      user.roles,
+    );
     return this.getPackage.view(saved);
   }
 }

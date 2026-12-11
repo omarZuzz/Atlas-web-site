@@ -33,6 +33,11 @@ export class UserAccountsService {
     return this.repository.findActiveIdsByRole(role);
   }
 
+  /** Nombre de cada cuenta, para mostrar "creado por" en los listados (HU-CRU-24). */
+  namesByIds(ids: readonly string[]): Promise<Map<string, string>> {
+    return this.repository.namesByIds(ids);
+  }
+
   /** Recibe el hash ya calculado: este módulo nunca ve la contraseña en claro. */
   changePassword(id: string, passwordHash: string): Promise<void> {
     return this.repository.changePassword(id, passwordHash);

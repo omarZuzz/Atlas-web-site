@@ -10,6 +10,7 @@ import {
 import type { PackageTravelData } from '../domain/package-travel.js';
 import { PACKAGE_TRAVEL_MESSAGES as M } from './package-messages.js';
 import { failIfNotSaved, findForSave, orNull } from './package-step-support.js';
+import { PublishedPackageRefresher } from './package-publish.use-cases.js';
 import { findPackageOrFail } from './package-support.js';
 
 const snapshot = (data: PackageTravelData | PackageRecord) => ({
@@ -29,6 +30,7 @@ export class SavePackageTravelUseCase {
   constructor(
     @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -71,7 +73,9 @@ export class SavePackageTravelUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 
   private validate(before: PackageRecord, data: PackageTravelData): void {

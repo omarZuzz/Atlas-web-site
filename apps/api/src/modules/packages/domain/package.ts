@@ -1,4 +1,9 @@
-import type { CancellationTierInput, InclusionKind } from '@atlas/shared';
+import type {
+  CancellationTierInput,
+  InclusionKind,
+  PackageListTab,
+  PackageValidityFilter,
+} from '@atlas/shared';
 import type {
   PackageContentRecord,
   PackageHighlightsData,
@@ -51,6 +56,10 @@ export interface PackageRecord
   inclusions: PackageInclusionData[];
   /** Tarifas cargadas: con tarifas no se cambia el barco (sus categorías son del barco). */
   fareCount: number;
+  /** HU-CRU-30 (paso 8): fecha límite de venta y publicación programada, en UTC. */
+  saleDeadlineAt: Date | null;
+  publishFrom: Date | null;
+  createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -101,22 +110,64 @@ export interface PackageListRow {
   slug: string;
   shipId: string;
   status: PackageStatus;
+  minPriceUsd: string | null;
+  nextDepartureDate: Date | null;
+  saleDeadlineAt: Date | null;
+  createdById: string | null;
+  createdAt: Date;
   updatedAt: Date;
 }
 
+/** HU-CRU-24 · criterio 2. Todo ya resuelto: la naviera llega como sus barcos. */
 export interface PackageListFilter {
   page: number;
   pageSize: number;
+  tab: PackageListTab;
   search?: string;
+  /** `[]` = ningún barco coincide (lista vacía). */
+  shipIds?: string[];
+  regionId?: string;
+  specialEventId?: string;
+  validity?: PackageValidityFilter;
+  createdFrom?: Date;
+  createdTo?: Date;
+  /** Para la vigencia y la alerta de 7 días. */
+  now: Date;
+}
+
+/** Paso 8 · instantes UTC (el panel los escribe en hora de Santiago). */
+export interface PackageScheduleData {
+  saleDeadlineAt: Date | null;
+  publishFrom: Date | null;
+}
+
+export interface PackageListPage {
+  items: PackageListRow[];
+  totalItems: number;
+  counts: Record<PackageListTab, number>;
+}
+
+/** HU-CRU-26 · Datos de la copia: lo demás se toma del paquete de origen. */
+export interface DuplicatePackageData {
+  title: string;
+  slug: string;
+  createdById: string;
+  /** Fecha de negocio (`AAAA-MM-DD`): las salidas anteriores no se copian. */
+  today: string;
 }
 
 export interface PackageRepository {
-  /** Sin los de la papelera, de lo más reciente a lo más antiguo. */
-  list(filter: PackageListFilter): Promise<{ items: PackageListRow[]; totalItems: number }>;
+  /** De lo más reciente a lo más antiguo, con el contador de cada pestaña. */
+  list(filter: PackageListFilter): Promise<PackageListPage>;
   findById(id: string): Promise<PackageRecord | null>;
   /** Usado por otro paquete o por una redirección de slug antigua. */
   slugTaken(slug: string, excludeId?: string): Promise<boolean>;
   create(data: NewPackageData): Promise<{ id: string }>;
+  /**
+   * HU-CRU-26 · Copia el paquete y sus hijos en una transacción, como Inactivo (`DRAFT`), sin
+   * salidas vencidas, fecha límite ni fecha de publicación. Reutiliza los archivos y tarjetas.
+   */
+  duplicate(sourceId: string, data: DuplicatePackageData): Promise<{ id: string }>;
   /**
    * Guarda el paso 1 y reemplaza las etiquetas en una transacción, solo si `updatedAt` sigue
    * igual. `false` = otro guardó antes (409, RNF-CRU-15).
@@ -126,6 +177,8 @@ export interface PackageRepository {
     expectedUpdatedAt: Date,
     data: PackageGeneralData,
     updatedById: string,
+    /** HU-CRU-25 · criterio 6: slug anterior de un publicado, para su redirección 301. */
+    redirectFromSlug?: string | null,
   ): Promise<boolean>;
   /**
    * HU-CRU-11 y HU-CRU-12: guarda la modalidad y reemplaza las salidas (las que faltan se borran con
@@ -191,6 +244,13 @@ export interface PackageRepository {
     id: string,
     expectedUpdatedAt: Date,
     data: PackageTermsData,
+    updatedById: string,
+  ): Promise<boolean>;
+  /** HU-CRU-30 (paso 8): fecha límite de venta y publicación programada. */
+  saveSchedule(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageScheduleData,
     updatedById: string,
   ): Promise<boolean>;
 }

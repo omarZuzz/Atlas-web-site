@@ -124,7 +124,7 @@ export class TransitionPackageStatusUseCase {
     await this.audit.record({
       userId,
       action: 'package.status.update',
-      entity: 'package',
+      entity: 'packages',
       entityId: current.id,
       before: { status: from },
       after: { status: to, reason, triggeredBy: actor.type },

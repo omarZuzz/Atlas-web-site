@@ -15,6 +15,7 @@ import {
 } from '../domain/package.js';
 import type { FareData } from '../domain/package-dates.js';
 import { PACKAGE_FARE_MESSAGES as M, PACKAGE_MESSAGES } from './package-messages.js';
+import { PublishedPackageRefresher } from './package-publish.use-cases.js';
 import { findPackageOrFail } from './package-support.js';
 
 const orNull = (text: string | null | undefined): string | null => text?.trim() || null;
@@ -49,6 +50,7 @@ export class SavePackageFaresUseCase {
     @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
     private readonly catalogs: CatalogLookupService,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -94,6 +96,7 @@ export class SavePackageFaresUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
+    await this.refresher.afterSave(before, after);
     return after;
   }
 

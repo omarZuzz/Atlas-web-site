@@ -16,6 +16,10 @@ import {
   type InclusionKind,
   type PackageCruiseLineDefaults,
   type PackageDetail,
+  PACKAGE_PUBLISH_ISSUE_CODES,
+  type PackageListCounts,
+  type PackagePublishCheck,
+  type PackagePublishIssue,
   type PackageListItem,
   type PackageListResponse,
   type PackageVisibleStatus,
@@ -150,6 +154,10 @@ export class PackageCruiseLineDefaultsDto implements PackageCruiseLineDefaults {
 }
 
 export class PackageDetailDto implements PackageDetail {
+  @ApiProperty({ type: String, nullable: true, description: 'Fecha límite de venta (UTC).' })
+  saleDeadlineAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Publicación programada (UTC).' })
+  publishFrom!: string | null;
   @ApiProperty() durationIsManual!: boolean;
   @ApiProperty({ type: [ItineraryDayDto] }) itineraryDays!: ItineraryDayDto[];
   @ApiProperty() includesFlights!: boolean;
@@ -207,12 +215,28 @@ export class PackageListItemDto implements PackageListItem {
   @ApiProperty() shipName!: string;
   @ApiProperty() cruiseLineName!: string;
   @ApiProperty({ enum: PACKAGE_VISIBLE_STATUSES }) status!: PackageVisibleStatus;
+  @ApiProperty({ type: String, nullable: true, example: '799.00' }) minPriceUsd!: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '2027-01-10' })
+  nextDepartureDate!: string | null;
+  @ApiProperty({ type: String, nullable: true }) saleDeadlineAt!: string | null;
+  @ApiProperty({ description: 'Publicado y la fecha límite llega en 7 días o menos.' })
+  expiringSoon!: boolean;
+  @ApiProperty({ type: String, nullable: true }) createdByName!: string | null;
+  @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
+}
+
+export class PackageListCountsDto implements PackageListCounts {
+  @ApiProperty() ALL!: number;
+  @ApiProperty() PUBLISHED!: number;
+  @ApiProperty() INACTIVE!: number;
+  @ApiProperty() TRASHED!: number;
 }
 
 export class PackageListResponseDto implements PackageListResponse {
   @ApiProperty({ type: [PackageListItemDto] }) data!: PackageListItemDto[];
   @ApiProperty({ type: PaginationMetaDto }) meta!: PaginationMetaDto;
+  @ApiProperty({ type: PackageListCountsDto }) counts!: PackageListCountsDto;
 }
 
 export class CreatedPackageDto {
@@ -223,4 +247,16 @@ export class SlugCheckResponseDto implements SlugCheckResponse {
   @ApiProperty() slug!: string;
   @ApiProperty() available!: boolean;
   @ApiProperty() suggestion!: string;
+}
+
+export class PackagePublishIssueDto implements PackagePublishIssue {
+  @ApiProperty({ enum: PACKAGE_PUBLISH_ISSUE_CODES }) code!: string;
+  @ApiProperty({ description: 'Paso del formulario (1 a 8) donde se corrige.' }) step!: number;
+  @ApiProperty() message!: string;
+}
+
+export class PackagePublishCheckDto implements PackagePublishCheck {
+  @ApiProperty() ready!: boolean;
+  @ApiProperty({ type: [PackagePublishIssueDto] }) issues!: PackagePublishIssueDto[];
+  @ApiProperty({ type: String, nullable: true }) scheduledFor!: string | null;
 }

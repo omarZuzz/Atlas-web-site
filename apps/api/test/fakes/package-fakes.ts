@@ -1,11 +1,14 @@
 import type {
+  DuplicatePackageData,
   NewPackageData,
   PackageGeneralData,
   PackageListFilter,
+  PackageListPage,
   PackageRecord,
+  PackageScheduleData,
   PackageRepository,
 } from '../../src/modules/packages/domain/package.js';
-import { normalizeForSearch } from '@atlas/shared';
+import { PACKAGE_EXPIRING_DAYS, normalizeForSearch, type PackageListTab } from '@atlas/shared';
 import type {
   FareData,
   PackageDeparturesData,
@@ -25,9 +28,18 @@ import type {
   PackageInclusionsData,
   PackageTermsData,
 } from '../../src/modules/packages/domain/package-content.js';
+import type {
+  PackageStatusRepository,
+  PackageStatusSnapshot,
+  PackageStatusTransition,
+} from '../../src/modules/packages/domain/package-status.repository.js';
 
-/** Paquetes en memoria. Cada guardado avanza `updatedAt` 1 s para probar la concurrencia. */
-export class InMemoryPackages implements PackageRepository {
+/**
+ * Paquetes en memoria. Cada guardado avanza `updatedAt` 1 s para probar la concurrencia.
+ * También es el repositorio de estados (mismas filas), como en Prisma.
+ */
+export class InMemoryPackages implements PackageRepository, PackageStatusRepository {
+  readonly statusChanges: PackageStatusTransition[] = [];
   readonly rows = new Map<string, PackageRecord & { createdById: string; updatedById: string }>();
   readonly redirects = new Map<string, string>();
   private seq = 0;
@@ -38,24 +50,64 @@ export class InMemoryPackages implements PackageRepository {
     return new Date(this.clock);
   }
 
-  list(filter: PackageListFilter) {
-    const items = [...this.rows.values()]
-      .filter((row) => row.status !== 'TRASHED')
-      .filter(
-        (row) =>
-          !filter.search ||
-          normalizeForSearch(row.title).includes(normalizeForSearch(filter.search)),
-      )
+  /** Mismas reglas que el repositorio de Prisma (pestañas, filtros y contadores). */
+  list(filter: PackageListFilter): Promise<PackageListPage> {
+    const now = filter.now.getTime();
+    const soon = now + PACKAGE_EXPIRING_DAYS * 86_400_000;
+    const deadline = (row: PackageRecord) => row.saleDeadlineAt?.getTime() ?? null;
+    const validity = (row: PackageRecord): boolean => {
+      const at = deadline(row);
+      switch (filter.validity) {
+        case undefined:
+          return true;
+        case 'CURRENT':
+          return row.status !== 'EXPIRED' && at !== null && at > now;
+        case 'EXPIRING':
+          return row.status !== 'EXPIRED' && at !== null && at > now && at <= soon;
+        case 'EXPIRED':
+          return row.status === 'EXPIRED' || (at !== null && at <= now);
+      }
+    };
+    const matches = [...this.rows.values()].filter(
+      (row) =>
+        (!filter.search ||
+          normalizeForSearch(row.title).includes(normalizeForSearch(filter.search))) &&
+        (!filter.shipIds || filter.shipIds.includes(row.shipId)) &&
+        (!filter.regionId || row.regionId === filter.regionId) &&
+        (!filter.specialEventId || row.specialEventId === filter.specialEventId) &&
+        validity(row) &&
+        (!filter.createdFrom || row.createdAt >= filter.createdFrom) &&
+        (!filter.createdTo || row.createdAt <= filter.createdTo),
+    );
+    const inTab: Record<PackageListTab, (row: PackageRecord) => boolean> = {
+      ALL: (row) => row.status !== 'TRASHED',
+      PUBLISHED: (row) => row.status === 'PUBLISHED',
+      INACTIVE: (row) => row.status !== 'PUBLISHED' && row.status !== 'TRASHED',
+      TRASHED: (row) => row.status === 'TRASHED',
+    };
+    const items = matches
+      .filter(inTab[filter.tab])
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
     const start = (filter.page - 1) * filter.pageSize;
     return Promise.resolve({
       totalItems: items.length,
+      counts: {
+        ALL: matches.filter(inTab.ALL).length,
+        PUBLISHED: matches.filter(inTab.PUBLISHED).length,
+        INACTIVE: matches.filter(inTab.INACTIVE).length,
+        TRASHED: matches.filter(inTab.TRASHED).length,
+      },
       items: items.slice(start, start + filter.pageSize).map((row) => ({
         id: row.id,
         title: row.title,
         slug: row.slug,
         shipId: row.shipId,
         status: row.status,
+        minPriceUsd: row.minPriceUsd,
+        nextDepartureDate: row.nextDepartureDate ? new Date(row.nextDepartureDate) : null,
+        saleDeadlineAt: row.saleDeadlineAt,
+        createdById: row.createdById,
+        createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       })),
     });
@@ -92,6 +144,8 @@ export class InMemoryPackages implements PackageRepository {
       coverMediaId: null,
       pdfMediaId: null,
       pdfUrl: null,
+      saleDeadlineAt: null,
+      publishFrom: null,
       badges: [],
       metaTitle: null,
       metaDescription: null,
@@ -127,16 +181,77 @@ export class InMemoryPackages implements PackageRepository {
     return Promise.resolve({ id });
   }
 
+  /** Mismas reglas que Prisma: sin salidas vencidas ni sus tarifas y estadías; ids nuevos. */
+  duplicate(sourceId: string, data: DuplicatePackageData): Promise<{ id: string }> {
+    const source = this.rows.get(sourceId);
+    if (!source) throw new Error(`No existe el paquete ${sourceId}`);
+    this.seq += 1;
+    const id = `package-${this.seq}`;
+    const now = this.tick();
+    const departureIds = new Map<string, string>();
+    const departures = source.departures
+      .filter((d) => d.status !== 'EXPIRED' && d.departureDate >= data.today)
+      .map((departure, index) => {
+        const newId = `${id}-departure-${index + 1}`;
+        departureIds.set(departure.id, newId);
+        return { ...departure, id: newId };
+      });
+    const variantIds = new Map(source.fareVariants.map((v, i) => [v.id, `${id}-variant-${i + 1}`]));
+    const departureOf = (ref: string | null) => (ref === null ? null : departureIds.get(ref));
+    const variantOf = (ref: string | null) => (ref === null ? null : (variantIds.get(ref) ?? null));
+    const fares = source.fares.flatMap((fare, index) => {
+      const departureId = departureOf(fare.departureId);
+      if (departureId === undefined) return [];
+      return [
+        {
+          ...fare,
+          id: `${id}-fare-${index + 1}`,
+          departureId,
+          variantId: variantOf(fare.variantId),
+        },
+      ];
+    });
+    const hotelStays = source.hotelStays.flatMap((stay) => {
+      const departureId = departureOf(stay.departureId);
+      return departureId === undefined ? [] : [{ ...stay, departureId }];
+    });
+    this.rows.set(id, {
+      ...structuredClone(source),
+      id,
+      status: 'DRAFT',
+      title: data.title,
+      slug: data.slug,
+      saleDeadlineAt: null,
+      publishFrom: null,
+      departures,
+      fareVariants: source.fareVariants.map((v) => ({ ...v, id: variantIds.get(v.id) ?? v.id })),
+      fares,
+      fareCount: fares.length,
+      hotelStays,
+      extras: source.extras.map((extra) => ({ ...extra, variantId: variantOf(extra.variantId) })),
+      createdAt: now,
+      updatedAt: now,
+      createdById: data.createdById,
+      updatedById: data.createdById,
+    });
+    this.applyPricing(id, data.today);
+    return Promise.resolve({ id });
+  }
+
   saveGeneral(
     id: string,
     expectedUpdatedAt: Date,
     data: PackageGeneralData,
     updatedById: string,
+    redirectFromSlug: string | null = null,
   ): Promise<boolean> {
     const row = this.rows.get(id);
     if (!row || row.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
       return Promise.resolve(false);
     }
+    if (this.redirects.get(data.slug) === id) this.redirects.delete(data.slug);
+    if (redirectFromSlug && redirectFromSlug !== data.slug)
+      this.redirects.set(redirectFromSlug, id);
     this.rows.set(id, {
       ...row,
       ...data,
@@ -310,6 +425,38 @@ export class InMemoryPackages implements PackageRepository {
       row.tipsOnboardPerNightUsd = data.tipsOnboardPerNightUsd;
       row.extras = data.extras.map((extra) => ({ ...extra }));
     });
+  }
+
+  saveSchedule(
+    id: string,
+    expectedUpdatedAt: Date,
+    data: PackageScheduleData,
+    updatedById: string,
+  ): Promise<boolean> {
+    return this.update(id, expectedUpdatedAt, updatedById, (row) => {
+      row.saleDeadlineAt = data.saleDeadlineAt;
+      row.publishFrom = data.publishFrom;
+    });
+  }
+
+  findForTransition(packageId: string): Promise<PackageStatusSnapshot | null> {
+    const row = this.rows.get(packageId);
+    return Promise.resolve(
+      row
+        ? { id: row.id, slug: row.slug, status: row.status, saleDeadlineAt: row.saleDeadlineAt }
+        : null,
+    );
+  }
+
+  applyTransition(transition: PackageStatusTransition): Promise<boolean> {
+    const row = this.rows.get(transition.packageId);
+    if (!row || row.status !== transition.from) return Promise.resolve(false);
+    const { updatedById } = transition.fields;
+    row.status = transition.to;
+    if (updatedById) row.updatedById = updatedById;
+    row.updatedAt = this.tick();
+    this.statusChanges.push(transition);
+    return Promise.resolve(true);
   }
 
   /** Para el registro de uso de catálogos en las pruebas (HU-CRU-20). */

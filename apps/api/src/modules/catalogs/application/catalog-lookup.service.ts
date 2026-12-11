@@ -121,6 +121,11 @@ export class CatalogLookupService {
     );
   }
 
+  /** HU-CRU-24: barcos de la naviera, para filtrar el listado de paquetes. */
+  shipIdsOfCruiseLine(cruiseLineId: string): Promise<string[]> {
+    return this.ships.idsByCruiseLine(cruiseLineId);
+  }
+
   async port(id: string): Promise<PortForPackage | null> {
     const port = await this.ports.findById(id);
     return port

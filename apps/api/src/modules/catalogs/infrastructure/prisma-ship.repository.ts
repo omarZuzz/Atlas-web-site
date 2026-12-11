@@ -90,6 +90,11 @@ export class PrismaShipRepository implements ShipRepository {
     return rows.map(toRecord);
   }
 
+  async idsByCruiseLine(cruiseLineId: string): Promise<string[]> {
+    const rows = await this.prisma.ship.findMany({ where: { cruiseLineId }, select: { id: true } });
+    return rows.map((row) => row.id);
+  }
+
   async findById(id: string): Promise<ShipRecord | null> {
     const row = await this.prisma.ship.findUnique({ where: { id }, include });
     return row ? toRecord(row) : null;

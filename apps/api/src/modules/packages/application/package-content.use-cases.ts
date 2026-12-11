@@ -26,6 +26,7 @@ import {
 import type { PackageTermsData } from '../domain/package-content.js';
 import { PACKAGE_CONTENT_MESSAGES as M } from './package-messages.js';
 import { failIfNotSaved, findForSave, orNull } from './package-step-support.js';
+import { PublishedPackageRefresher } from './package-publish.use-cases.js';
 import { findPackageOrFail } from './package-support.js';
 
 const fail = (message: string): never => {
@@ -83,6 +84,7 @@ export class SavePackageInclusionsUseCase {
     @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
     private readonly catalogs: CatalogLookupService,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -126,7 +128,9 @@ export class SavePackageInclusionsUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 }
 
@@ -140,6 +144,7 @@ export class SavePackageHighlightsUseCase {
     @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
     private readonly cards: HighlightCardsService,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -169,7 +174,9 @@ export class SavePackageHighlightsUseCase {
     });
     const removed = before.highlightCardIds.filter((cardId) => !cardIds.includes(cardId));
     await this.cards.deleteUnused(removed);
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 }
 
@@ -192,6 +199,7 @@ export class SavePackageTermsUseCase {
     @Inject(PACKAGE_REPOSITORY) private readonly packages: PackageRepository,
     @Inject(PLAIN_TEXT_SANITIZER) private readonly sanitizer: PlainTextSanitizer,
     private readonly audit: AuditService,
+    private readonly refresher: PublishedPackageRefresher,
   ) {}
 
   async execute(
@@ -236,6 +244,8 @@ export class SavePackageTermsUseCase {
       ip: actor.ip,
       userAgent: actor.userAgent,
     });
-    return findPackageOrFail(this.packages, id);
+    const after = await findPackageOrFail(this.packages, id);
+    await this.refresher.afterSave(before, after);
+    return after;
   }
 }

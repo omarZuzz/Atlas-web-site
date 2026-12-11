@@ -24,6 +24,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:seed:dev": "tsx src/seed-dev.ts",
+    "db:seed:perf": "tsx src/seed-perf.ts",
     "db:studio": "prisma studio",
     "user:create": "tsx src/create-user.ts"
   },

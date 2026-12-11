@@ -27,6 +27,7 @@ import { MediaLookupService } from '../src/modules/media/application/media-looku
 import { MEDIA_REPOSITORY } from '../src/modules/media/domain/media-file.js';
 import { CheckPackageSlugUseCase } from '../src/modules/packages/application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from '../src/modules/packages/application/create-package.use-case.js';
+import { DuplicatePackageUseCase } from '../src/modules/packages/application/duplicate-package.use-case.js';
 import { GetPackageUseCase } from '../src/modules/packages/application/get-package.use-case.js';
 import { ListPackagesUseCase } from '../src/modules/packages/application/list-packages.use-case.js';
 import { SavePackageDeparturesUseCase } from '../src/modules/packages/application/save-package-departures.use-case.js';
@@ -58,6 +59,7 @@ import { InMemoryRegions, InMemorySpecialEvents } from './fakes/destination-fake
 import { InMemoryMedia } from './fakes/media-fakes.js';
 import { InMemoryPackages } from './fakes/package-fakes.js';
 import { InMemoryRolePermissions } from './fakes/roles-fakes.js';
+import { packageStatusProviders } from './support/package-providers.js';
 import { createAdminTestApp, type AdminTestApp } from './support/admin-test-app.js';
 
 /** HU-CRU-11, HU-CRU-12 y HU-CRU-13 · Paso 2: salidas y tarifas (MSC Meraviglia y Resilient Lady). */
@@ -153,6 +155,7 @@ describe('Paquetes · salidas y tarifas (e2e)', () => {
         ListPackagesUseCase,
         CheckPackageSlugUseCase,
         CreatePackageUseCase,
+        DuplicatePackageUseCase,
         GetPackageUseCase,
         SavePackageGeneralUseCase,
         SavePackageDeparturesUseCase,
@@ -172,6 +175,7 @@ describe('Paquetes · salidas y tarifas (e2e)', () => {
         DestinationLookupService,
         MediaLookupService,
         { provide: PACKAGE_REPOSITORY, useValue: packages },
+        ...packageStatusProviders(packages),
         { provide: MEDIA_REPOSITORY, useValue: media },
         { provide: CRUISE_LINE_REPOSITORY, useValue: lines },
         { provide: SHIP_REPOSITORY, useValue: ships },
@@ -515,6 +519,68 @@ describe('Paquetes · salidas y tarifas (e2e)', () => {
       departures: variants.departures.map(keep),
     }).expect(422);
     expect(byDeparture.body.message).toContain('2 tarifa(s)');
+  });
+
+  it('HU-CRU-26: duplicar copia todo como Inactivo, sin salidas vencidas ni sus tarifas', async () => {
+    const created = await create(ids.msc, 'Caribe para duplicar', 7);
+    const dated = packageDetailSchema.parse(
+      (
+        await putDepartures(created.id, {
+          updatedAt: created.updatedAt,
+          dateMode: 'MULTIPLE',
+          faresByDeparture: true,
+          departures: [departure(`${YEAR}-05-01`, 7), departure(`${YEAR}-05-08`, 7)],
+        }).expect(200)
+      ).body,
+    );
+    const [past, future] = dated.departures;
+    await putFares(dated.id, {
+      updatedAt: dated.updatedAt,
+      fares: [
+        { ...fare(ids.interior, '400', '300'), departureId: past!.id },
+        { ...fare(ids.interior, '500', '300'), departureId: future!.id },
+      ],
+    }).expect(200);
+    // La primera salida ya zarpó (se simula en el repositorio: la API no acepta fechas pasadas).
+    const row = packages.rows.get(created.id)!;
+    row.departures = row.departures.map((d) =>
+      d.id === past!.id ? { ...d, departureDate: '2020-01-01', returnDate: '2020-01-08' } : d,
+    );
+    row.saleDeadlineAt = new Date(`${YEAR}-04-30T03:59:00Z`);
+
+    await t.http().post(`${PACKAGES}/${created.id}/duplicate`).expect(401);
+    rolePermissions.assignments.get('AGENTE')!.delete('packages.create');
+    await t.http('AGENTE').post(`${PACKAGES}/${created.id}/duplicate`).expect(403);
+    rolePermissions.assignments.get('AGENTE')!.add('packages.create');
+    await t.http('AGENTE').post(`${PACKAGES}/no-existe/duplicate`).expect(404);
+
+    const copied = await t.http('AGENTE').post(`${PACKAGES}/${created.id}/duplicate`).expect(201);
+    const copy = await read(copied.body.id);
+    expect(copy).toMatchObject({
+      title: 'Caribe para duplicar (copia)',
+      slug: 'caribe-para-duplicar-copia',
+      status: 'INACTIVE',
+      saleDeadlineAt: null,
+      publishFrom: null,
+      minPriceUsd: '800.00',
+    });
+    expect(copy.departures.map((d) => d.departureDate)).toEqual([`${YEAR}-05-08`]);
+    expect(copy.departures[0]!.id).not.toBe(future!.id);
+    expect(copy.fares).toHaveLength(1);
+    expect(copy.fares[0]).toMatchObject({
+      departureId: copy.departures[0]!.id,
+      programPriceUsd: '500',
+    });
+    expect(packages.rows.get(copy.id)!.createdById).toBe('agente-1');
+    expect(t.audit.entries.at(-1)).toMatchObject({
+      action: 'package.duplicate',
+      entityId: copy.id,
+      after: { sourceId: created.id },
+    });
+
+    // Duplicar otra vez no repite el slug.
+    const again = await t.http('AGENTE').post(`${PACKAGES}/${created.id}/duplicate`).expect(201);
+    expect((await read(again.body.id)).slug).toBe('caribe-para-duplicar-copia-2');
   });
 
   it('RNF-CRU-15: dos guardados con el mismo updatedAt → el segundo recibe 409', async () => {

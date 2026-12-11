@@ -68,6 +68,8 @@ export class GetPackageUseCase {
       status: toVisibleStatus(record.status),
       updatedAt: record.updatedAt.toISOString(),
       createdAt: record.createdAt.toISOString(),
+      saleDeadlineAt: record.saleDeadlineAt?.toISOString() ?? null,
+      publishFrom: record.publishFrom?.toISOString() ?? null,
       ship,
       title: record.title,
       slug: record.slug,

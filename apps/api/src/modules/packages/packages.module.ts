@@ -7,10 +7,19 @@ import { DestinationsModule } from '../destinations/destinations.module.js';
 import { MediaUsageRegistry } from '../media/application/media-usage.registry.js';
 import { MediaModule } from '../media/media.module.js';
 import { WebRevalidationModule } from '../../shared/web-revalidation/web-revalidation.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { RolesModule } from '../roles/roles.module.js';
+import {
+  GetPackagePublishCheckUseCase,
+  PublishPackageUseCase,
+  PublishedPackageRefresher,
+  SavePackageScheduleUseCase,
+} from './application/package-publish.use-cases.js';
 import { PLAIN_TEXT_SANITIZER } from '../../shared/text/plain-text-sanitizer.js';
 import { SanitizeHtmlPlainTextSanitizer } from '../../shared/text/sanitize-html-plain-text.sanitizer.js';
 import { CheckPackageSlugUseCase } from './application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from './application/create-package.use-case.js';
+import { DuplicatePackageUseCase } from './application/duplicate-package.use-case.js';
 import { GetPackageUseCase } from './application/get-package.use-case.js';
 import { ListPackagesUseCase } from './application/list-packages.use-case.js';
 import { PackagePricingService } from './application/package-pricing.service.js';
@@ -41,13 +50,26 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
  * Módulos 04 a 06: pasos 1 a 7 (HU-CRU-10 a HU-CRU-23). TODO(packages): paso 8.
  */
 @Module({
-  imports: [AuditModule, MediaModule, CatalogsModule, DestinationsModule, WebRevalidationModule],
+  imports: [
+    AuditModule,
+    MediaModule,
+    CatalogsModule,
+    DestinationsModule,
+    UsersModule,
+    RolesModule,
+    WebRevalidationModule,
+  ],
   controllers: [AdminPackagesController],
   providers: [
+    PublishedPackageRefresher,
+    SavePackageScheduleUseCase,
+    GetPackagePublishCheckUseCase,
+    PublishPackageUseCase,
     TransitionPackageStatusUseCase,
     ListPackagesUseCase,
     CheckPackageSlugUseCase,
     CreatePackageUseCase,
+    DuplicatePackageUseCase,
     GetPackageUseCase,
     SavePackageGeneralUseCase,
     SavePackageDeparturesUseCase,
