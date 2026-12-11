@@ -168,6 +168,14 @@ export class CatalogLookupService {
     }));
   }
 
+  /** HU-CRU-19: ítems pedidos con su texto y si siguen activos. */
+  async inclusionItemStates(
+    ids: readonly string[],
+  ): Promise<Map<string, { label: string; isActive: boolean }>> {
+    const items = await this.items.findManyByIds([...new Set(ids)]);
+    return new Map(items.map((item) => [item.id, { label: item.label, isActive: item.isActive }]));
+  }
+
   async inclusionLabels(ids: readonly string[]): Promise<Map<string, string>> {
     const items = await this.items.findManyByIds([...new Set(ids)]);
     return new Map(items.map((item) => [item.id, item.label]));

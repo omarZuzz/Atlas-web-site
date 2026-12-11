@@ -88,3 +88,10 @@ export const CONDITION_TEMPLATE_MESSAGES = {
   bodyTooLong: (max: number, length: number) =>
     `La plantilla admite hasta ${max.toLocaleString('es-CL')} caracteres; tiene ${length.toLocaleString('es-CL')}.`,
 } as const;
+
+export const HIGHLIGHT_CARD_MESSAGES = {
+  notFound: 'No encontramos la tarjeta.',
+  imageNotFound: () => 'La imagen de la tarjeta ya no existe en la biblioteca. Elige otra.',
+  imageProfile: () =>
+    'La imagen de la tarjeta debe ser cuadrada, JPG, PNG o WEBP, de al menos 400 × 400 px y hasta 8 MB.',
+} as const;

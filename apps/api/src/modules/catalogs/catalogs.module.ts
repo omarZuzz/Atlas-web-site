@@ -19,6 +19,16 @@ import { UpdatePortUseCase } from './application/update-port.use-case.js';
 import { SetPortActiveUseCase } from './application/set-port-active.use-case.js';
 import { DeletePortUseCase } from './application/delete-port.use-case.js';
 import { PORT_REPOSITORY } from './domain/port.js';
+import { HIGHLIGHT_CARD_REPOSITORY } from './domain/highlight-card.js';
+import { HighlightCardsService } from './application/highlight-cards.service.js';
+import {
+  CreateHighlightCardUseCase,
+  GetHighlightCardUseCase,
+  ListHighlightLibraryUseCase,
+  UpdateHighlightCardUseCase,
+} from './application/highlight-cards.use-cases.js';
+import { AdminHighlightCardsController } from './interface/admin-highlight-cards.controller.js';
+import { PrismaHighlightCardRepository } from './infrastructure/prisma-highlight-card.repository.js';
 import { PrismaPortRepository } from './infrastructure/prisma-port.repository.js';
 import { AdminPortsController } from './interface/admin-ports.controller.js';
 import { ListInclusionItemsUseCase } from './application/list-inclusion-items.use-case.js';
@@ -85,7 +95,8 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
  * Módulo catalogs (EP-CRU-01). Ver README.md.
  * Exporta `CatalogUsageRegistry` para que `packages` informe qué catálogos usa, y
  * `ConditionTemplatesService` para precargar la plantilla general en el paquete (D-44) y
- * `CatalogLookupService` para leer barcos, puertos, políticas e ítems desde `packages`.
+ * `CatalogLookupService` para leer barcos, puertos, políticas e ítems desde `packages`, y
+ * `HighlightCardsService` para las tarjetas de "Lo mejor del viaje" (HU-CRU-20).
  */
 @Module({
   imports: [AuditModule, MediaModule],
@@ -98,6 +109,7 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     AdminInclusionItemsController,
     AdminCruiseLineInclusionsController,
     AdminConditionTemplateController,
+    AdminHighlightCardsController,
   ],
   providers: [
     CatalogUsageRegistry,
@@ -148,6 +160,11 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     ConditionTemplatesService,
     CatalogLookupService,
     GetShipPreviewUseCase,
+    ListHighlightLibraryUseCase,
+    GetHighlightCardUseCase,
+    CreateHighlightCardUseCase,
+    UpdateHighlightCardUseCase,
+    HighlightCardsService,
     { provide: CRUISE_LINE_REPOSITORY, useClass: PrismaCruiseLineRepository },
     { provide: CANCELLATION_POLICY_REPOSITORY, useClass: PrismaCancellationPolicyRepository },
     { provide: SHIP_REPOSITORY, useClass: PrismaShipRepository },
@@ -156,9 +173,15 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     { provide: INCLUSION_ITEM_REPOSITORY, useClass: PrismaInclusionItemRepository },
     { provide: CRUISE_LINE_INCLUSION_REPOSITORY, useClass: PrismaCruiseLineInclusionRepository },
     { provide: CONDITION_TEMPLATE_REPOSITORY, useClass: PrismaConditionTemplateRepository },
+    { provide: HIGHLIGHT_CARD_REPOSITORY, useClass: PrismaHighlightCardRepository },
     { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
   ],
-  exports: [CatalogUsageRegistry, ConditionTemplatesService, CatalogLookupService],
+  exports: [
+    CatalogUsageRegistry,
+    ConditionTemplatesService,
+    CatalogLookupService,
+    HighlightCardsService,
+  ],
 })
 export class CatalogsModule implements OnModuleInit {
   constructor(

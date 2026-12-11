@@ -38,6 +38,12 @@ import type {
   ConditionTemplateRepository,
 } from '../../src/modules/catalogs/domain/condition-template.js';
 import type { MediaFile } from '../../src/modules/media/domain/media-file.js';
+import type {
+  HighlightCardData,
+  HighlightCardRecord,
+  HighlightCardRepository,
+} from '../../src/modules/catalogs/domain/highlight-card.js';
+import { ReferencedEntryError } from '../../src/shared/persistence/persistence-errors.js';
 import { sameText } from './destination-fakes.js';
 import type { InMemoryMedia } from './media-fakes.js';
 
@@ -49,7 +55,7 @@ const page = <T>(items: T[], { skip, take }: CatalogListFilter): CatalogPage<T> 
 /** Guarda un archivo en la biblioteca falsa (logo SVG por defecto). */
 export const addMedia = (
   media: InMemoryMedia,
-  overrides: Partial<Pick<MediaFile, 'mimeType' | 'sizeBytes'>> = {},
+  overrides: Partial<Pick<MediaFile, 'mimeType' | 'sizeBytes' | 'width' | 'height'>> = {},
 ): Promise<MediaFile> =>
   media.create({
     url: '/api/v1/media/files/2026/12/logo.svg',
@@ -475,3 +481,54 @@ export class InMemoryConditionTemplates implements ConditionTemplateRepository {
     return Promise.resolve({ ...this.template });
   }
 }
+
+/** HU-CRU-20 · Tarjetas de "Lo mejor del viaje" en memoria. */
+export class InMemoryHighlightCards implements HighlightCardRepository {
+  readonly rows = new Map<string, HighlightCardRecord>();
+  /** Tarjetas que un paquete usa: borrarlas falla como la llave foránea RESTRICT. */
+  inUse: (id: string) => boolean = () => false;
+  private seq = 0;
+
+  listLibrary(search: string | undefined, take: number) {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter((card) => card.isLibrary)
+        .filter(
+          (card) => !search || normalizeForSearch(card.title).includes(normalizeForSearch(search)),
+        )
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .slice(0, take),
+    );
+  }
+
+  findById(id: string) {
+    return Promise.resolve(this.rows.get(id) ?? null);
+  }
+
+  findManyByIds(ids: readonly string[]) {
+    return Promise.resolve(ids.flatMap((id) => (this.rows.has(id) ? [this.rows.get(id)!] : [])));
+  }
+
+  create(data: HighlightCardData) {
+    this.seq += 1;
+    const card = { id: `card-${this.seq}`, ...data };
+    this.rows.set(card.id, card);
+    return Promise.resolve(card);
+  }
+
+  update(id: string, data: HighlightCardData) {
+    const card = { id, ...data };
+    this.rows.set(id, card);
+    return Promise.resolve(card);
+  }
+
+  delete(id: string) {
+    if (this.inUse(id)) return Promise.reject(new ReferencedEntryError());
+    this.rows.delete(id);
+    return Promise.resolve();
+  }
+}
+
+/** Imagen cuadrada de 800 × 800 (perfil `square`). */
+export const addSquare = (media: InMemoryMedia) =>
+  addMedia(media, { mimeType: 'image/jpeg', sizeBytes: 300_000, width: 800, height: 800 });
