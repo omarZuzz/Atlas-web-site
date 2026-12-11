@@ -84,6 +84,7 @@ import {
   type PackageStatusRequest,
   type SavePackageScheduleRequest,
   type PackageValidityFilter,
+  type PackageTrashRequest,
 } from '@atlas/shared';
 import { CancellationTierDto } from '../../catalogs/interface/cruise-lines.dto.js';
 import { Trim } from '../../../shared/catalog/catalog.dto.js';
@@ -775,4 +776,22 @@ export class PackageStatusRequestDto implements PackageStatusRequest {
   @IsString()
   @MaxLength(255, { message: 'El motivo admite hasta 255 caracteres.' })
   reason?: string;
+}
+
+export class PackageTrashRequestDto implements PackageTrashRequest {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
+
+  @ApiProperty({ description: 'El título del paquete, escrito para confirmar (HU-CRU-28).' })
+  @IsString({ message: 'Escribe el título del paquete para confirmar.' })
+  @MaxLength(255)
+  confirmTitle!: string;
+}
+
+/** Solo la versión leída (restaurar). */
+export class PackageVersionDto {
+  @ApiProperty({ description: 'El updatedAt leído; si cambió, 409.' })
+  @IsDateString({}, { message: 'Falta la versión del paquete (updatedAt).' })
+  updatedAt!: string;
 }

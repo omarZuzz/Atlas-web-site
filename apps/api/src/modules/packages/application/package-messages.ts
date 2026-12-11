@@ -187,3 +187,11 @@ export const PACKAGE_PUBLISH_MESSAGES = {
     'Un paquete publicado necesita una fecha límite de venta futura: despublícalo antes de quitarla.',
   invalidDateTime: 'Usa fecha y hora válidas (AAAA-MM-DDTHH:mm, hora de Santiago).',
 } as const;
+
+/** HU-CRU-27, HU-CRU-28 y HU-CRU-35 · Despublicar, papelera y borrado definitivo. */
+export const PACKAGE_LIFECYCLE_MESSAGES = {
+  unpublishReasonRequired: 'Indica el motivo para despublicar el paquete.',
+  trashTitleMismatch:
+    'Escribe el título exacto del paquete para confirmar que lo quieres eliminar.',
+  notInTrash: 'El paquete no está en la papelera.',
+} as const;

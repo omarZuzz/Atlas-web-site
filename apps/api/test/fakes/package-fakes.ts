@@ -1,4 +1,5 @@
 import type {
+  TrashedPackage,
   DuplicatePackageData,
   NewPackageData,
   PackageGeneralData,
@@ -42,6 +43,8 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
   readonly statusChanges: PackageStatusTransition[] = [];
   readonly rows = new Map<string, PackageRecord & { createdById: string; updatedById: string }>();
   readonly redirects = new Map<string, string>();
+  /** Fecha de envío a la papelera (`trashed_at`), fuera de `PackageRecord`. */
+  readonly trashedAt = new Map<string, Date>();
   private seq = 0;
   private clock = Date.UTC(2026, 11, 10, 12, 0, 0);
 
@@ -453,9 +456,35 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
     if (!row || row.status !== transition.from) return Promise.resolve(false);
     const { updatedById } = transition.fields;
     row.status = transition.to;
+    if (transition.fields.trashedAt) this.trashedAt.set(row.id, transition.fields.trashedAt);
+    if (transition.fields.trashedAt === null) this.trashedAt.delete(row.id);
     if (updatedById) row.updatedById = updatedById;
     row.updatedAt = this.tick();
     this.statusChanges.push(transition);
+    return Promise.resolve(true);
+  }
+
+  findTrashed(cutoff: Date | null): Promise<TrashedPackage[]> {
+    const rows = [...this.rows.values()]
+      .filter((row) => row.status === 'TRASHED')
+      .map((row) => ({ row, at: this.trashedAt.get(row.id) ?? null }))
+      .filter(({ at }) => cutoff === null || (at !== null && at <= cutoff))
+      .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
+    return Promise.resolve(
+      rows.map(({ row, at }) => ({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        trashedAt: at,
+        highlightCardIds: [...row.highlightCardIds],
+      })),
+    );
+  }
+
+  deleteTrashed(id: string): Promise<boolean> {
+    if (this.rows.get(id)?.status !== 'TRASHED') return Promise.resolve(false);
+    this.rows.delete(id);
+    this.trashedAt.delete(id);
     return Promise.resolve(true);
   }
 

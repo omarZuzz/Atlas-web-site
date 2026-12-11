@@ -20,6 +20,20 @@ import { SanitizeHtmlPlainTextSanitizer } from '../../shared/text/sanitize-html-
 import { CheckPackageSlugUseCase } from './application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from './application/create-package.use-case.js';
 import { DuplicatePackageUseCase } from './application/duplicate-package.use-case.js';
+import { GetPackageHistoryUseCase } from './application/get-package-history.use-case.js';
+import {
+  EmptyPackageTrashUseCase,
+  PackageStatusChanger,
+  PackageTrashPurger,
+  PurgePackageTrashUseCase,
+  RestorePackageUseCase,
+  TrashPackageUseCase,
+  UnpublishPackageUseCase,
+} from './application/package-lifecycle.use-cases.js';
+import { PACKAGE_COMMITMENTS } from './domain/package-commitments.js';
+import { NoPackageCommitments } from './infrastructure/no-package-commitments.js';
+import { CronPackagesController } from './interface/cron-packages.controller.js';
+import { SettingsModule } from '../settings/settings.module.js';
 import { GetPackageUseCase } from './application/get-package.use-case.js';
 import { ListPackagesUseCase } from './application/list-packages.use-case.js';
 import { PackagePricingService } from './application/package-pricing.service.js';
@@ -58,8 +72,9 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     UsersModule,
     RolesModule,
     WebRevalidationModule,
+    SettingsModule,
   ],
-  controllers: [AdminPackagesController],
+  controllers: [AdminPackagesController, CronPackagesController],
   providers: [
     PublishedPackageRefresher,
     SavePackageScheduleUseCase,
@@ -70,6 +85,15 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     CheckPackageSlugUseCase,
     CreatePackageUseCase,
     DuplicatePackageUseCase,
+    PackageStatusChanger,
+    UnpublishPackageUseCase,
+    TrashPackageUseCase,
+    RestorePackageUseCase,
+    PackageTrashPurger,
+    EmptyPackageTrashUseCase,
+    PurgePackageTrashUseCase,
+    GetPackageHistoryUseCase,
+    { provide: PACKAGE_COMMITMENTS, useClass: NoPackageCommitments },
     GetPackageUseCase,
     SavePackageGeneralUseCase,
     SavePackageDeparturesUseCase,

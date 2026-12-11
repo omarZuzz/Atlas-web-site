@@ -4,10 +4,18 @@
 
 **Tablas propias:** `notifications`
 
-**Depende de:** ninguno.
+**Depende de:** audit (registra `notification.read`).
 
 **Servicio público:** `NotificationsService.notifyOnce()`: crea un aviso una sola vez por `dedupe_key` (la clave única de la tabla evita duplicados aunque dos tareas corran a la vez).
 
 **Usado por:** `exchange-rates` (aviso `FX_STALE`, HU-CRU-40).
 
-**Estado:** creación de avisos (módulo 02). Pendiente: lista, campana y marcar como leído (HU-CRU-53, módulo 07); correo (HU-CRU-32, módulo 08).
+**Estado:** creación de avisos (módulo 02) y bandeja (HU-CRU-53, módulo 07, D-71). Pendiente: correo (HU-CRU-32, módulo 08).
+
+**Endpoints** (cualquier persona con sesión; cada una ve solo sus avisos):
+
+| Método y ruta                                  | Qué hace                                              |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| `GET /api/v1/admin/notifications`              | Bandeja paginada, sin leer primero, con `unreadCount` |
+| `GET /api/v1/admin/notifications/unread-count` | Número de la campana                                  |
+| `POST /api/v1/admin/notifications/:id/read`    | Marca como leído (404 si no es propio)                |

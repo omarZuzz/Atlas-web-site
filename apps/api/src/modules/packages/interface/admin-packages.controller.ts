@@ -20,6 +20,13 @@ import type { AuthenticatedUser } from '../../../shared/types/authenticated-user
 import { CheckPackageSlugUseCase } from '../application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from '../application/create-package.use-case.js';
 import { DuplicatePackageUseCase } from '../application/duplicate-package.use-case.js';
+import { GetPackageHistoryUseCase } from '../application/get-package-history.use-case.js';
+import {
+  EmptyPackageTrashUseCase,
+  RestorePackageUseCase,
+  TrashPackageUseCase,
+  UnpublishPackageUseCase,
+} from '../application/package-lifecycle.use-cases.js';
 import { GetPackageUseCase } from '../application/get-package.use-case.js';
 import { ListPackagesUseCase } from '../application/list-packages.use-case.js';
 import { SavePackageDeparturesUseCase } from '../application/save-package-departures.use-case.js';
@@ -54,6 +61,8 @@ import {
   SavePackageRouteDto,
   SavePackageTravelDto,
   SlugCheckQueryDto,
+  PackageTrashRequestDto,
+  PackageVersionDto,
 } from './packages.dto.js';
 import {
   CreatedPackageDto,
@@ -62,7 +71,10 @@ import {
   SlugCheckResponseDto,
   PackageCruiseLineDefaultsDto,
   PackagePublishCheckDto,
+  PackageHistoryResponseDto,
+  PackagePurgeResultDto,
 } from './packages-response.dto.js';
+import { PaginationQueryDto } from '../../../shared/pagination/pagination-query.dto.js';
 
 const READERS = [
   PermissionKey.PACKAGES_VIEW,
@@ -79,6 +91,11 @@ export class AdminPackagesController {
     private readonly checkSlug: CheckPackageSlugUseCase,
     private readonly createPackage: CreatePackageUseCase,
     private readonly duplicatePackage: DuplicatePackageUseCase,
+    private readonly unpublishPackage: UnpublishPackageUseCase,
+    private readonly trashPackage: TrashPackageUseCase,
+    private readonly restorePackage: RestorePackageUseCase,
+    private readonly emptyTrash: EmptyPackageTrashUseCase,
+    private readonly history: GetPackageHistoryUseCase,
     private readonly getPackage: GetPackageUseCase,
     private readonly saveGeneral: SavePackageGeneralUseCase,
     private readonly saveDepartures: SavePackageDeparturesUseCase,
@@ -130,6 +147,18 @@ export class AdminPackagesController {
     @Req() request: Request,
   ): Promise<CreatedPackageDto> {
     return this.createPackage.execute(dto, actorFrom(user, request));
+  }
+
+  /** HU-CRU-28 · criterio 3: vaciar la papelera (irreversible). */
+  @Post('trash/empty')
+  @RequirePermission(PermissionKey.PACKAGES_PURGE)
+  @HttpCode(200)
+  @ApiOkResponse({ type: PackagePurgeResultDto })
+  emptyPackageTrash(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackagePurgeResultDto> {
+    return this.emptyTrash.execute(actorFrom(user, request));
   }
 
   /** HU-CRU-26 · Duplicar: la copia queda Inactiva y la crea quien duplica. */
@@ -328,5 +357,79 @@ export class AdminPackagesController {
       user.roles,
     );
     return this.getPackage.view(saved);
+  }
+
+  /** HU-CRU-27 · Despublicar con motivo: vuelve a Inactivo y deja de verse en el sitio. */
+  @Post(':id/unpublish')
+  @RequirePermission(PermissionKey.PACKAGES_PUBLISH)
+  @HttpCode(200)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async unpublish(
+    @Param('id') id: string,
+    @Body() dto: PackageStatusRequestDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.unpublishPackage.execute({
+      id,
+      updatedAt: dto.updatedAt,
+      reason: dto.reason,
+      actor: actorFrom(user, request),
+      roles: user.roles,
+    });
+    return this.getPackage.view(saved);
+  }
+
+  /** HU-CRU-28 · criterio 1: a la papelera, confirmando con el título. */
+  @Post(':id/trash')
+  @RequirePermission(PermissionKey.PACKAGES_TRASH)
+  @HttpCode(200)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async trash(
+    @Param('id') id: string,
+    @Body() dto: PackageTrashRequestDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.trashPackage.execute({
+      id,
+      updatedAt: dto.updatedAt,
+      confirmTitle: dto.confirmTitle,
+      actor: actorFrom(user, request),
+      roles: user.roles,
+    });
+    return this.getPackage.view(saved);
+  }
+
+  /** HU-CRU-28 · criterio 2: restaurar desde la papelera (vuelve a Inactivo). */
+  @Post(':id/restore')
+  @RequirePermission(PermissionKey.PACKAGES_TRASH)
+  @HttpCode(200)
+  @ApiOkResponse({ type: PackageDetailDto })
+  async restore(
+    @Param('id') id: string,
+    @Body() dto: PackageVersionDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<PackageDetailDto> {
+    const saved = await this.restorePackage.execute({
+      id,
+      updatedAt: dto.updatedAt,
+      actor: actorFrom(user, request),
+      roles: user.roles,
+    });
+    return this.getPackage.view(saved);
+  }
+
+  /** HU-CRU-52 · Historial del paquete, del más reciente al más antiguo. */
+  @Get(':id/history')
+  @RequirePermission(...READERS)
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: PackageHistoryResponseDto })
+  packageHistory(
+    @Param('id') id: string,
+    @Query() query: PaginationQueryDto,
+  ): Promise<PackageHistoryResponseDto> {
+    return this.history.execute(id, query.page, query.pageSize);
   }
 }

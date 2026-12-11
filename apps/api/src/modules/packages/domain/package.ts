@@ -156,6 +156,15 @@ export interface DuplicatePackageData {
   today: string;
 }
 
+/** HU-CRU-28 y HU-CRU-35 · Un paquete de la papelera que se puede borrar definitivamente. */
+export interface TrashedPackage {
+  id: string;
+  title: string;
+  slug: string;
+  trashedAt: Date | null;
+  highlightCardIds: string[];
+}
+
 export interface PackageRepository {
   /** De lo más reciente a lo más antiguo, con el contador de cada pestaña. */
   list(filter: PackageListFilter): Promise<PackageListPage>;
@@ -168,6 +177,13 @@ export interface PackageRepository {
    * salidas vencidas, fecha límite ni fecha de publicación. Reutiliza los archivos y tarjetas.
    */
   duplicate(sourceId: string, data: DuplicatePackageData): Promise<{ id: string }>;
+  /** Paquetes en la papelera desde antes de `cutoff` (`null` = todos), del más antiguo al más nuevo. */
+  findTrashed(cutoff: Date | null): Promise<TrashedPackage[]>;
+  /**
+   * Borra el paquete y sus hijos (cascada de la base), solo si sigue en la papelera. No toca los
+   * archivos ni los catálogos. `false` = ya no estaba en la papelera.
+   */
+  deleteTrashed(id: string): Promise<boolean>;
   /**
    * Guarda el paso 1 y reemplaza las etiquetas en una transacción, solo si `updatedAt` sigue
    * igual. `false` = otro guardó antes (409, RNF-CRU-15).

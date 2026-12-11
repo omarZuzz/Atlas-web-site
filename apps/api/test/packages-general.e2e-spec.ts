@@ -66,7 +66,11 @@ import { InMemoryRegions, InMemorySpecialEvents } from './fakes/destination-fake
 import { InMemoryMedia } from './fakes/media-fakes.js';
 import { InMemoryPackages } from './fakes/package-fakes.js';
 import { InMemoryRolePermissions } from './fakes/roles-fakes.js';
-import { packageStatusProviders } from './support/package-providers.js';
+import { FakePackageCommitments, packageStatusProviders } from './support/package-providers.js';
+import { PurgePackageTrashUseCase } from '../src/modules/packages/application/package-lifecycle.use-cases.js';
+import { CronPackagesController } from '../src/modules/packages/interface/cron-packages.controller.js';
+import { SystemSettingsService } from '../src/modules/settings/application/system-settings.service.js';
+import { InMemorySystemSettings } from './fakes/exchange-rate-fakes.js';
 import { createAdminTestApp, type AdminTestApp } from './support/admin-test-app.js';
 
 /** HU-CRU-10 · Datos generales del paquete por HTTP (ejemplo MSC Meraviglia). */
@@ -85,6 +89,8 @@ describe('Paquetes · datos generales (e2e)', () => {
   const events = new InMemorySpecialEvents();
   const packages = new InMemoryPackages();
   const rolePermissions = new InMemoryRolePermissions();
+  const commitments = new FakePackageCommitments();
+  const settings = new InMemorySystemSettings();
   const PACKAGES = '/api/v1/admin/packages';
   const ids = { ship: '', inactiveShip: '', region: '', port: '', item: '', photo: '', pdf: '' };
 
@@ -146,7 +152,7 @@ describe('Paquetes · datos generales (e2e)', () => {
     });
 
     t = await createAdminTestApp({
-      controllers: [AdminPackagesController],
+      controllers: [AdminPackagesController, CronPackagesController],
       providers: [
         ListPackagesUseCase,
         CheckPackageSlugUseCase,
@@ -171,7 +177,9 @@ describe('Paquetes · datos generales (e2e)', () => {
         DestinationLookupService,
         MediaLookupService,
         { provide: PACKAGE_REPOSITORY, useValue: packages },
-        ...packageStatusProviders(packages),
+        ...packageStatusProviders(packages, commitments),
+        PurgePackageTrashUseCase,
+        { provide: SystemSettingsService, useValue: settings },
         { provide: MEDIA_REPOSITORY, useValue: media },
         { provide: CRUISE_LINE_REPOSITORY, useValue: lines },
         { provide: SHIP_REPOSITORY, useValue: ships },
@@ -661,6 +669,161 @@ describe('Paquetes · datos generales (e2e)', () => {
         saleDeadlineAt: null,
         publishFrom: null,
       }).expect(422);
+    });
+  });
+
+  describe('Despublicar (HU-CRU-27), papelera (HU-CRU-28), purga (HU-CRU-35) e historial (HU-CRU-52)', () => {
+    const create = async (title: string): Promise<string> =>
+      (
+        await t
+          .http('AGENTE')
+          .post(PACKAGES)
+          .send({ ...meraviglia(), title })
+          .expect(201)
+      ).body.id as string;
+    const post = (role: 'ADMIN' | 'AGENTE' | undefined, path: string, body: object = {}) =>
+      t.http(role).post(`${PACKAGES}/${path}`).send(body);
+    const version = async (id: string) => (await read(id)).updatedAt;
+
+    it('despublicar exige packages.publish y motivo; vuelve a Inactivo y revalida la ficha', async () => {
+      const id = await create('Para despublicar');
+      Object.assign(packages.rows.get(id)!, {
+        status: 'PUBLISHED',
+        saleDeadlineAt: new Date(Date.now() + 10 * 86_400_000),
+      });
+      const updatedAt = await version(id);
+      await post(undefined, `${id}/unpublish`, { updatedAt, reason: 'x' }).expect(401);
+      await post('AGENTE', `${id}/unpublish`, { updatedAt, reason: 'x' }).expect(403);
+      await post('ADMIN', `${id}/unpublish`, { updatedAt, reason: '  ' }).expect(422);
+      await post('ADMIN', `${id}/unpublish`, {
+        updatedAt: new Date(0).toISOString(),
+        reason: 'x',
+      }).expect(409);
+      const done = await post('ADMIN', `${id}/unpublish`, {
+        updatedAt,
+        reason: 'Naviera cambió las tarifas',
+      }).expect(200);
+      expect(done.body.status).toBe('INACTIVE');
+      expect(packages.statusChanges.at(-1)).toMatchObject({
+        from: 'PUBLISHED',
+        to: 'DRAFT',
+        reason: 'Naviera cambió las tarifas',
+      });
+      expect(t.revalidator.packages).toContain(packages.rows.get(id)!.slug);
+      // Un Inactivo no se puede despublicar.
+      await post('ADMIN', `${id}/unpublish`, { updatedAt: await version(id), reason: 'x' }).expect(
+        422,
+      );
+    });
+
+    it('papelera: confirma con el título, restaura a Inactivo y vaciarla borra definitivamente', async () => {
+      const id = await create('Caribe a la papelera');
+      const updatedAt = await version(id);
+      await post('AGENTE', `${id}/trash`, {
+        updatedAt,
+        confirmTitle: 'Caribe a la papelera',
+      }).expect(403);
+      const wrong = await post('ADMIN', `${id}/trash`, {
+        updatedAt,
+        confirmTitle: 'Caribe',
+      }).expect(422);
+      expect(wrong.body.message).toMatch(/título exacto/);
+      const trashed = await post('ADMIN', `${id}/trash`, {
+        updatedAt,
+        confirmTitle: ' Caribe a la papelera ',
+      }).expect(200);
+      expect(trashed.body.status).toBe('TRASHED');
+      expect(packages.trashedAt.has(id)).toBe(true);
+      const list = await t.http('ADMIN').get(`${PACKAGES}?tab=TRASHED`).expect(200);
+      expect(list.body.data.map((row: { id: string }) => row.id)).toContain(id);
+
+      const restored = await post('ADMIN', `${id}/restore`, {
+        updatedAt: await version(id),
+      }).expect(200);
+      expect(restored.body.status).toBe('INACTIVE');
+      expect(packages.trashedAt.has(id)).toBe(false);
+      await post('ADMIN', `${id}/restore`, { updatedAt: await version(id) }).expect(422);
+
+      const kept = await create('Con reservas');
+      for (const target of [id, kept]) {
+        await post('ADMIN', `${target}/trash`, {
+          updatedAt: await version(target),
+          confirmTitle: (await read(target)).title,
+        }).expect(200);
+      }
+      commitments.withCommitments.add(kept);
+      await post('AGENTE', 'trash/empty').expect(403);
+      const emptied = await post('ADMIN', 'trash/empty').expect(200);
+      expect(emptied.body.blocked).toBe(1);
+      expect(emptied.body.purged).toBeGreaterThanOrEqual(1);
+      expect(packages.rows.has(id)).toBe(false);
+      expect(packages.rows.has(kept)).toBe(true);
+      expect(t.audit.entries.at(-1)).toMatchObject({
+        action: 'package.trash.empty',
+        after: { blocked: ['Con reservas'] },
+      });
+      commitments.withCommitments.delete(kept);
+    });
+
+    it('purge-trash: con token, borra solo lo que pasó los días configurados y lo audita', async () => {
+      const cron = () => t.http().post('/api/v1/internal/cron/purge-trash');
+      await cron().expect(401);
+      const old = await create('Viejo en papelera');
+      const recent = await create('Reciente en papelera');
+      for (const target of [old, recent]) {
+        await post('ADMIN', `${target}/trash`, {
+          updatedAt: await version(target),
+          confirmTitle: (await read(target)).title,
+        }).expect(200);
+      }
+      packages.trashedAt.set(old, new Date(Date.now() - 11 * 86_400_000));
+      settings.store.set('packages.trash_retention_days', {
+        key: 'packages.trash_retention_days',
+        value: 10,
+        updatedById: null,
+        updatedAt: new Date(),
+      });
+      const first = await cron().set('X-Cron-Token', 'k'.repeat(32)).expect(200);
+      expect(first.body.purged).toBeGreaterThanOrEqual(1);
+      expect(packages.rows.has(old)).toBe(false);
+      expect(packages.rows.has(recent)).toBe(true);
+      expect(t.audit.entries.at(-1)).toMatchObject({
+        action: 'cron.purge-trash',
+        userId: null,
+        after: { retentionDays: 10 },
+      });
+      const again = await cron().set('X-Cron-Token', 'k'.repeat(32)).expect(200);
+      expect(again.body).toEqual({ purged: 0, blocked: 0 });
+    });
+
+    it('historial: del más reciente al más antiguo, con quién, motivo y campos que cambiaron', async () => {
+      const id = await create('Con historial');
+      const detail = await read(id);
+      await t
+        .http('AGENTE')
+        .put(`${PACKAGES}/${id}/general`)
+        .send({ ...generalFrom(detail), summary: 'Nuevo resumen' })
+        .expect(200);
+      await t.http().get(`${PACKAGES}/${id}/history`).expect(401);
+      await t.http('AGENTE').get(`${PACKAGES}/no-existe/history`).expect(404);
+      const history = await t
+        .http('AGENTE')
+        .get(`${PACKAGES}/${id}/history?pageSize=10`)
+        .expect(200);
+      const items = history.body.data.map((item: { action: string; actorName: string | null }) => [
+        item.action,
+        item.actorName,
+      ]);
+      expect(items).toEqual([
+        ['package.general.update', 'Ana'],
+        ['package.create', 'Ana'],
+      ]);
+      expect(history.body.data[0].changes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ path: 'summary', after: 'Nuevo resumen' }),
+        ]),
+      );
+      expect(history.body.meta).toMatchObject({ page: 1, pageSize: 10, totalItems: 2 });
     });
   });
 });

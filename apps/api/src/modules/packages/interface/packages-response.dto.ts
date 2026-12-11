@@ -255,6 +255,32 @@ export class PackagePublishIssueDto implements PackagePublishIssue {
   @ApiProperty() message!: string;
 }
 
+export class PackageHistoryChangeDto {
+  @ApiProperty() path!: string;
+  @ApiProperty({ description: 'Valor anterior (JSON).' }) before!: unknown;
+  @ApiProperty({ description: 'Valor nuevo (JSON).' }) after!: unknown;
+}
+
+export class PackageHistoryItemDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() at!: string;
+  @ApiProperty({ type: String, nullable: true, description: 'null = Sistema' })
+  actorName!: string | null;
+  @ApiProperty({ example: 'package.fares.update' }) action!: string;
+  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
+  @ApiProperty({ type: [PackageHistoryChangeDto] }) changes!: PackageHistoryChangeDto[];
+}
+
+export class PackageHistoryResponseDto {
+  @ApiProperty({ type: [PackageHistoryItemDto] }) data!: PackageHistoryItemDto[];
+  @ApiProperty({ type: PaginationMetaDto }) meta!: PaginationMetaDto;
+}
+
+export class PackagePurgeResultDto {
+  @ApiProperty() purged!: number;
+  @ApiProperty({ description: 'Con reservas o cotizaciones: no se borran.' }) blocked!: number;
+}
+
 export class PackagePublishCheckDto implements PackagePublishCheck {
   @ApiProperty() ready!: boolean;
   @ApiProperty({ type: [PackagePublishIssueDto] }) issues!: PackagePublishIssueDto[];

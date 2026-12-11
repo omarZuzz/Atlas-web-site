@@ -15,6 +15,7 @@ import { translatePrismaError } from '../../../shared/prisma/prisma-errors.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type {
+  TrashedPackage,
   DuplicatePackageData,
   NewPackageData,
   PackageGeneralData,
@@ -525,6 +526,36 @@ export class PrismaPackageRepository implements PackageRepository {
         await this.applyPricing(tx, copy.id, data.today);
         return copy;
       });
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
+  async findTrashed(cutoff: Date | null): Promise<TrashedPackage[]> {
+    const rows = await this.prisma.package.findMany({
+      where: { status: 'TRASHED', ...(cutoff ? { trashedAt: { lte: cutoff } } : {}) },
+      orderBy: [{ trashedAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        trashedAt: true,
+        highlights: { select: { highlightCardId: true } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      slug: row.slug,
+      trashedAt: row.trashedAt,
+      highlightCardIds: row.highlights.map((card) => card.highlightCardId),
+    }));
+  }
+
+  async deleteTrashed(id: string): Promise<boolean> {
+    try {
+      const { count } = await this.prisma.package.deleteMany({ where: { id, status: 'TRASHED' } });
+      return count > 0;
     } catch (error) {
       return translatePrismaError(error);
     }
