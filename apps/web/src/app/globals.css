@@ -44,10 +44,22 @@
   --radius-tile: 12px;
   --radius-menu-item: 17px;
   --radius-menu-card: 15px;
+  --radius-feature: 20px; /* miniatura de naviera */
+  --radius-cruise: 24px; /* tarjeta de naviera */
+  --radius-services: 29px; /* panel "Compra en línea" */
+  --radius-strip: 57px; /* franja de logos de partners */
+  --radius-club: 56px; /* tarjeta del club de viajeros */
 
   --shadow-card: 0 2px 13px rgb(0 0 0 / 0.2);
   --shadow-soft: 0 3px 34px rgb(0 0 0 / 0.18);
   --shadow-panel: 0 24px 60px -20px rgb(20 38 84 / 0.35);
+  --shadow-arrow: 0 5px 6px rgb(0 0 0 / 0.25);
+  --shadow-lift: 0 12px 30px rgb(0 0 0 / 0.25);
+  --shadow-card-hover: 0 10px 30px rgb(20 38 84 / 0.12);
+
+  /* Sombras de texto sobre foto (hero). */
+  --text-shadow-photo: 0 4px 4px rgb(0 0 0 / 0.25);
+  --text-shadow-hero: 0 24px 24px rgb(0 0 0 / 0.25);
 }
 
 @layer base {
@@ -107,6 +119,16 @@
   &:hover::after,
   &[aria-expanded='true']::after {
     transform: scaleX(1);
+  }
+}
+
+/* Carril de carrusel con scroll nativo y sin barra visible. */
+@utility scroll-track {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 

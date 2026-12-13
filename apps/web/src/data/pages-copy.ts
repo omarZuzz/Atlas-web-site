@@ -1,13 +1,4 @@
 /** Textos de las páginas de ejemplo. TODO(contenido): reemplazar por el copy definitivo. */
-export const homeCopy = {
-  eyebrow: 'Por el Caribe',
-  title: 'Punta Cana',
-  intro:
-    'Estructura base del sitio público. Las secciones del Figma se migrarán desde legacy/vite-front.',
-  ctaSearch: 'Buscar viajes',
-  ctaAdmin: 'Ir al panel',
-} as const;
-
 export const searchCopy = {
   title: 'Buscar viajes',
   intro: 'Aquí irá el buscador de paquetes y cruceros (destino, fechas, pasajeros).',
