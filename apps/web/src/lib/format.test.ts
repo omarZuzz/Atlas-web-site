@@ -4,6 +4,7 @@ import {
   formatDate,
   formatDateTime,
   formatExchangeRate,
+  formatMonth,
   formatShortDateTime,
   formatUsd,
 } from './format';
@@ -24,5 +25,12 @@ describe('fechas en hora de Santiago', () => {
     expect(formatDateTime(iso)).toBe('09/12/2026 23:30');
     expect(formatShortDateTime(iso)).toBe('09/12 23:30');
     expect(formatDate(iso)).toBe('09/12/2026');
+  });
+});
+
+describe('meses del sitio público', () => {
+  it('nombre en español con mayúscula y año', () => {
+    expect(formatMonth('2027-01')).toBe('Enero 2027');
+    expect(formatMonth('2026-12')).toBe('Diciembre 2026');
   });
 });

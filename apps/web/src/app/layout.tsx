@@ -1,7 +1,13 @@
+import '@fontsource/biryani/200.css';
+import '@fontsource/biryani/300.css';
 import '@fontsource/biryani/400.css';
 import '@fontsource/biryani/700.css';
+import '@fontsource/biryani/800.css';
 import '@fontsource/biryani/900.css';
 import '@fontsource/bona-nova/700.css';
+import '@fontsource/big-shoulders-display/700';
+import '@fontsource/bonheur-royale/400';
+import '@fontsource/brawler/700';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';

@@ -17,8 +17,11 @@
   },
   "dependencies": {
     "@atlas/shared": "*",
+    "@fontsource/big-shoulders-display": "^5.3.1",
     "@fontsource/biryani": "^5.3.1",
     "@fontsource/bona-nova": "^5.3.1",
+    "@fontsource/bonheur-royale": "^5.3.1",
+    "@fontsource/brawler": "^5.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "next": "^16.5.1",
     "react": "^19.3.1",

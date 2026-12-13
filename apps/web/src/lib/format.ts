@@ -56,3 +56,11 @@ export const formatCalendarDate = (value: string): string => {
   const [year, month, day] = value.split('-');
   return `${day}/${month}/${year}`;
 };
+
+const monthName = new Intl.DateTimeFormat('es-CL', { month: 'long', timeZone: 'UTC' });
+
+/** `2027-01` → `Enero 2027` (filtros del sitio público). */
+export const formatMonth = (month: string): string => {
+  const name = monthName.format(new Date(`${month}-01T12:00:00Z`));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${month.slice(0, 4)}`;
+};
