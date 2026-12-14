@@ -88,3 +88,19 @@ export function CheckCircleIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function PauseIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 6v12M15 6v12" strokeWidth={2.6} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M8 5.5v13l10-6.5z" strokeWidth={2.2} strokeLinejoin="round" fill="currentColor" />
+    </svg>
+  );
+}

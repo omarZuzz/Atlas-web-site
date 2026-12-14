@@ -2,6 +2,7 @@ import { PAGINATION_MAX_PAGE_SIZE } from '@atlas/shared';
 import { Certifications } from '@/components/public/home/certifications';
 import { DesignYourStory } from '@/components/public/home/design-your-story';
 import { Hero } from '@/components/public/home/hero';
+import { heroSlides } from '@/data/hero-slides';
 import { Newsletter } from '@/components/public/home/newsletter';
 import { OffersShowcase } from '@/components/public/home/offers-showcase';
 import { PartnersSection } from '@/components/public/home/partners-section';
@@ -27,7 +28,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero regions={filters?.regions ?? []} />
+      <Hero slides={heroSlides} />
       <ServicesBar />
 
       <section aria-labelledby="ofertas-title" className="bg-bg-soft pb-14 pt-16">

@@ -12,14 +12,14 @@ export const homeCopy = {
 } as const;
 
 export const heroCopy = {
-  /** Foto de respaldo cuando la región no tiene portada o no hay cruceros publicados. */
-  fallbackImage: '/images/hero-punta-cana.webp',
-  fallback: { eyebrow: 'Cruceros con cupos confirmados', title: 'Atlas Travel' },
-  eyebrow: (count: number) => `${plural(count, 'crucero', 'cruceros')} a la venta`,
-  cta: 'Ver cruceros',
+  /** Los banners están en `src/data/hero-slides.ts` (D-84). */
+  carouselLabel: 'Destinos destacados',
+  slideLabel: (n: number, total: number) => `${n} de ${total}`,
   starsTitle: 'Destinos estrella',
   starsLabel: 'Elegir destino',
-  selectRegion: (name: string) => `Ver ${name}`,
+  selectSlide: (title: string) => `Ver ${title}`,
+  pause: 'Pausar el carrusel',
+  play: 'Reanudar el carrusel',
 } as const;
 
 export const servicesCopy = {
@@ -39,7 +39,6 @@ export const servicesCopy = {
     { label: 'Xcaret', icon: '/icons/cat-xcaret.svg' },
     { label: 'Rentas', icon: '/icons/cat-rentas.svg' },
   ],
-  newTab: '(se abre en una pestaña nueva)',
   assurances: {
     confirmation: 'Confirmación inmediata vía',
     blocks: 'Bloqueos aéreos garantizados',
