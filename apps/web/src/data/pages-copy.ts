@@ -5,16 +5,6 @@ export const searchCopy = {
   resultsTitle: 'Resultados de ejemplo',
 } as const;
 
-export const productCopy = {
-  from: 'Desde',
-  perPerson: 'Por persona',
-  nights: (n: number) => `${n} noches`,
-  itinerary: 'Itinerario',
-  includes: 'Qué incluye',
-  day: (n: number) => `Día ${n}`,
-  book: 'Reservar',
-} as const;
-
 export const adminCopy = {
   dashboardTitle: 'Resumen',
   dashboardIntro: 'Aquí irán los reportes, estadísticas y métricas del sitio.',

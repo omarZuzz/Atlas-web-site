@@ -3,11 +3,13 @@ import {
   CacheTags,
   publicPackageFiltersSchema,
   publicPackageListResponseSchema,
+  publicPackageResponseSchema,
   type PublicPackageCard,
   type PublicPackageFilters,
   type PublicPackageListQuery,
+  type PublicPackageResponse,
 } from '@atlas/shared';
-import { apiClient } from '@/lib/api-client';
+import { ApiClientError, apiClient } from '@/lib/api-client';
 
 /** La API revalida el tag `packages` al publicar, editar o vencer; esto es solo un respaldo. */
 const FALLBACK_REVALIDATE_SECONDS = 3600;
@@ -42,5 +44,28 @@ export async function listPublicPackages(
     return response.data;
   } catch {
     return [];
+  }
+}
+
+/**
+ * Respaldo de la ficha: la API revalida `package:<slug>` al publicar, editar o vencer, pero una
+ * fecha límite puede cumplirse entre dos ejecuciones de la tarea (HU-CRU-31 · criterio 6).
+ */
+const DETAIL_REVALIDATE_SECONDS = 300;
+
+/**
+ * Ficha pública de un crucero, o `{ kind: 'redirect' }` si el slug cambió. `null` si no existe o
+ * ya no se ve en el sitio (404). Otros errores se lanzan: con ISR, Next sigue sirviendo la última
+ * versión buena de la página si la API no responde al regenerarla.
+ */
+export async function getPublicPackage(slug: string): Promise<PublicPackageResponse | null> {
+  try {
+    return await apiClient.get(`${ApiRoutes.publicPackages}/${encodeURIComponent(slug)}`, {
+      schema: publicPackageResponseSchema,
+      next: { tags: [CacheTags.package(slug)], revalidate: DETAIL_REVALIDATE_SECONDS },
+    });
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status === 404) return null;
+    throw error;
   }
 }
