@@ -144,3 +144,20 @@ export const certificationsCopy = {
     },
   ],
 } as const;
+
+export const storyCopy = {
+  eyebrow: 'Los destinos imperdibles de lujo',
+  title: 'Diseña tu próxima historia',
+  tabsLabel: 'Elegir cómo explorar',
+  /** "Por tipo de viajero", "Más populares" y "En tendencia" quedan para otro release (D-77). */
+  tabs: { regions: 'Por destino', months: 'Por mes del año' },
+  monthsLabel: 'Mes de zarpe',
+  regionsLabel: 'Destinos',
+  count: (n: number) => plural(n, 'crucero', 'cruceros'),
+  selectRegion: (name: string) => `Ver cruceros en ${name}`,
+  explore: 'Explorar planes',
+  resultsTitle: (region: string, month: string | null) =>
+    month ? `Cruceros por ${region} en ${month}` : `Cruceros por ${region}`,
+  seeAll: 'Ver todos en el buscador',
+  emptyMonth: 'No hay cruceros a la venta para ese mes. Prueba con otro.',
+} as const;

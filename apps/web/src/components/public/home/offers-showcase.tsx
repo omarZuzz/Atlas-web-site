@@ -78,7 +78,7 @@ export function OffersShowcase({
               ))}
             </div>
             {(canPrev || canNext) && (
-              <>
+              <div className="hidden md:block">
                 <CarouselArrow
                   direction="prev"
                   onClick={prev}
@@ -91,7 +91,7 @@ export function OffersShowcase({
                   disabled={!canNext}
                   className="absolute -right-2 top-[210px] z-10"
                 />
-              </>
+              </div>
             )}
           </div>
         )}

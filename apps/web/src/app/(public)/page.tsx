@@ -1,4 +1,6 @@
+import { PAGINATION_MAX_PAGE_SIZE } from '@atlas/shared';
 import { Certifications } from '@/components/public/home/certifications';
+import { DesignYourStory } from '@/components/public/home/design-your-story';
 import { Hero } from '@/components/public/home/hero';
 import { Newsletter } from '@/components/public/home/newsletter';
 import { OffersShowcase } from '@/components/public/home/offers-showcase';
@@ -18,7 +20,8 @@ const CAROUSEL_SIZE = 12;
 export default async function HomePage() {
   const [filters, upcoming, recent] = await Promise.all([
     getPublicPackageFilters(),
-    listPublicPackages({ sort: 'next-departure', pageSize: CAROUSEL_SIZE }),
+    // "Diseña tu próxima historia" filtra en el navegador: carga de una vez hasta el máximo.
+    listPublicPackages({ sort: 'next-departure', pageSize: PAGINATION_MAX_PAGE_SIZE }),
     listPublicPackages({ sort: 'recent', pageSize: CAROUSEL_SIZE }),
   ]);
 
@@ -29,7 +32,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="ofertas-title" className="bg-bg-soft pb-14 pt-16">
         <OffersShowcase
-          cards={upcoming}
+          cards={upcoming.slice(0, CAROUSEL_SIZE)}
           groupBy="region"
           copy={monthlyOffersCopy}
           aside={
@@ -70,6 +73,12 @@ export default async function HomePage() {
           }
         />
       </section>
+
+      <DesignYourStory
+        cards={upcoming}
+        regions={filters?.regions ?? []}
+        months={filters?.months ?? []}
+      />
 
       <PartnersSection cruiseLines={filters?.cruiseLines ?? []} />
       <Newsletter />
