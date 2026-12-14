@@ -39,12 +39,7 @@ export function SiteFooter() {
           <p>{footerCopy.legal(new Date().getFullYear())}</p>
           <p>
             {footerCopy.connectedWith}{' '}
-            <a
-              href={contact.bookingUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-gold underline"
-            >
+            <a href={contact.bookingUrl} className="text-gold underline">
               {contact.bookingDomain}
             </a>
           </p>

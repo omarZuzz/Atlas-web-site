@@ -5,7 +5,7 @@ import { CheckCircleIcon } from '../public-icons';
 
 /**
  * Barra "Compra en línea" (Group 6 del Figma): sube sobre el final del hero. Cada servicio abre el
- * motor de reservas de Atlas en una pestaña nueva.
+ * motor de reservas de Atlas en la misma pestaña (D-85).
  */
 export function ServicesBar() {
   return (
@@ -28,8 +28,6 @@ export function ServicesBar() {
               <li key={category.label} className="w-[84px] shrink-0 xl:w-auto">
                 <a
                   href={contact.bookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="group flex min-w-[53px] flex-col items-center gap-2"
                 >
                   <span className="grid size-[53px] place-items-center rounded-full border-[3px] border-navy/50 bg-gray-200/50 transition group-hover:bg-gold">
@@ -38,12 +36,13 @@ export function ServicesBar() {
                       alt=""
                       width={53}
                       height={53}
-                      className="max-w-none"
+                      // El ícono mide lo mismo que el círculo (53 px) y el borde de 3 px deja 47
+                      // por dentro: sin el margen negativo quedaría corrido a la derecha y abajo.
+                      className="-m-[3px] max-w-none"
                     />
                   </span>
                   <span className="optical-center whitespace-nowrap text-sm font-semibold leading-6">
                     {category.label}
-                    <span className="sr-only"> {servicesCopy.newTab}</span>
                   </span>
                 </a>
               </li>

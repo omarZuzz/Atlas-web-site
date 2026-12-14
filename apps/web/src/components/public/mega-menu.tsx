@@ -113,8 +113,6 @@ export function MegaMenu({
             <p className="mt-2 text-white">{megaMenuCopy.catalog.text}</p>
             <a
               href={contact.bookingUrl}
-              target="_blank"
-              rel="noreferrer"
               className="mt-3.5 flex h-[37px] items-center justify-between rounded-lg bg-bg-soft px-4 text-sm text-gray-600"
             >
               <span className="optical-center">{megaMenuCopy.catalog.link}</span>
