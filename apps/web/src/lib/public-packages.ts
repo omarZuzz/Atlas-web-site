@@ -7,6 +7,7 @@ import {
   type PublicPackageCard,
   type PublicPackageFilters,
   type PublicPackageListQuery,
+  type PublicPackageListResponse,
   type PublicPackageResponse,
 } from '@atlas/shared';
 import { ApiClientError, apiClient } from '@/lib/api-client';
@@ -44,6 +45,24 @@ export async function listPublicPackages(
     return response.data;
   } catch {
     return [];
+  }
+}
+
+/**
+ * Una página del buscador, con su paginación. `null` si la API no responde, para que el buscador
+ * avise en vez de decir que no hay cruceros.
+ */
+export async function searchPublicPackages(
+  query: PublicPackageListQuery,
+): Promise<PublicPackageListResponse | null> {
+  try {
+    return await apiClient.get(ApiRoutes.publicPackages, {
+      schema: publicPackageListResponseSchema,
+      query: { ...query },
+      next: cache,
+    });
+  } catch {
+    return null;
   }
 }
 

@@ -6,14 +6,25 @@ import { mediaUrl } from '@/lib/media-url';
 import { priceLabel, routeLabel } from '@/lib/package-card';
 import { PlusIcon } from '../public-icons';
 
+/** Ancho en los carruseles del inicio; el buscador la estira a su columna de la grilla. */
+const CAROUSEL_WIDTH = 'w-[min(338px,80vw)] shrink-0 snap-start';
+
 /** Tarjeta de crucero del inicio (338 × 450 en el Figma): foto, ruta, duración, barco y precio. */
-export function PackageCard({ card }: { card: Card }) {
+export function PackageCard({
+  card,
+  layout = 'carousel',
+}: {
+  card: Card;
+  layout?: 'carousel' | 'grid';
+}) {
   const href = `/cruceros/${card.slug}`;
   const price = priceLabel(card.minPriceUsd);
   const tags = [card.cruiseLine.name, card.ship.name, ...card.badges];
 
   return (
-    <article className="group flex w-[min(338px,80vw)] shrink-0 snap-start flex-col overflow-hidden rounded-card bg-white transition hover:-translate-y-0.5 hover:shadow-card-hover">
+    <article
+      className={`group flex ${layout === 'carousel' ? CAROUSEL_WIDTH : 'w-full'} flex-col overflow-hidden rounded-card bg-white transition hover:-translate-y-0.5 hover:shadow-card-hover`}
+    >
       <div className="relative h-[226px] overflow-hidden rounded-card bg-navy">
         {card.cover && (
           <Image

@@ -39,6 +39,5 @@ export const adminNav: readonly {
 
 export const layoutCopy = {
   adminTitle: 'Panel administrador',
-  placeholderNotice: 'Página de ejemplo: el contenido real llegará desde la API.',
   soonBadge: 'Pronto',
 } as const;
