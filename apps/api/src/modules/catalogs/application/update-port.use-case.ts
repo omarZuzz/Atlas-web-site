@@ -23,7 +23,7 @@ export class UpdatePortUseCase {
 
   async execute(id: string, input: PortData, actor: ActorContext): Promise<PortView> {
     const before = await findPortOrFail(this.ports, id);
-    const data = await preparePort(this.ports, this.media, input, id);
+    const data = await preparePort(this.ports, this.media, input, { excludeId: id });
     const port = await this.ports.update(id, data).catch(rethrowPortDuplicate(data));
     await this.audit.record({
       userId: actor.actorId,

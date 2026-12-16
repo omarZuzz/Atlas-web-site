@@ -19,6 +19,13 @@ import { PLAIN_TEXT_SANITIZER } from '../../shared/text/plain-text-sanitizer.js'
 import { SanitizeHtmlPlainTextSanitizer } from '../../shared/text/sanitize-html-plain-text.sanitizer.js';
 import { CheckPackageSlugUseCase } from './application/check-package-slug.use-case.js';
 import { CreatePackageUseCase } from './application/create-package.use-case.js';
+import { GetPackageImportTemplateUseCase } from './application/get-package-import-template.use-case.js';
+import { ImportPackagesUseCase } from './application/import-packages.use-case.js';
+import { IMPORT_REQUEST_VALIDATOR } from './domain/package-import.js';
+import { SPREADSHEET_CODEC } from './domain/spreadsheet.js';
+import { XlsxSpreadsheetCodec } from './infrastructure/xlsx-spreadsheet.codec.js';
+import { AdminPackageImportController } from './interface/admin-package-import.controller.js';
+import { ClassValidatorImportRequestValidator } from './interface/class-validator-import-request.validator.js';
 import { DuplicatePackageUseCase } from './application/duplicate-package.use-case.js';
 import { ExpirePackagesUseCase } from './application/expire-packages.use-case.js';
 import { GetPackageHistoryUseCase } from './application/get-package-history.use-case.js';
@@ -82,7 +89,12 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     WebRevalidationModule,
     SettingsModule,
   ],
-  controllers: [AdminPackagesController, CronPackagesController, PublicPackagesController],
+  controllers: [
+    AdminPackageImportController,
+    AdminPackagesController,
+    CronPackagesController,
+    PublicPackagesController,
+  ],
   providers: [
     PublishedPackageRefresher,
     SavePackageScheduleUseCase,
@@ -116,6 +128,11 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     SavePackageHighlightsUseCase,
     SavePackageTermsUseCase,
     { provide: PACKAGE_REPOSITORY, useClass: PrismaPackageRepository },
+    // HU-CRU-54 · Importar desde Excel (D-87)
+    GetPackageImportTemplateUseCase,
+    ImportPackagesUseCase,
+    { provide: SPREADSHEET_CODEC, useClass: XlsxSpreadsheetCodec },
+    { provide: IMPORT_REQUEST_VALIDATOR, useClass: ClassValidatorImportRequestValidator },
     // Sitio público (D-77)
     PublicPackageViews,
     ListPublicPackagesUseCase,

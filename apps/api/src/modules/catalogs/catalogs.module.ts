@@ -52,6 +52,7 @@ import {
 import { AdminCruiseLineInclusionsController } from './interface/admin-cruise-line-inclusions.controller.js';
 import { AdminInclusionItemsController } from './interface/admin-inclusion-items.controller.js';
 import { CatalogUsageRegistry } from './application/catalog-usage.registry.js';
+import { CatalogImportService } from './application/catalog-import.service.js';
 import { CatalogLookupService } from './application/catalog-lookup.service.js';
 import { GetShipPreviewUseCase } from './application/get-ship-preview.use-case.js';
 import { ConditionTemplatesService } from './application/condition-templates.service.js';
@@ -159,6 +160,7 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     SaveGeneralConditionTemplateUseCase,
     ConditionTemplatesService,
     CatalogLookupService,
+    CatalogImportService,
     GetShipPreviewUseCase,
     ListHighlightLibraryUseCase,
     GetHighlightCardUseCase,
@@ -177,6 +179,7 @@ import { AdminShipsController } from './interface/admin-ships.controller.js';
     { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
   ],
   exports: [
+    CatalogImportService,
     CatalogUsageRegistry,
     ConditionTemplatesService,
     CatalogLookupService,

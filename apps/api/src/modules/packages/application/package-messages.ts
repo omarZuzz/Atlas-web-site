@@ -198,3 +198,91 @@ export const PACKAGE_LIFECYCLE_MESSAGES = {
     'Escribe el título exacto del paquete para confirmar que lo quieres eliminar.',
   notInTrash: 'El paquete no está en la papelera.',
 } as const;
+
+/** HU-CRU-54 · Importar cruceros desde Excel (D-87). */
+export const PACKAGE_IMPORT_MESSAGES = {
+  missingFile: 'Adjunta el Excel en el campo «file».',
+  badMultipart: 'No pudimos leer el archivo enviado. Intenta subirlo de nuevo.',
+  tooLarge: (megabytes: string) => `El Excel supera el máximo permitido de ${megabytes}.`,
+  missingSheet: (sheet: string) =>
+    `Falta la hoja "${sheet}". Descarga la plantilla y úsala sin cambiar los nombres de las hojas.`,
+  missingColumn: (sheet: string, column: string) =>
+    `La hoja "${sheet}" no tiene la columna "${column}". Usa la plantilla sin cambiar los encabezados.`,
+  at: (sheet: string, row: number) => `Hoja "${sheet}", fila ${row}`,
+  cell: (sheet: string, row: number, column: string, problem: string) =>
+    `Hoja "${sheet}", fila ${row}, columna "${column}": ${problem}`,
+  requiredCell: 'falta el dato.',
+  noCruises: 'La hoja "Cruceros" no tiene cruceros: agrega al menos una fila.',
+  tooManyCruises: (count: number, max: number) =>
+    `El Excel trae ${count} cruceros: el máximo es ${max} por archivo. Divídelo en varios archivos.`,
+  codeRepeated: (code: string, firstRow: number) =>
+    `El código «${code}» se repite en la hoja "Cruceros" (ya está en la fila ${firstRow}).`,
+  codeInvalid: (code: string, max: number) =>
+    `El código «${code}» solo puede tener minúsculas, números y guiones (máximo ${max} caracteres).`,
+  unknownCode: (code: string) => `el código «${code}» no está en la hoja "Cruceros".`,
+  departureRepeated: (date: string, firstRow: number) =>
+    `la salida del ${date} se repite (ya está en la fila ${firstRow}).`,
+  returnBeforeDeparture: 'la fecha de regreso es anterior a la de zarpe.',
+  fareDateRequired: 'falta la fecha de zarpe: el crucero tiene "Tarifas por salida" = Sí.',
+  fareDateNotExpected:
+    'deja vacía la fecha de zarpe o marca "Tarifas por salida" = Sí en la hoja "Cruceros".',
+  unknownDeparture: (date: string) => `no hay una salida del ${date} en la hoja "Salidas".`,
+  dayOrder: (expected: number, got: number) =>
+    `los días deben ir seguidos desde el 1: se esperaba el día ${expected} y viene el ${got}.`,
+  portRequired: 'un día de tipo Puerto necesita el puerto.',
+  seaWithPort: 'un día de navegación no lleva puerto ni horas.',
+  departurePast: (date: string) => `la salida del ${date} ya pasó: solo se cargan salidas futuras.`,
+  saleClosesAfter: 'el cierre de venta no puede ser después del zarpe.',
+  previousPrice: 'el precio anterior debe ser mayor que el precio del programa.',
+  fareRepeated: (first: number) =>
+    `la tarifa se repite (misma cabina, variante, ocupación y salida que la fila ${first}).`,
+  firstDayArrival: 'el día 1 es el embarque: deja vacía la hora de llegada.',
+  lastDayDeparture: 'el último día es el desembarque: deja vacía la hora de salida.',
+  departureBeforeArrival: 'la hora de salida debe ser posterior a la de llegada.',
+  flightRepeated: 'se admite un solo vuelo de ida y uno de regreso.',
+  hotelDates: 'la fecha de salida del hotel debe ser posterior a la de entrada.',
+  cancellation: (problems: string) => `Hoja "Cancelación": ${problems}`,
+  publishFromAfterDeadline:
+    'Hoja "Cruceros": "Publicar desde" debe ser anterior a la "Fecha límite de venta".',
+  alreadyExists: (code: string) => `Ya existe un crucero con el código «${code}»: no se modifica.`,
+  cruiseLineMissing: (name: string) =>
+    `La naviera «${name}» no existe o está inactiva: créala primero en Catálogos → Navieras.`,
+  shipMissing: (name: string, line: string) =>
+    `El barco «${name}» no existe en ${line}: créalo primero (con sus fotos) en Catálogos → Barcos.`,
+  shipInactive: (name: string) =>
+    `El barco «${name}» está inactivo: actívalo en Catálogos → Barcos.`,
+  shipWithoutCabins: (name: string) =>
+    `El barco «${name}» no tiene categorías de cabina activas: agrega tarifas con sus cabinas o créalas en Catálogos → Barcos.`,
+  regionMissing: (name: string) => `La región «${name}» no existe o está inactiva.`,
+  eventMissing: (name: string) => `El evento «${name}» no existe, está inactivo o ya terminó.`,
+  portMissing: (name: string) =>
+    `El puerto «${name}» no existe: escribe su país (código de 2 letras) para crearlo.`,
+  portCountryInvalid: (name: string, country: string) =>
+    `El país «${country}» del puerto «${name}» no es un código de 2 letras válido (US, IT, CL…).`,
+  portAmbiguous: (name: string) =>
+    `Hay más de un puerto «${name}»: escribe su país (código de 2 letras) para elegir.`,
+  portNotAllowed: (name: string) =>
+    `El puerto «${name}» no existe y no tienes permiso para crear puertos.`,
+  cabinNotAllowed: (name: string, ship: string) =>
+    `La cabina «${name}» no existe en ${ship} y no tienes permiso para crear categorías de cabina.`,
+  cabinInactive: (name: string, ship: string) =>
+    `La cabina «${name}» de ${ship} está inactiva: actívala en Catálogos → Barcos.`,
+  itemInactive: (label: string) =>
+    `El ítem «${label}» está inactivo: actívalo en Catálogos → Incluye / No incluye.`,
+  steps: {
+    catalogs: 'Catálogos',
+    create: 'Datos generales',
+    general: 'Datos generales',
+    departures: 'Salidas',
+    fares: 'Tarifas',
+    itinerary: 'Itinerario',
+    travel: 'Vuelos, hoteles y traslados',
+    inclusions: 'Incluye',
+    terms: 'Condiciones, cancelación y adicionales',
+    schedule: 'Fechas de venta y publicación',
+  },
+  extraVariantMissing: (name: string, variant: string) =>
+    `El adicional «${name}» usa la variante «${variant}», que no está en la hoja "Tarifas".`,
+  discarded: 'Se descartó el crucero para no dejarlo a medias.',
+  unexpected: 'Ocurrió un error inesperado al crearlo.',
+} as const;

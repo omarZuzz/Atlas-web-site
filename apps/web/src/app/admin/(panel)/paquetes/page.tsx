@@ -21,6 +21,7 @@ import { Money } from '@/components/admin/money';
 import { ExpiringSoonBadge } from '@/components/admin/packages/expiring-soon-badge';
 import { PackageListFilters } from '@/components/admin/packages/package-list-filters';
 import { packageCopy as copy } from '@/data/package-copy';
+import { packageImportCopy } from '@/data/package-import-copy';
 import { catalogCopy } from '@/data/catalog-copy';
 import { adminApiGet } from '@/lib/admin-api';
 import { packageLoadError } from '@/lib/admin-errors';
@@ -89,7 +90,12 @@ export default async function PackagesPage({
         intro={copy.intro}
         action={
           can(session, 'packages.create') ? (
-            <AdminLinkButton href={`${BASE}/nuevo`}>{copy.new}</AdminLinkButton>
+            <div className="flex flex-wrap gap-3">
+              <AdminLinkButton href={`${BASE}/importar`} variant="secondary">
+                {packageImportCopy.openButton}
+              </AdminLinkButton>
+              <AdminLinkButton href={`${BASE}/nuevo`}>{copy.new}</AdminLinkButton>
+            </div>
           ) : null
         }
       />

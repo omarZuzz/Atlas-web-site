@@ -558,6 +558,12 @@ export class InMemoryPackages implements PackageRepository, PackageStatusReposit
     return Promise.resolve(true);
   }
 
+  deleteDraft(id: string): Promise<boolean> {
+    if (this.rows.get(id)?.status !== 'DRAFT') return Promise.resolve(false);
+    this.rows.delete(id);
+    return Promise.resolve(true);
+  }
+
   /** Para el registro de uso de catálogos en las pruebas (HU-CRU-20). */
   highlightUsage(cardId: string): number {
     return [...this.rows.values()].filter((row) => row.highlightCardIds.includes(cardId)).length;

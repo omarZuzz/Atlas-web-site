@@ -20,15 +20,22 @@ export class CreatePortUseCase {
     private readonly audit: AuditService,
   ) {}
 
-  async execute(input: PortData, actor: ActorContext): Promise<PortView> {
-    const data = await preparePort(this.ports, this.media, input);
+  async execute(
+    input: PortData,
+    actor: ActorContext,
+    /** D-88: `true` solo desde la importación de cruceros (HU-CRU-54). */
+    fromImport = false,
+  ): Promise<PortView> {
+    const data = await preparePort(this.ports, this.media, input, {
+      allowWithoutImages: fromImport,
+    });
     const port = await this.ports.create(data).catch(rethrowPortDuplicate(data));
     await this.audit.record({
       userId: actor.actorId,
       action: 'port.create',
       entity: 'ports',
       entityId: port.id,
-      after: portSnapshot(port),
+      after: fromImport ? { ...portSnapshot(port), source: 'import' } : portSnapshot(port),
       ip: actor.ip,
       userAgent: actor.userAgent,
     });

@@ -62,6 +62,12 @@ export const ApiRoutes = {
   adminPackages: '/admin/packages',
   /** `?slug=&excludeId=`: si está libre y el primero libre (`-2`, `-3`…). */
   adminPackageSlugCheck: '/admin/packages/slug-check',
+  /**
+   * HU-CRU-54 · Importar cruceros desde Excel: POST multipart (`file`, `mode`) responde el informe;
+   * `/template` GET descarga la plantilla vacía.
+   */
+  adminPackageImport: '/admin/packages/import',
+  adminPackageImportTemplate: '/admin/packages/import/template',
   /** HU-CRU-28 · Vaciar la papelera (`packages.purge`). */
   adminPackageTrashEmpty: '/admin/packages/trash/empty',
   /** HU-CRU-53 · Bandeja de avisos de quien tiene la sesión. */

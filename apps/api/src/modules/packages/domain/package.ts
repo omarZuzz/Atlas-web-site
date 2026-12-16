@@ -207,6 +207,11 @@ export interface PackageRepository {
    */
   deleteTrashed(id: string): Promise<boolean>;
   /**
+   * HU-CRU-54: descarta un borrador (`DRAFT`) que la importación no pudo terminar, con sus hijos
+   * (cascada de la base). `false` = ya no era un borrador.
+   */
+  deleteDraft(id: string): Promise<boolean>;
+  /**
    * Guarda el paso 1 y reemplaza las etiquetas en una transacción, solo si `updatedAt` sigue
    * igual. `false` = otro guardó antes (409, RNF-CRU-15).
    */

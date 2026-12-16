@@ -616,6 +616,15 @@ export class PrismaPackageRepository implements PackageRepository {
     }
   }
 
+  async deleteDraft(id: string): Promise<boolean> {
+    try {
+      const { count } = await this.prisma.package.deleteMany({ where: { id, status: 'DRAFT' } });
+      return count > 0;
+    } catch (error) {
+      return translatePrismaError(error);
+    }
+  }
+
   async saveGeneral(
     id: string,
     expectedUpdatedAt: Date,

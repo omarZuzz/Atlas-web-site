@@ -43,12 +43,21 @@ export const findPortOrFail = async (ports: PortRepository, id: string): Promise
 const duplicateError = (port: { name: string; countryCode: string }) =>
   new ConflictException(PORT_MESSAGES.duplicate(port.name, countryName(port.countryCode)));
 
+export interface PreparePortOptions {
+  excludeId?: string;
+  /**
+   * D-88: la importación desde Excel (HU-CRU-54) crea el puerto sin fotos; se suben después en
+   * Catálogos → Puertos, donde el formulario vuelve a exigir el mínimo.
+   */
+  allowWithoutImages?: boolean;
+}
+
 /** Nombre único junto al país (409 nombrando el existente) y de 1 a 5 fotos (422). */
 export const preparePort = async (
   ports: PortRepository,
   media: MediaLookupService,
   input: PortData,
-  excludeId?: string,
+  { excludeId, allowWithoutImages = false }: PreparePortOptions = {},
 ): Promise<PortData> => {
   const data: PortData = {
     ...input,
@@ -60,7 +69,10 @@ export const preparePort = async (
   if (new Set(data.mediaIds).size !== data.mediaIds.length) {
     throw new BadRequestException(PORT_MESSAGES.duplicatedImage);
   }
-  const countIssue = portGalleryMessage(data.mediaIds.length);
+  const countIssue =
+    allowWithoutImages && data.mediaIds.length === 0
+      ? null
+      : portGalleryMessage(data.mediaIds.length);
   if (countIssue) throw new UnprocessableEntityException(countIssue);
   const existing = await ports.findByNameAndCountry(data.name, data.countryCode);
   if (existing && existing.id !== excludeId) throw duplicateError(existing);

@@ -20,3 +20,4 @@ export * from './package-content.schema.js';
 export * from './package-publish.schema.js';
 export * from './notification.schema.js';
 export * from './public-package.schema.js';
+export * from './package-import.schema.js';
