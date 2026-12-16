@@ -7,6 +7,7 @@ import type { FormEvent } from 'react';
 import { searchCopy } from '@/data/search-copy';
 import { formatMonth } from '@/lib/format';
 import {
+  clearFilters,
   hasFilters,
   parseSearchParams,
   searchPageHref,
@@ -79,6 +80,7 @@ export function SearchFilters({
   const regions = options?.regions ?? [];
   const months = options?.months ?? [];
   const cruiseLines = options?.cruiseLines ?? [];
+  const cruiseTypes = options?.cruiseTypes ?? [];
 
   return (
     <form
@@ -89,7 +91,7 @@ export function SearchFilters({
       aria-label={searchCopy.filtersLabel}
       onSubmit={onSubmit}
       onChange={(event) => search(event.currentTarget)}
-      className="grid gap-4 rounded-card bg-white p-5 shadow-card sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:items-end"
+      className="grid gap-4 rounded-card bg-white p-5 shadow-card sm:grid-cols-2 lg:grid-cols-3 lg:items-end xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
     >
       <Field
         name="region"
@@ -123,6 +125,19 @@ export function SearchFilters({
         }))}
       />
       <Field
+        name="cruiseType"
+        label={searchCopy.cruiseType.label}
+        value={filters.cruiseType}
+        all={searchCopy.cruiseType.all}
+        options={cruiseTypes.map((row) => ({
+          value: row.cruiseType,
+          label: searchCopy.optionCount(
+            searchCopy.cruiseType.options[row.cruiseType],
+            row.packageCount,
+          ),
+        }))}
+      />
+      <Field
         name="sort"
         label={searchCopy.sort.label}
         value={filters.sort}
@@ -131,7 +146,7 @@ export function SearchFilters({
           label: searchCopy.sort.options[sort],
         }))}
       />
-      <div className="flex items-center gap-4 sm:col-span-2 lg:col-span-1">
+      <div className="flex items-center gap-4 sm:col-span-2 lg:col-span-1 lg:self-end">
         <button
           type="submit"
           className="h-[46px] rounded-pill bg-navy px-7 text-sm font-black text-white transition hover:brightness-110"
@@ -140,7 +155,7 @@ export function SearchFilters({
         </button>
         {hasFilters(filters) && (
           <Link
-            href={searchPageHref({ ...filters, region: null, month: null, cruiseLine: null })}
+            href={searchPageHref(clearFilters(filters))}
             className="whitespace-nowrap text-sm font-bold text-navy underline-offset-4 hover:underline"
           >
             {searchCopy.clear}

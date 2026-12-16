@@ -382,6 +382,27 @@ describe('Paquetes · sitio público (e2e)', () => {
       expect(await slugsOf('?region=no-existe')).toEqual([]);
     });
 
+    it('D-86: filtra por tipo de crucero y la tarjeta lo muestra', async () => {
+      const resilientShip = [...ships.rows.values()].find((s) => s.name === 'Resilient Lady')!;
+      resilientShip.cruiseType = 'RIVER';
+      try {
+        const river = await list('?cruiseType=RIVER');
+        expect(river.data.map((card) => card.slug)).toEqual([slugs.resilient]);
+        expect(river.data[0]?.cruiseType).toBe('RIVER');
+        const maritime = await list(`?cruiseType=MARITIME&cruiseLineId=${ids.virgin}`);
+        expect(maritime.data).toEqual([]);
+        const filters = publicPackageFiltersSchema.parse(
+          (await t.http().get(`${PACKAGES}/filters`).expect(200)).body,
+        );
+        expect(filters.cruiseTypes).toEqual([
+          { cruiseType: 'MARITIME', packageCount: 2 },
+          { cruiseType: 'RIVER', packageCount: 1 },
+        ]);
+      } finally {
+        resilientShip.cruiseType = 'MARITIME';
+      }
+    });
+
     it('ordena por precio y pagina', async () => {
       const { data, meta } = await list('?sort=price-asc&pageSize=2&page=1');
       expect(data.map((card) => card.minPriceUsd)).toEqual(['799.00', '949.00']);
@@ -391,6 +412,7 @@ describe('Paquetes · sitio público (e2e)', () => {
     it('rechaza filtros mal formados o no declarados (400)', async () => {
       await t.http().get(`${PACKAGES}?month=2027-13`).expect(400);
       await t.http().get(`${PACKAGES}?sort=barato`).expect(400);
+      await t.http().get(`${PACKAGES}?cruiseType=LAKE`).expect(400);
       await t.http().get(`${PACKAGES}?status=DRAFT`).expect(400);
     });
   });
@@ -432,6 +454,8 @@ describe('Paquetes · sitio público (e2e)', () => {
           minPriceUsd: '949.00',
         }),
       ]);
+      // D-86: sin barcos fluviales a la venta, solo aparece el tipo marítimo.
+      expect(filters.cruiseTypes).toEqual([{ cruiseType: 'MARITIME', packageCount: 3 }]);
     });
   });
 

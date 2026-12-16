@@ -93,6 +93,7 @@ export class GetPublicPackageUseCase {
       departurePort: { name: full.departurePort.name, countryCode: full.departurePort.countryCode },
       ship: {
         name: full.ship.name,
+        cruiseType: full.ship.cruiseType,
         cover: toPublicImage(full.ship.cover),
         yearBuilt: full.ship.yearBuilt,
         yearRenovated: full.ship.yearRenovated,

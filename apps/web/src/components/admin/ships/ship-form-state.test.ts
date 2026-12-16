@@ -85,6 +85,16 @@ describe('formulario de barco (HU-CRU-02)', () => {
     );
   });
 
+  it('el tonelaje es obligatorio en un barco marítimo y opcional en uno fluvial (D-86)', () => {
+    const sinTonelaje = { ...meraviglia(), tonnage: '' };
+    expect(validateShip(sinTonelaje, 2026).tonnage).toBe('required');
+    const fluvial = { ...sinTonelaje, cruiseType: 'RIVER' as const };
+    expect(validateShip(fluvial, 2026)).toEqual({});
+    expect(previewSpaceRatio(fluvial)).toBeNull();
+    expect(toShipRequest(fluvial)).toMatchObject({ cruiseType: 'RIVER', tonnage: null });
+    expect(validateShip({ ...fluvial, tonnage: '0' }, 2026).tonnage).toBe('positive');
+  });
+
   it('acepta enlaces de YouTube y Vimeo', () => {
     for (const url of [
       'https://www.youtube.com/watch?v=abc123XYZ',

@@ -7,6 +7,7 @@ import { SearchPagination } from '@/components/public/search/search-pagination';
 import { searchCopy } from '@/data/search-copy';
 import { getPublicPackageFilters, searchPublicPackages } from '@/lib/public-packages';
 import {
+  clearFilters,
   hasFilters,
   parseSearchParams,
   searchPageHref,
@@ -65,7 +66,7 @@ export default async function SearchPage({
                 title={searchCopy.empty.title}
                 body={searchCopy.empty.body}
                 link={{
-                  href: searchPageHref({ ...filters, region: null, month: null, cruiseLine: null }),
+                  href: searchPageHref(clearFilters(filters)),
                   label: searchCopy.clear,
                 }}
               />

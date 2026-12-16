@@ -9,6 +9,7 @@ import {
   galleryCountMessage,
   SHIP_DESCRIPTION_MAX,
   toBusinessDate,
+  tonnageRequired,
   visibleTextLength,
 } from '@atlas/shared';
 import { DuplicateEntryError } from '../../../shared/persistence/persistence-errors.js';
@@ -51,6 +52,9 @@ export const prepareShip = async (
   };
   checkDescription(data.description);
   checkYears(data, Number(toBusinessDate(now).slice(0, 4)));
+  if (data.tonnage === null && tonnageRequired(data.cruiseType)) {
+    throw new BadRequestException(SHIP_MESSAGES.tonnageRequired);
+  }
   checkGalleryShape(data);
 
   const line = await deps.lines.findById(data.cruiseLineId);
@@ -121,6 +125,7 @@ export const shipSnapshot = (ship: ShipRecord) => ({
   videoUrl: ship.videoUrl,
   yearBuilt: ship.yearBuilt,
   yearRenovated: ship.yearRenovated,
+  cruiseType: ship.cruiseType,
   tonnage: ship.tonnage,
   maxPassengers: ship.maxPassengers,
   totalCabins: ship.totalCabins,

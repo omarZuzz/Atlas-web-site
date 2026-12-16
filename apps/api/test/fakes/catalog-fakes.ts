@@ -1,4 +1,4 @@
-import { normalizeForSearch, spaceRatio } from '@atlas/shared';
+import { normalizeForSearch, spaceRatio, type CruiseType } from '@atlas/shared';
 import type { CatalogListFilter, CatalogPage } from '../../src/shared/catalog/catalog-list.js';
 import type {
   CancellationPolicyData,
@@ -273,6 +273,14 @@ export class InMemoryShips implements ShipRepository {
       .sort((a, b) => a.name.localeCompare(b.name));
     return Promise.resolve(page(items, filter));
   }
+  idsByCruiseType(cruiseType: CruiseType) {
+    return Promise.resolve(
+      this.all()
+        .filter((s) => s.cruiseType === cruiseType)
+        .map((s) => s.id),
+    );
+  }
+
   idsByCruiseLine(cruiseLineId: string) {
     return Promise.resolve(
       this.all()
@@ -332,6 +340,7 @@ export const meravigliaInput = (cruiseLineId: string, photoIds: string[]): ShipD
   videoUrl: null,
   yearBuilt: 2017,
   yearRenovated: null,
+  cruiseType: 'MARITIME',
   tonnage: 155_873,
   maxPassengers: 4_100,
   totalCabins: null,

@@ -7,6 +7,7 @@ import {
   type PackageValidityFilter,
 } from '../policies/package-list-rules.js';
 import { PACKAGE_VISIBLE_STATUSES } from '../policies/package-rules.js';
+import { CRUISE_TYPES } from '../policies/ship-rules.js';
 import { mediaFileSchema } from './media.schema.js';
 import { packageContentSchema } from './package-content.schema.js';
 import { packageDatesSchema } from './package-dates.schema.js';
@@ -23,7 +24,8 @@ export const shipPreviewSchema = z.object({
   cover: mediaFileSchema.nullable(),
   yearBuilt: z.number().int(),
   yearRenovated: z.number().int().nullable(),
-  tonnage: z.number().int(),
+  cruiseType: z.enum(CRUISE_TYPES),
+  tonnage: z.number().int().nullable(),
   maxPassengers: z.number().int(),
   spaceRatio: z.number().int().nullable(),
   isActive: z.boolean(),

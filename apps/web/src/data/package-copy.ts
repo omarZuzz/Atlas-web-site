@@ -233,6 +233,8 @@ export const packageCopy = {
     tonnage: (value: string) => `${value} toneladas`,
     passengers: (value: string) => `${value} pasajeros`,
     ratio: (value: number) => `Ratio de espacio ${value}:1`,
+    /** D-86 */
+    cruiseType: { MARITIME: 'Crucero marítimo', RIVER: 'Crucero fluvial' },
   },
   copied: {
     tips: (prepaid: string | null, onboard: string | null) =>

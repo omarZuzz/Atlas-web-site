@@ -3,9 +3,11 @@
 import { useState, type FormEvent } from 'react';
 import {
   ApiRoutes,
+  CRUISE_TYPES,
   SHIP_DESCRIPTION_MAX,
   SHIP_FIRST_YEAR,
   toBusinessDate,
+  tonnageRequired,
   visibleTextLength,
   type CatalogOption,
   type Ship,
@@ -32,7 +34,7 @@ const formErrors = catalogCopy.form.errors;
 const fieldClass =
   'rounded-[var(--radius-field)] border border-transparent bg-bg-soft px-4 py-2 text-[15px] font-normal text-navy outline-none focus:border-navy focus:bg-white';
 
-type TextField = Exclude<keyof ShipDraft, 'gallery'>;
+type TextField = Exclude<keyof ShipDraft, 'gallery' | 'cruiseType'>;
 
 const messageFor = (field: TextField, error: ShipFieldError | undefined, currentYear: number) => {
   switch (error) {
@@ -147,6 +149,29 @@ export function ShipForm({
           </p>
         ) : null}
         {field('name', copy.fields.name, { maxLength: SHIP_NAME_MAX, required: true })}
+        <fieldset className="flex flex-col gap-2" aria-describedby="ship-cruise-type-hint">
+          <legend className="mb-1 text-[11px] font-bold text-navy-light">
+            {copy.cruiseType.label}
+          </legend>
+          <div className="flex flex-wrap gap-6">
+            {CRUISE_TYPES.map((type) => (
+              <label key={type} className="flex items-center gap-2 text-[15px] text-navy">
+                <input
+                  type="radio"
+                  name="ship-cruise-type"
+                  value={type}
+                  checked={draft.cruiseType === type}
+                  onChange={() => update({ cruiseType: type })}
+                  className="size-4 accent-navy"
+                />
+                {copy.cruiseType.options[type]}
+              </label>
+            ))}
+          </div>
+          <p id="ship-cruise-type-hint" className="px-1 text-xs text-gray-600">
+            {copy.cruiseType.hint}
+          </p>
+        </fieldset>
         <label className="flex flex-col gap-1 text-[11px] font-bold text-navy-light">
           {copy.fields.description}
           <textarea
@@ -176,7 +201,9 @@ export function ShipForm({
         <div className="grid gap-4 sm:grid-cols-2">
           {field('yearBuilt', copy.fields.yearBuilt, { inputMode: 'numeric', required: true })}
           {field('yearRenovated', copy.fields.yearRenovated, { inputMode: 'numeric' })}
-          {field('tonnage', copy.fields.tonnage, { inputMode: 'numeric', required: true })}
+          {tonnageRequired(draft.cruiseType)
+            ? field('tonnage', copy.fields.tonnage, { inputMode: 'numeric', required: true })
+            : field('tonnage', copy.fields.tonnageOptional, { inputMode: 'numeric' })}
           {field('maxPassengers', copy.fields.maxPassengers, {
             inputMode: 'numeric',
             required: true,

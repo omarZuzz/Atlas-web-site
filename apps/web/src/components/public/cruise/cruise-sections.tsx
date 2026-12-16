@@ -52,10 +52,12 @@ export function Overview({ detail }: { detail: Detail }) {
 export function ShipCard({ ship, cruiseLine }: Pick<Detail, 'ship' | 'cruiseLine'>) {
   const copy = cruiseCopy.ship;
   const facts = [
+    copy.cruiseType[ship.cruiseType],
     ship.yearRenovated
       ? `${copy.built(ship.yearBuilt)}, ${copy.renovated(ship.yearRenovated)}`
       : copy.built(ship.yearBuilt),
-    copy.tonnage(ship.tonnage),
+    // D-86: los barcos fluviales pueden no informar el tonelaje.
+    ...(ship.tonnage !== null ? [copy.tonnage(ship.tonnage)] : []),
     copy.passengers(ship.maxPassengers),
     ...(ship.spaceRatio ? [copy.spaceRatio(ship.spaceRatio)] : []),
   ];

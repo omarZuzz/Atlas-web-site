@@ -1,12 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import {
+  CRUISE_TYPES,
   INCLUSION_KINDS,
   ITINERARY_DAY_TYPES,
   PACKAGE_DATE_MODES,
   PENALTY_TYPES,
   PUBLIC_MONTH_PATTERN,
   PUBLIC_PACKAGE_SORTS,
+  type CruiseType,
   type InclusionKind,
   type ItineraryDayType,
   type PackageDateMode,
@@ -34,6 +36,11 @@ export class PublicPackageListQueryDto extends PaginationQueryDto {
   @IsOptional()
   @Matches(PUBLIC_MONTH_PATTERN, { message: 'El mes debe tener el formato AAAA-MM' })
   month?: string;
+
+  @ApiPropertyOptional({ enum: CRUISE_TYPES, description: 'D-86: marítimo o fluvial.' })
+  @IsOptional()
+  @IsIn(CRUISE_TYPES)
+  cruiseType?: CruiseType;
 
   @ApiPropertyOptional({ enum: PUBLIC_PACKAGE_SORTS, default: 'next-departure' })
   @IsOptional()
@@ -75,6 +82,7 @@ export class PublicPackageCardDto {
   nextDepartureDate!: string | null;
   @ApiProperty({ type: [String] }) departureDates!: string[];
   @ApiProperty({ type: PublicImageDto, nullable: true }) cover!: PublicImageDto | null;
+  @ApiProperty({ enum: CRUISE_TYPES }) cruiseType!: CruiseType;
   @ApiProperty({ type: PublicShipNameDto }) ship!: PublicShipNameDto;
   @ApiProperty({ type: PublicCruiseLineDto }) cruiseLine!: PublicCruiseLineDto;
   @ApiProperty({ type: PublicRegionRefDto }) region!: PublicRegionRefDto;
@@ -102,10 +110,16 @@ class PublicCruiseLineFilterDto extends PublicCruiseLineDto {
   @ApiProperty({ type: String, nullable: true }) minPriceUsd!: string | null;
 }
 
+class PublicCruiseTypeFilterDto {
+  @ApiProperty({ enum: CRUISE_TYPES }) cruiseType!: CruiseType;
+  @ApiProperty() packageCount!: number;
+}
+
 export class PublicPackageFiltersDto {
   @ApiProperty({ type: [PublicRegionFilterDto] }) regions!: PublicRegionFilterDto[];
   @ApiProperty({ type: [PublicMonthFilterDto] }) months!: PublicMonthFilterDto[];
   @ApiProperty({ type: [PublicCruiseLineFilterDto] }) cruiseLines!: PublicCruiseLineFilterDto[];
+  @ApiProperty({ type: [PublicCruiseTypeFilterDto] }) cruiseTypes!: PublicCruiseTypeFilterDto[];
 }
 
 class PublicPortDto {
@@ -115,10 +129,11 @@ class PublicPortDto {
 
 class PublicShipDto {
   @ApiProperty() name!: string;
+  @ApiProperty({ enum: CRUISE_TYPES }) cruiseType!: CruiseType;
   @ApiProperty({ type: PublicImageDto, nullable: true }) cover!: PublicImageDto | null;
   @ApiProperty() yearBuilt!: number;
   @ApiProperty({ type: Number, nullable: true }) yearRenovated!: number | null;
-  @ApiProperty() tonnage!: number;
+  @ApiProperty({ type: Number, nullable: true }) tonnage!: number | null;
   @ApiProperty() maxPassengers!: number;
   @ApiProperty({ type: Number, nullable: true }) spaceRatio!: number | null;
 }

@@ -27,6 +27,7 @@ export const detail: PackageDetail = {
     cover: null,
     yearBuilt: 2017,
     yearRenovated: null,
+    cruiseType: 'MARITIME',
     tonnage: 155873,
     maxPassengers: 4100,
     spaceRatio: 38,

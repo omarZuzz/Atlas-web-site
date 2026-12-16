@@ -204,6 +204,7 @@ export const shipsCopy = {
     cover: 'Portada',
     name: 'Nombre',
     cruiseLine: 'Naviera',
+    cruiseType: 'Tipo',
     ratio: 'Espacio',
     cabins: 'Categorías activas',
     status: 'Estado',
@@ -224,6 +225,7 @@ export const shipsCopy = {
     yearBuilt: 'Año de construcción',
     yearRenovated: 'Año de renovación (opcional)',
     tonnage: 'Tonelaje (toneladas brutas)',
+    tonnageOptional: 'Tonelaje (toneladas brutas, opcional)',
     maxPassengers: 'Capacidad de pasajeros',
     totalCabins: 'Total de cabinas (opcional)',
     crew: 'Tripulación (opcional)',
@@ -231,6 +233,12 @@ export const shipsCopy = {
     beamFt: 'Manga en pies (opcional)',
     flag: 'Bandera (opcional)',
     spaceRatio: 'Ratio de espacio',
+  },
+  /** D-86: el tipo de crucero es del barco; en los fluviales el tonelaje es opcional. */
+  cruiseType: {
+    label: 'Tipo de crucero',
+    options: { MARITIME: 'Marítimo', RIVER: 'Fluvial' },
+    hint: 'En los barcos fluviales el tonelaje es opcional: sin él no se muestra el ratio de espacio.',
   },
   descriptionHint: (length: number, max: number) =>
     `${length} de ${max} caracteres. Separa los párrafos con una línea en blanco.`,

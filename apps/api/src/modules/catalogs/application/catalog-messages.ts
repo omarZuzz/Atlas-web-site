@@ -31,6 +31,7 @@ export const SHIP_MESSAGES = {
   yearBuiltFuture: (year: number) => `El año de construcción no puede ser posterior a ${year}.`,
   yearRenovatedFuture: (year: number) => `El año de renovación no puede ser posterior a ${year}.`,
   yearRenovatedBefore: 'El año de renovación debe ser igual o posterior al de construcción.',
+  tonnageRequired: 'Escribe el tonelaje: es obligatorio en los barcos marítimos.',
   coverCount: 'Marca una sola foto como portada.',
   duplicatedImage: 'La misma foto está dos veces en la galería.',
   imageNotFound: (count: number) =>

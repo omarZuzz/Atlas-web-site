@@ -74,6 +74,7 @@ export class PublicPackageViews {
       nextDepartureDate: summary.nextDepartureDate,
       departureDates: [...summary.departureDates],
       cover: this.cover(summary, context),
+      cruiseType: ship?.cruiseType ?? 'MARITIME',
       ship: { name: ship?.name ?? '' },
       cruiseLine: {
         id: ship?.cruiseLine.id ?? '',

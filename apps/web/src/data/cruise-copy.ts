@@ -39,6 +39,8 @@ export const cruiseCopy = {
     tonnage: (tons: number) => `${thousands.format(tons)} toneladas`,
     passengers: (n: number) => `${thousands.format(n)} pasajeros`,
     spaceRatio: (ratio: number) => `Índice de espacio ${ratio}`,
+    /** D-86 */
+    cruiseType: { MARITIME: 'Crucero marítimo', RIVER: 'Crucero fluvial' },
   },
 
   brochure: {

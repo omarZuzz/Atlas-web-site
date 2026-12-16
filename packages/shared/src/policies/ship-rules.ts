@@ -3,6 +3,13 @@ export const SHIP_GALLERY = { min: 4, max: 12 } as const;
 export const SHIP_DESCRIPTION_MAX = 1500;
 export const SHIP_FIRST_YEAR = 1950;
 
+/** D-86: tipo de crucero del barco (`ships.cruise_type`). El paquete lo toma de su barco. */
+export const CRUISE_TYPES = ['MARITIME', 'RIVER'] as const;
+export type CruiseType = (typeof CRUISE_TYPES)[number];
+
+/** D-86: el tonelaje es obligatorio en los barcos marítimos; los fluviales no lo informan. */
+export const tonnageRequired = (cruiseType: CruiseType): boolean => cruiseType === 'MARITIME';
+
 /** Eslora y manga en pies (`Decimal(8,2)`), como texto. */
 export const MEASURE_PATTERN = /^\d{1,6}(\.\d{1,2})?$/;
 
@@ -27,6 +34,9 @@ export const galleryCountMessage = (count: number): string | null => {
 /** Texto visible de una descripción en párrafos (sin espacios repetidos), para contar el largo. */
 export const visibleTextLength = (text: string): number => text.replace(/\s+/g, ' ').trim().length;
 
-/** Ratio tonelaje / pasajero como lo calcula MySQL: `ROUND(tonnage / max_passengers)`. */
-export const spaceRatio = (tonnage: number, maxPassengers: number): number =>
-  Math.round(tonnage / maxPassengers);
+/**
+ * Ratio tonelaje / pasajero como lo calcula MySQL: `ROUND(tonnage / max_passengers)`. Sin
+ * tonelaje (barcos fluviales, D-86) no hay ratio.
+ */
+export const spaceRatio = (tonnage: number | null, maxPassengers: number): number | null =>
+  tonnage === null ? null : Math.round(tonnage / maxPassengers);

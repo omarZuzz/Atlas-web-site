@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PUBLIC_FILTER_MONTHS, toBusinessDate, type PublicPackageFilters } from '@atlas/shared';
+import {
+  CRUISE_TYPES,
+  PUBLIC_FILTER_MONTHS,
+  toBusinessDate,
+  type PublicPackageFilters,
+} from '@atlas/shared';
 import { minUsd } from '../domain/package-pricing.js';
 import {
   hasDateIn,
@@ -76,6 +81,13 @@ export class GetPublicPackageFiltersUseCase {
         };
       }),
       cruiseLines: [...lines.values()].sort((a, b) => a.name.localeCompare(b.name, 'es')),
+      // D-86: un barco sin datos cuenta como marítimo, igual que en la tarjeta.
+      cruiseTypes: CRUISE_TYPES.map((cruiseType) => ({
+        cruiseType,
+        packageCount: all.filter(
+          (summary) => (context.ships.get(summary.shipId)?.cruiseType ?? 'MARITIME') === cruiseType,
+        ).length,
+      })).filter((row) => row.packageCount > 0),
     };
   }
 }

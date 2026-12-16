@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -16,10 +17,12 @@ import {
 } from 'class-validator';
 import {
   CABIN_SIZE_PATTERN,
+  CRUISE_TYPES,
   MEASURE_PATTERN,
   SHIP_FIRST_YEAR,
   SHIP_GALLERY,
   VIDEO_URL_PATTERN,
+  type CruiseType,
   type SaveCabinCategoryRequest,
   type SaveShipRequest,
 } from '@atlas/shared';
@@ -112,12 +115,23 @@ export class SaveShipDto implements SaveShipRequest {
   @Max(YEAR_MAX)
   yearRenovated: number | null = null;
 
-  @ApiProperty({ minimum: 1, example: 155_873 })
+  @ApiProperty({ enum: CRUISE_TYPES, default: 'MARITIME', description: 'D-86' })
+  @IsIn(CRUISE_TYPES, { message: 'Elige si el barco es marítimo o fluvial.' })
+  cruiseType: CruiseType = 'MARITIME';
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    minimum: 1,
+    example: 155_873,
+    description: 'Obligatorio en los barcos marítimos (D-86).',
+  })
+  @ValidateIf(isPresent)
   @Type(() => Number)
   @IsInt({ message: 'El tonelaje debe ser un número entero.' })
   @Min(1, { message: 'El tonelaje debe ser mayor que 0.' })
   @Max(UINT_MAX)
-  tonnage!: number;
+  tonnage: number | null = null;
 
   @ApiProperty({ minimum: 1, example: 4_100 })
   @Type(() => Number)

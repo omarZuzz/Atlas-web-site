@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   CancellationTierInput,
+  CruiseType,
   InclusionKind,
   PackageCabinCategory,
   ShipPreview,
@@ -143,6 +144,11 @@ export class CatalogLookupService {
     return this.ships.idsByCruiseLine(cruiseLineId);
   }
 
+  /** D-86: barcos marítimos o fluviales, para el filtro del buscador. */
+  shipIdsOfCruiseType(cruiseType: CruiseType): Promise<string[]> {
+    return this.ships.idsByCruiseType(cruiseType);
+  }
+
   async port(id: string): Promise<PortForPackage | null> {
     return (await this.portsByIds([id])).get(id) ?? null;
   }
@@ -251,6 +257,7 @@ export class CatalogLookupService {
         cover: cover ? (views.get(cover.mediaId) ?? null) : null,
         yearBuilt: ship.yearBuilt,
         yearRenovated: ship.yearRenovated,
+        cruiseType: ship.cruiseType,
         tonnage: ship.tonnage,
         maxPassengers: ship.maxPassengers,
         spaceRatio: ship.spaceRatio,

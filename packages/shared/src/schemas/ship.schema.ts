@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CRUISE_TYPES, type CruiseType } from '../policies/ship-rules.js';
 import { mediaFileSchema } from './media.schema.js';
 import { paginatedResponseSchema } from './pagination.schema.js';
 
@@ -13,6 +14,7 @@ export const shipSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   cruiseLine: z.object({ id: z.string(), name: z.string(), isActive: z.boolean() }),
+  cruiseType: z.enum(CRUISE_TYPES),
   cover: mediaFileSchema.nullable(),
   imageCount: z.number().int(),
   /** Categorías activas: sin ninguna, el barco no aparece en el selector del paquete (D-36). */
@@ -31,7 +33,8 @@ export const shipSchema = shipSummarySchema.extend({
   videoUrl: z.string().nullable(),
   yearBuilt: z.number().int(),
   yearRenovated: z.number().int().nullable(),
-  tonnage: z.number().int(),
+  /** D-86: null en los barcos fluviales que no lo informan. */
+  tonnage: z.number().int().nullable(),
   maxPassengers: z.number().int(),
   totalCabins: z.number().int().nullable(),
   crew: z.number().int().nullable(),
@@ -50,7 +53,9 @@ export interface SaveShipRequest {
   videoUrl: string | null;
   yearBuilt: number;
   yearRenovated: number | null;
-  tonnage: number;
+  cruiseType: CruiseType;
+  /** Obligatorio si `cruiseType` es `MARITIME` (D-86). */
+  tonnage: number | null;
   maxPassengers: number;
   totalCabins: number | null;
   crew: number | null;

@@ -14,6 +14,7 @@ const card = (slug: string, region: { slug: string; name: string }): PublicPacka
   departureDates: ['2027-01-10'],
   cover: null,
   ship: { name: 'MSC Meraviglia' },
+  cruiseType: 'MARITIME',
   cruiseLine: { id: 'msc', name: 'MSC Cruceros', logo: null },
   region,
   ports: ['Miami'],

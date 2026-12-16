@@ -14,6 +14,7 @@ const card = (slug: string, region: string, dates: string[]): PublicPackageCard 
   departureDates: dates,
   cover: null,
   ship: { name: 'Resilient Lady' },
+  cruiseType: 'MARITIME',
   cruiseLine: { id: 'virgin', name: 'Virgin Voyages', logo: null },
   region: { slug: region, name: region },
   ports: ['Miami'],

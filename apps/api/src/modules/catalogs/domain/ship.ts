@@ -1,3 +1,4 @@
+import type { CruiseType } from '@atlas/shared';
 import type { CatalogListFilter, CatalogPage } from '../../../shared/catalog/catalog-list.js';
 
 export interface ShipImageRecord {
@@ -16,7 +17,10 @@ export interface ShipRecord {
   videoUrl: string | null;
   yearBuilt: number;
   yearRenovated: number | null;
-  tonnage: number;
+  /** D-86: marítimo o fluvial. */
+  cruiseType: CruiseType;
+  /** D-86: null en los fluviales que no lo informan. */
+  tonnage: number | null;
   maxPassengers: number;
   totalCabins: number | null;
   crew: number | null;
@@ -39,7 +43,9 @@ export interface ShipData {
   videoUrl: string | null;
   yearBuilt: number;
   yearRenovated: number | null;
-  tonnage: number;
+  cruiseType: CruiseType;
+  /** Obligatorio si `cruiseType` es `MARITIME` (se valida en el caso de uso). */
+  tonnage: number | null;
   maxPassengers: number;
   totalCabins: number | null;
   crew: number | null;
@@ -60,6 +66,8 @@ export interface ShipRepository {
   findById(id: string): Promise<ShipRecord | null>;
   /** Todos los barcos de la naviera, activos o no (filtro del listado de paquetes). */
   idsByCruiseLine(cruiseLineId: string): Promise<string[]>;
+  /** D-86: todos los barcos de ese tipo (filtro "Marítimo / Fluvial" del buscador). */
+  idsByCruiseType(cruiseType: CruiseType): Promise<string[]>;
   /** Nombre único dentro de la naviera; la base compara sin mayúsculas ni tildes. */
   nameTaken(cruiseLineId: string, name: string, excludeId?: string): Promise<boolean>;
   create(data: ShipData): Promise<ShipRecord>;

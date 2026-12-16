@@ -5,7 +5,9 @@ import {
   SHIP_GALLERY,
   VIDEO_URL_PATTERN,
   galleryCountMessage,
+  tonnageRequired,
   visibleTextLength,
+  type CruiseType,
   type MediaFile,
   type SaveShipRequest,
   type Ship,
@@ -28,6 +30,8 @@ export interface ShipDraft {
   videoUrl: string;
   yearBuilt: string;
   yearRenovated: string;
+  /** D-86: marítimo o fluvial; decide si el tonelaje es obligatorio. */
+  cruiseType: CruiseType;
   tonnage: string;
   maxPassengers: string;
   totalCabins: string;
@@ -40,7 +44,9 @@ export interface ShipDraft {
 
 export type ShipFieldError =
   'required' | 'tooLong' | 'year' | 'yearOrder' | 'positive' | 'measure' | 'videoUrl';
-export type ShipErrors = Partial<Record<Exclude<keyof ShipDraft, 'gallery'>, ShipFieldError>> & {
+export type ShipErrors = Partial<
+  Record<Exclude<keyof ShipDraft, 'gallery' | 'cruiseType'>, ShipFieldError>
+> & {
   /** Mensaje de la API compartido ("Faltan 1 foto(s): el mínimo es 4.") o portada. */
   gallery?: string;
 };
@@ -55,6 +61,7 @@ export const toShipDraft = (ship?: Ship): ShipDraft => ({
   videoUrl: ship?.videoUrl ?? '',
   yearBuilt: intToInput(ship?.yearBuilt),
   yearRenovated: intToInput(ship?.yearRenovated),
+  cruiseType: ship?.cruiseType ?? 'MARITIME',
   tonnage: intToInput(ship?.tonnage),
   maxPassengers: intToInput(ship?.maxPassengers),
   totalCabins: intToInput(ship?.totalCabins),
@@ -109,7 +116,7 @@ export const validateShip = (draft: ShipDraft, currentYear: number): ShipErrors 
   }
 
   const checks = [
-    ['tonnage', positiveError(draft.tonnage, true)],
+    ['tonnage', positiveError(draft.tonnage, tonnageRequired(draft.cruiseType))],
     ['maxPassengers', positiveError(draft.maxPassengers, true)],
     ['totalCabins', positiveError(draft.totalCabins, false)],
     ['crew', positiveError(draft.crew, false)],
@@ -135,7 +142,8 @@ export const toShipRequest = (draft: ShipDraft): SaveShipRequest => ({
   videoUrl: draft.videoUrl.trim() || null,
   yearBuilt: Number(draft.yearBuilt),
   yearRenovated: intOrNull(draft.yearRenovated),
-  tonnage: Number(draft.tonnage),
+  cruiseType: draft.cruiseType,
+  tonnage: intOrNull(draft.tonnage),
   maxPassengers: Number(draft.maxPassengers),
   totalCabins: intOrNull(draft.totalCabins),
   crew: intOrNull(draft.crew),

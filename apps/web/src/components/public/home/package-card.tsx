@@ -19,7 +19,12 @@ export function PackageCard({
 }) {
   const href = `/cruceros/${card.slug}`;
   const price = priceLabel(card.minPriceUsd);
-  const tags = [card.cruiseLine.name, card.ship.name, ...card.badges];
+  const tags = [
+    packageCardCopy.cruiseType[card.cruiseType],
+    card.cruiseLine.name,
+    card.ship.name,
+    ...card.badges,
+  ];
 
   return (
     <article

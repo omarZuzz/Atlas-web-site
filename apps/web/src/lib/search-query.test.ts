@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   SEARCH_PAGE_SIZE,
+  clearFilters,
   hasFilters,
   pageItems,
   parseSearchParams,
@@ -14,6 +15,7 @@ describe('parseSearchParams', () => {
       region: null,
       month: null,
       cruiseLine: null,
+      cruiseType: null,
       sort: 'next-departure',
       page: 1,
     });
@@ -25,6 +27,7 @@ describe('parseSearchParams', () => {
         region: 'caribe',
         month: '2027-01',
         cruiseLine: 'msc',
+        cruiseType: 'RIVER',
         sort: 'price-asc',
         page: '2',
       }),
@@ -32,6 +35,7 @@ describe('parseSearchParams', () => {
       region: 'caribe',
       month: '2027-01',
       cruiseLine: 'msc',
+      cruiseType: 'RIVER',
       sort: 'price-asc',
       page: 2,
     });
@@ -43,8 +47,15 @@ describe('parseSearchParams', () => {
       sort: 'barato',
       page: '-1',
       region: ' ',
+      cruiseType: 'LAKE',
     });
-    expect(filters).toMatchObject({ region: null, month: null, sort: 'next-departure', page: 1 });
+    expect(filters).toMatchObject({
+      region: null,
+      month: null,
+      cruiseType: null,
+      sort: 'next-departure',
+      page: 1,
+    });
     expect(parseSearchParams({ page: '1.5' }).page).toBe(1);
   });
 
@@ -62,6 +73,12 @@ describe('toListQuery', () => {
       cruiseLineId: 'msc',
     });
   });
+
+  it('envía el tipo de crucero (D-86)', () => {
+    expect(toListQuery(parseSearchParams({ cruiseType: 'RIVER' }))).toMatchObject({
+      cruiseType: 'RIVER',
+    });
+  });
 });
 
 describe('searchPageHref', () => {
@@ -70,6 +87,9 @@ describe('searchPageHref', () => {
     expect(searchPageHref(parseSearchParams({ region: 'caribe', sort: 'price-asc' }), 2)).toBe(
       '/buscar?region=caribe&sort=price-asc&page=2',
     );
+    expect(searchPageHref(parseSearchParams({ cruiseType: 'MARITIME' }))).toBe(
+      '/buscar?cruiseType=MARITIME',
+    );
   });
 });
 
@@ -77,6 +97,28 @@ describe('hasFilters', () => {
   it('el orden no cuenta como filtro', () => {
     expect(hasFilters(parseSearchParams({ sort: 'price-asc' }))).toBe(false);
     expect(hasFilters(parseSearchParams({ month: '2027-01' }))).toBe(true);
+    expect(hasFilters(parseSearchParams({ cruiseType: 'RIVER' }))).toBe(true);
+  });
+});
+
+describe('clearFilters', () => {
+  it('quita los filtros, conserva el orden y vuelve a la página 1', () => {
+    const filters = parseSearchParams({
+      region: 'caribe',
+      month: '2027-01',
+      cruiseLine: 'msc',
+      cruiseType: 'RIVER',
+      sort: 'price-asc',
+      page: '3',
+    });
+    expect(clearFilters(filters)).toEqual({
+      region: null,
+      month: null,
+      cruiseLine: null,
+      cruiseType: null,
+      sort: 'price-asc',
+      page: 1,
+    });
   });
 });
 

@@ -248,27 +248,36 @@ model CruiseLine {
   @@map("cruise_lines")
 }
 
+/// D-86 Tipo de crucero del barco: de mar o de río.
+enum CruiseType {
+  MARITIME
+  RIVER
+}
+
 /// HU-CRU-02 Barcos.
 model Ship {
-  id            String   @id @default(cuid())
-  cruiseLineId  String   @map("cruise_line_id")
-  name          String   @db.VarChar(120)
-  description   String   @db.Text
-  videoUrl      String?  @map("video_url") @db.VarChar(500)
-  yearBuilt     Int      @map("year_built") @db.UnsignedSmallInt
-  yearRenovated Int?     @map("year_renovated") @db.UnsignedSmallInt
-  tonnage       Int      @db.UnsignedInt
-  maxPassengers Int      @map("max_passengers") @db.UnsignedInt
-  totalCabins   Int?     @map("total_cabins") @db.UnsignedInt
-  crew          Int?     @db.UnsignedInt
-  lengthFt      Decimal? @map("length_ft") @db.Decimal(8, 2)
-  beamFt        Decimal? @map("beam_ft") @db.Decimal(8, 2)
-  flag          String?  @db.VarChar(80)
+  id            String     @id @default(cuid())
+  cruiseLineId  String     @map("cruise_line_id")
+  name          String     @db.VarChar(120)
+  description   String     @db.Text
+  videoUrl      String?    @map("video_url") @db.VarChar(500)
+  yearBuilt     Int        @map("year_built") @db.UnsignedSmallInt
+  yearRenovated Int?       @map("year_renovated") @db.UnsignedSmallInt
+  /// D-86: marítimo o fluvial; el paquete lo toma de su barco.
+  cruiseType    CruiseType @default(MARITIME) @map("cruise_type")
+  /// D-86: obligatorio en los marítimos (se valida en la aplicación); los fluviales no lo informan.
+  tonnage       Int?       @db.UnsignedInt
+  maxPassengers Int        @map("max_passengers") @db.UnsignedInt
+  totalCabins   Int?       @map("total_cabins") @db.UnsignedInt
+  crew          Int?       @db.UnsignedInt
+  lengthFt      Decimal?   @map("length_ft") @db.Decimal(8, 2)
+  beamFt        Decimal?   @map("beam_ft") @db.Decimal(8, 2)
+  flag          String?    @db.VarChar(80)
   /// Calculada por MySQL: solo lectura. ROUND(tonnage / max_passengers).
-  spaceRatio    Int?     @map("space_ratio") @db.UnsignedInt
-  isActive      Boolean  @default(true) @map("is_active")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  spaceRatio    Int?       @map("space_ratio") @db.UnsignedInt
+  isActive      Boolean    @default(true) @map("is_active")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
 
   cruiseLine      CruiseLine      @relation(fields: [cruiseLineId], references: [id], onDelete: Restrict)
   images          ShipImage[]

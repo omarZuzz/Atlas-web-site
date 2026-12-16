@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { CruiseType } from '@atlas/shared';
 import type { CatalogPage } from '../../../shared/catalog/catalog-list.js';
 import { translatePrismaError } from '../../../shared/prisma/prisma-errors.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
@@ -23,6 +24,7 @@ const toRecord = (row: Row): ShipRecord => ({
   videoUrl: row.videoUrl,
   yearBuilt: row.yearBuilt,
   yearRenovated: row.yearRenovated,
+  cruiseType: row.cruiseType,
   tonnage: row.tonnage,
   maxPassengers: row.maxPassengers,
   totalCabins: row.totalCabins,
@@ -92,6 +94,11 @@ export class PrismaShipRepository implements ShipRepository {
 
   async idsByCruiseLine(cruiseLineId: string): Promise<string[]> {
     const rows = await this.prisma.ship.findMany({ where: { cruiseLineId }, select: { id: true } });
+    return rows.map((row) => row.id);
+  }
+
+  async idsByCruiseType(cruiseType: CruiseType): Promise<string[]> {
+    const rows = await this.prisma.ship.findMany({ where: { cruiseType }, select: { id: true } });
     return rows.map((row) => row.id);
   }
 

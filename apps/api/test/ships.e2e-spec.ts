@@ -130,6 +130,37 @@ describe('Barcos (e2e)', () => {
     expect(res.body.message.join(' ')).toContain(message);
   });
 
+  it('D-86: fluvial sin tonelaje → 201 sin ratio; marítimo sin tonelaje → 400', async () => {
+    const river = await t
+      .http('ADMIN')
+      .post(SHIPS)
+      .send({ ...meraviglia(), name: 'Emerald Liberté', cruiseType: 'RIVER', tonnage: null })
+      .expect(201);
+    expect(shipSchema.parse(river.body)).toMatchObject({
+      cruiseType: 'RIVER',
+      tonnage: null,
+      spaceRatio: null,
+    });
+    // Se borra para no alterar el orden del listado en las pruebas siguientes.
+    ships.rows.delete(shipSchema.parse(river.body).id);
+
+    const maritime = await t
+      .http('ADMIN')
+      .post(SHIPS)
+      .send({ ...meraviglia(), name: 'MSC Seashore', tonnage: null })
+      .expect(400);
+    expect(maritime.body.message).toBe(
+      'Escribe el tonelaje: es obligatorio en los barcos marítimos.',
+    );
+
+    const unknown = await t
+      .http('ADMIN')
+      .post(SHIPS)
+      .send({ ...meraviglia(), name: 'MSC Seashore', cruiseType: 'LAKE' })
+      .expect(400);
+    expect(unknown.body.message.join(' ')).toContain('Elige si el barco es marítimo o fluvial.');
+  });
+
   it('galería con 3 fotos → 422 "Faltan 1 foto(s): el mínimo es 4"', async () => {
     const res = await t
       .http('ADMIN')

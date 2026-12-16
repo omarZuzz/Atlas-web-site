@@ -53,6 +53,8 @@ export const packageCardCopy = {
   noPrice: 'Consultar',
   book: 'Reservar',
   bookLabel: (title: string) => `Reservar ${title}`,
+  /** D-86: etiqueta del tipo de crucero. */
+  cruiseType: { MARITIME: 'Marítimo', RIVER: 'Fluvial' },
 } as const;
 
 export const monthlyOffersCopy = {

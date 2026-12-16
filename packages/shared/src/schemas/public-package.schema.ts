@@ -3,6 +3,7 @@ import { PENALTY_TYPES } from '../policies/cancellation-tiers.js';
 import { PACKAGE_DATE_MODES } from '../policies/departure-rules.js';
 import { INCLUSION_KINDS } from '../policies/inclusion-rules.js';
 import { ITINERARY_DAY_TYPES } from '../policies/itinerary-rules.js';
+import { CRUISE_TYPES, type CruiseType } from '../policies/ship-rules.js';
 import { packageExtraSchema } from './package-content.schema.js';
 import { packageFareSchema, packageFareVariantSchema } from './package-dates.schema.js';
 import { flightSegmentSchema, hotelStaySchema } from './package-travel.schema.js';
@@ -53,6 +54,8 @@ export const publicPackageCardSchema = z.object({
   departureDates: z.array(z.string()),
   /** Portada del paquete o, si no tiene, la del barco. */
   cover: publicImageSchema.nullable(),
+  /** D-86: el tipo de crucero es el de su barco. */
+  cruiseType: z.enum(CRUISE_TYPES),
   ship: z.object({ name: z.string() }),
   cruiseLine: cruiseLineSchema,
   region: z.object({ slug: z.string(), name: z.string() }),
@@ -74,6 +77,8 @@ export interface PublicPackageListQuery {
   cruiseLineId?: string;
   /** `AAAA-MM`. */
   month?: string;
+  /** D-86: marítimo o fluvial. */
+  cruiseType?: CruiseType;
   sort?: PublicPackageSort;
 }
 
@@ -99,6 +104,10 @@ export const publicPackageFiltersSchema = z.object({
       minPriceUsd: z.string().nullable(),
     })
     .array(),
+  /** D-86: solo los tipos con cruceros a la venta, marítimo primero. */
+  cruiseTypes: z.array(
+    z.object({ cruiseType: z.enum(CRUISE_TYPES), packageCount: z.number().int() }),
+  ),
 });
 export type PublicPackageFilters = z.infer<typeof publicPackageFiltersSchema>;
 
@@ -122,10 +131,12 @@ export const publicPackageDetailSchema = z.object({
   departurePort: z.object({ name: z.string(), countryCode: z.string() }),
   ship: z.object({
     name: z.string(),
+    cruiseType: z.enum(CRUISE_TYPES),
     cover: publicImageSchema.nullable(),
     yearBuilt: z.number().int(),
     yearRenovated: z.number().int().nullable(),
-    tonnage: z.number().int(),
+    /** D-86: null en los barcos fluviales que no lo informan. */
+    tonnage: z.number().int().nullable(),
     maxPassengers: z.number().int(),
     spaceRatio: z.number().int().nullable(),
   }),

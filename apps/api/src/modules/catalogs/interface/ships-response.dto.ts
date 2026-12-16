@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { CRUISE_TYPES, type CruiseType } from '@atlas/shared';
 import type {
   CabinCategory,
   CabinCategoryListResponse,
@@ -25,6 +26,7 @@ export class ShipSummaryDto implements ShipSummary {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ type: ShipCruiseLineDto }) cruiseLine!: ShipCruiseLineDto;
+  @ApiProperty({ enum: CRUISE_TYPES }) cruiseType!: CruiseType;
   @ApiProperty({ type: Object, nullable: true }) cover!: MediaFile | null;
   @ApiProperty() imageCount!: number;
   @ApiProperty({ description: 'Sin categorías activas no aparece en el selector (D-36).' })
@@ -45,7 +47,8 @@ export class ShipDto extends ShipSummaryDto implements Ship {
   @ApiProperty({ type: String, nullable: true }) videoUrl!: string | null;
   @ApiProperty() yearBuilt!: number;
   @ApiProperty({ type: Number, nullable: true }) yearRenovated!: number | null;
-  @ApiProperty() tonnage!: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'Null en fluviales (D-86).' })
+  tonnage!: number | null;
   @ApiProperty() maxPassengers!: number;
   @ApiProperty({ type: Number, nullable: true }) totalCabins!: number | null;
   @ApiProperty({ type: Number, nullable: true }) crew!: number | null;

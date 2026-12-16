@@ -1,5 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { toBusinessDate, type PublicPackageCard, type PublicPackageSort } from '@atlas/shared';
+import {
+  toBusinessDate,
+  type CruiseType,
+  type PublicPackageCard,
+  type PublicPackageSort,
+} from '@atlas/shared';
 import { CatalogLookupService } from '../../catalogs/application/catalog-lookup.service.js';
 import { DestinationLookupService } from '../../destinations/application/destination-lookup.service.js';
 import {
@@ -17,6 +22,8 @@ export interface ListPublicPackagesQuery {
   cruiseLineId?: string;
   /** `AAAA-MM`. */
   month?: string;
+  /** D-86: marítimo o fluvial. */
+  cruiseType?: CruiseType;
   sort?: PublicPackageSort;
 }
 
@@ -49,14 +56,23 @@ export class ListPublicPackagesUseCase {
       now,
       today,
       regionId: region?.id,
-      shipIds: query.cruiseLineId
-        ? await this.catalogs.shipIdsOfCruiseLine(query.cruiseLineId)
-        : undefined,
+      shipIds: await this.shipIds(query),
       departureRange: query.month ? monthRange(query.month, today) : undefined,
       sort: query.sort ?? 'next-departure',
       page: query.page,
       pageSize: query.pageSize,
     });
     return { items: await this.views.cards(items), totalItems };
+  }
+
+  /** Barcos que cumplen la naviera y el tipo pedidos (ambos se combinan); sin filtros, todos. */
+  private async shipIds({ cruiseLineId, cruiseType }: ListPublicPackagesQuery) {
+    const [ofLine, ofType] = await Promise.all([
+      cruiseLineId ? this.catalogs.shipIdsOfCruiseLine(cruiseLineId) : undefined,
+      cruiseType ? this.catalogs.shipIdsOfCruiseType(cruiseType) : undefined,
+    ]);
+    if (!ofLine || !ofType) return ofLine ?? ofType;
+    const typed = new Set(ofType);
+    return ofLine.filter((id) => typed.has(id));
   }
 }

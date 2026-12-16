@@ -65,6 +65,9 @@ export default async function ShipsPage({
                   <th scope="col" className="px-5 py-3">
                     {copy.columns.cruiseLine}
                   </th>
+                  <th scope="col" className="px-5 py-3">
+                    {copy.columns.cruiseType}
+                  </th>
                   <th scope="col" className="px-5 py-3 text-right">
                     {copy.columns.ratio}
                   </th>
@@ -94,6 +97,9 @@ export default async function ShipsPage({
                     <td className="px-5 py-3 text-gray-600">
                       {ship.cruiseLine.name}
                       {ship.cruiseLine.isActive ? '' : ` ${copy.inactiveLine}`}
+                    </td>
+                    <td className="px-5 py-3 text-gray-600">
+                      {copy.cruiseType.options[ship.cruiseType]}
                     </td>
                     <td className="px-5 py-3 text-right text-gray-600">
                       {copy.ratio(ship.spaceRatio)}

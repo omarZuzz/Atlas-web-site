@@ -6,6 +6,7 @@ export const toShipSummaryDto = (ship: ShipView): ShipSummaryDto => ({
   id: ship.id,
   name: ship.name,
   cruiseLine: { id: ship.cruiseLineId, name: ship.cruiseLineName, isActive: ship.cruiseLineActive },
+  cruiseType: ship.cruiseType,
   cover: ship.gallery.find((image) => image.isCover)?.media ?? null,
   imageCount: ship.gallery.length,
   activeCabinCategoryCount: ship.activeCabinCategoryCount,

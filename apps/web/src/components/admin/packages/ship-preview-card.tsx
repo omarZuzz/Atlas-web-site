@@ -77,9 +77,12 @@ export function ShipPreviewCard({ shipId, initial }: { shipId: string; initial?:
           <span className="font-bold">{preview.cruiseLine.name}</span>
         </div>
         <span className="text-lg font-bold">{preview.name}</span>
+        <span>{copy.cruiseType[preview.cruiseType]}</span>
         <span>{copy.year(preview.yearBuilt, preview.yearRenovated)}</span>
         <span>
-          {copy.tonnage(thousands.format(preview.tonnage))} ·{' '}
+          {preview.tonnage !== null
+            ? `${copy.tonnage(thousands.format(preview.tonnage))} · `
+            : null}
           {copy.passengers(thousands.format(preview.maxPassengers))}
         </span>
         {preview.spaceRatio !== null ? <span>{copy.ratio(preview.spaceRatio)}</span> : null}

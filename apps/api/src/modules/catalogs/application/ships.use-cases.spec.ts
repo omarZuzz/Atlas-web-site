@@ -80,6 +80,29 @@ describe('Barcos (HU-CRU-02)', () => {
     expect(t.audit.entries[0]).toMatchObject({ action: 'ship.create', entity: 'ships' });
   });
 
+  it('D-86: un barco fluvial se guarda sin tonelaje y queda sin ratio', async () => {
+    const t = await setup();
+    const ship = await t.create.execute(
+      {
+        ...t.input,
+        name: 'Emerald Liberté',
+        cruiseType: 'RIVER',
+        tonnage: null,
+        maxPassengers: 138,
+      },
+      actor,
+    );
+    expect(ship).toMatchObject({ cruiseType: 'RIVER', tonnage: null, spaceRatio: null });
+    expect(t.audit.entries[0]?.after).toMatchObject({ cruiseType: 'RIVER', tonnage: null });
+  });
+
+  it('D-86: un barco marítimo sin tonelaje no se guarda', async () => {
+    const t = await setup();
+    await expect(t.create.execute({ ...t.input, tonnage: null }, actor)).rejects.toThrow(
+      new BadRequestException('Escribe el tonelaje: es obligatorio en los barcos marítimos.'),
+    );
+  });
+
   it('criterio 1: con 3 fotos → "Faltan 1 foto(s): el mínimo es 4"', async () => {
     const t = await setup();
     const input = { ...t.input, images: t.input.images.slice(0, 3) };
