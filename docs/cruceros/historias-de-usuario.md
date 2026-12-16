@@ -207,12 +207,13 @@ Prioridad: Debe · Puntos: 8 · Tablas: `ships`, `ship_images` · Depende de: HU
 | ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
 | Naviera                       | `ships.cruise_line_id`                   | Obligatorio, naviera activa                                                           |
 | Nombre                        | `name`                                   | Obligatorio; único por naviera; máx. 120                                              |
+| Tipo de crucero (D-86)        | `cruise_type`                            | Obligatorio: Marítimo o Fluvial; por defecto Marítimo                                 |
 | Galería                       | `ship_images` (`sort_order`, `is_cover`) | Mín. 4, máx. 12; JPG, PNG o WEBP; máx. 8 MB c/u; reordenable; exactamente una portada |
 | Video                         | `video_url`                              | Opcional; URL de YouTube o Vimeo                                                      |
 | Descripción                   | `description`                            | Obligatorio; máx. 1.500 caracteres de texto visible                                   |
 | Año de construcción           | `year_built`                             | Obligatorio; de 1950 al año actual                                                    |
 | Año de renovación             | `year_renovated`                         | Opcional; ≥ año de construcción                                                       |
-| Tonelaje (tn)                 | `tonnage`                                | Obligatorio; > 0                                                                      |
+| Tonelaje (tn)                 | `tonnage`                                | Obligatorio en los marítimos; opcional en los fluviales (D-86); > 0                   |
 | Capacidad de pasajeros        | `max_passengers`                         | Obligatorio; > 0                                                                      |
 | Total de cabinas, tripulación | `total_cabins`, `crew`                   | Opcionales                                                                            |
 | Eslora y manga (pies)         | `length_ft`, `beam_ft`                   | Opcionales                                                                            |
@@ -222,9 +223,10 @@ Prioridad: Debe · Puntos: 8 · Tablas: `ships`, `ship_images` · Depende de: HU
 
 1. Dado un barco con 3 fotos, cuando guardo, entonces se rechaza con "Faltan 1 foto(s): el mínimo es 4".
 2. Dado tonelaje 155.873 y capacidad 4.100, cuando guardo, entonces el ratio muestra 38:1.
-3. Dado un cambio en el barco, cuando abro cualquier paquete que lo usa, entonces veo los datos nuevos.
-4. Dado un barco usado por paquetes, cuando intento eliminarlo, entonces el sistema solo ofrece desactivarlo.
-5. Dado que marco otra foto como portada, cuando guardo, entonces la anterior deja de serlo.
+3. Dado un barco fluvial sin tonelaje, cuando guardo, entonces se acepta y no muestra ratio; dado un barco marítimo sin tonelaje, se rechaza con "Escribe el tonelaje: es obligatorio en los barcos marítimos." (D-86).
+4. Dado un cambio en el barco, cuando abro cualquier paquete que lo usa, entonces veo los datos nuevos.
+5. Dado un barco usado por paquetes, cuando intento eliminarlo, entonces el sistema solo ofrece desactivarlo.
+6. Dado que marco otra foto como portada, cuando guardo, entonces la anterior deja de serlo.
 
 ### HU-CRU-03 Gestionar categorías de cabina
 
@@ -249,17 +251,18 @@ Como administrador, quiero un catálogo de puertos con imágenes y descripción,
 
 Prioridad: Debe · Puntos: 5 · Tablas: `ports`, `port_images` · Depende de: HU-CRU-50
 
-| Campo             | Columna             | Validación                                                        |
-| ----------------- | ------------------- | ----------------------------------------------------------------- |
-| Nombre            | `name`              | Obligatorio; único junto al país (ej. "Livorno (Florencia/Pisa)") |
-| País              | `country_code`      | Obligatorio; ISO de 2 letras, elegido de una lista                |
-| Imágenes          | `port_images`       | 1 a 5, carrusel, reordenables                                     |
-| Descripción corta | `short_description` | Opcional; máx. 600                                                |
-| Enlace al mapa    | `map_url`           | Opcional; URL válida                                              |
+| Campo             | Columna             | Validación                                                                            |
+| ----------------- | ------------------- | ------------------------------------------------------------------------------------- |
+| Nombre            | `name`              | Obligatorio; único junto al país (ej. "Livorno (Florencia/Pisa)")                     |
+| País              | `country_code`      | Obligatorio; ISO de 2 letras, elegido de una lista                                    |
+| Imágenes          | `port_images`       | 1 a 5, carrusel, reordenables (0 solo al crearlo desde la importación de Excel, D-88) |
+| Descripción corta | `short_description` | Opcional; máx. 600                                                                    |
+| Enlace al mapa    | `map_url`           | Opcional; URL válida                                                                  |
 
 1. Dado que escribo en el buscador de puertos, cuando hay coincidencias, entonces se sugieren los existentes antes de ofrecer "Crear puerto".
 2. Dado el itinerario de un paquete, cuando creo un puerto desde ahí, entonces se guarda en el catálogo y queda elegido sin salir del formulario.
 3. Dado un puerto usado en itinerarios, cuando intento eliminarlo, entonces solo puedo desactivarlo.
+4. Dado un puerto creado por la importación de Excel (HU-CRU-54), cuando se crea, entonces queda sin foto y el resultado de la importación avisa que hay que subirla aquí (D-88).
 
 ### HU-CRU-05 Gestionar aerolíneas y aeropuertos
 
@@ -683,6 +686,37 @@ Prioridad: Debe · Puntos: 5 · Tablas: `packages` e hijos · Depende de: HU-CRU
 1. Dado un paquete, cuando lo duplico, entonces se crea un Borrador con el título "(copia)", slug nuevo libre y todos los hijos copiados.
 2. Dada la copia, cuando se crea, entonces no tiene salidas vencidas, ni fecha límite, ni fecha de publicación, y un aviso pide completarlas antes de enviarla.
 3. Dada la copia, cuando se crea, entonces los archivos se reutilizan (no se duplican en `media_files`) y `created_by_id` es quien duplicó.
+
+### HU-CRU-54 Importar cruceros desde Excel
+
+Como agente, quiero subir un Excel con uno o varios cruceros, para crearlos sin cargarlos paso a paso a partir del PDF de la naviera.
+
+Prioridad: Debería · Puntos: 13 · Tablas: `packages` e hijos; `ports`, `cabin_categories` e `inclusion_items` (se crean si faltan) · Depende de: HU-CRU-10 a HU-CRU-23, HU-CRU-30 (D-87)
+
+El PDF lo interpreta una IA externa con el texto que trae la plantilla; el sistema no lee PDF ni usa una clave de IA.
+
+| Hoja          | Qué trae (una fila por…)                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| Instrucciones | Pasos, el texto para la IA y la explicación de cada columna                                                  |
+| Cruceros      | Crucero: código (será el slug), datos generales, SEO, propinas, condiciones, fecha límite y "Publicar desde" |
+| Salidas       | Salida del crucero                                                                                           |
+| Tarifas       | Cabina y ocupación (y salida, si las tarifas van por salida)                                                 |
+| Itinerario    | Día                                                                                                          |
+| Vuelos        | Tramo de vuelo                                                                                               |
+| Hoteles       | Estadía de hotel                                                                                             |
+| Traslados     | Traslado                                                                                                     |
+| Incluye       | Ítem incluido o no incluido                                                                                  |
+| Cancelación   | Tramo de la política de cancelación                                                                          |
+| Adicionales   | Adicional con su precio                                                                                      |
+
+1. Dado el listado de paquetes, cuando tengo `packages.create`, entonces veo "Importar desde Excel" y puedo descargar la plantilla.
+2. Dado un Excel completo, cuando lo subo, entonces primero veo una revisión sin que se guarde nada: cada crucero con su estado (listo, ya existe o con errores, con la hoja, la fila y la columna del problema) y lo que se agregará a los catálogos.
+3. Dado un crucero cuyo código ya existe, cuando importo, entonces se salta y se avisa; nunca se reemplaza.
+4. Dado un crucero con naviera o barco que no existen (o barco inactivo o sin categorías activas), región o evento que no existen, cuando reviso, entonces queda con error y no se crea.
+5. Dado un puerto, una categoría de cabina o un ítem de "Incluye" que no existen, cuando creo, entonces se agregan al catálogo. Crear puertos y cabinas exige `catalogs.manage`; los puertos nuevos quedan sin foto (D-88).
+6. Dados los cruceros listos, cuando confirmo, entonces cada uno se crea Inactivo pasando por las mismas validaciones de los pasos del formulario; si un paso falla, ese crucero se descarta entero y los demás siguen.
+7. Dado un archivo de más de 5 MB, con más de 50 cruceros, que no es un Excel o al que le falta la hoja "Cruceros" o una columna obligatoria, cuando lo subo, entonces se rechaza con el motivo.
+8. Dada la importación creada, entonces queda en la auditoría (`package.import`) con los cruceros creados, saltados y con errores.
 
 ### HU-CRU-27 Despublicar un paquete
 
