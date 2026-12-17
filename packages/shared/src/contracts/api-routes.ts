@@ -80,6 +80,12 @@ export const ApiRoutes = {
   publicPackages: '/packages',
   /** Regiones, meses y navieras con paquetes a la venta y su contador. */
   publicPackageFilters: '/packages/filters',
+  /**
+   * D-93 · Pre-reservas: POST público desde la ficha; en el panel, listado (`?status=&search=`) y
+   * `/:id/status` PATCH para cambiar el estado.
+   */
+  publicBookingRequests: '/booking-requests',
+  adminBookingRequests: '/admin/booking-requests',
   cronSyncExchangeRate: '/internal/cron/sync-exchange-rate',
   cronPurgeTrash: '/internal/cron/purge-trash',
   cronExpirePackages: '/internal/cron/expire-packages',

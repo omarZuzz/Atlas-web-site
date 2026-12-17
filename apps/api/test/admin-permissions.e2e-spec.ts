@@ -179,6 +179,8 @@ describe('Permisos del módulo por rol (e2e)', () => {
   it('/me entrega los permisos de la sesión para ocultar acciones (criterio 2)', async () => {
     const res = await get('/admin/auth/me', RoleName.AGENTE).expect(200);
     expect(adminMeResponseSchema.parse(res.body).permissions).toEqual([
+      'bookings.manage',
+      'bookings.view',
       'packages.create',
       'packages.edit',
       'packages.view',

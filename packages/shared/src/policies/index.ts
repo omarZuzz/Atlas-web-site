@@ -18,3 +18,4 @@ export * from './content-rules.js';
 export * from './package-list-rules.js';
 export * from './package-publish-rules.js';
 export * from './package-deadline-rules.js';
+export * from './booking-rules.js';

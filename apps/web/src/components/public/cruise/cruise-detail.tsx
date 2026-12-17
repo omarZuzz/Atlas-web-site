@@ -23,6 +23,7 @@ import {
   ShipCard,
   Travel,
 } from './cruise-sections';
+import { BookingRequestDialog } from './booking-request-dialog';
 import { Departures } from './departures';
 import { FaresTable } from './fares-table';
 import { Gallery } from './gallery';
@@ -42,6 +43,8 @@ export function CruiseDetail({
 }) {
   const [selectedId, setSelectedId] = useState(defaultDeparture(detail.departures)?.id ?? null);
   const selected = detail.departures.find((d) => d.id === selectedId) ?? null;
+  const [bookingId, setBookingId] = useState<string | null>(null);
+  const booking = detail.departures.find((d) => d.id === bookingId) ?? null;
   const fares = faresFor(detail, selectedId);
   const stays = staysFor(detail.hotelStays, selectedId);
   const images = galleryImages(detail);
@@ -88,6 +91,10 @@ export function CruiseDetail({
               departures={detail.departures}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              onBook={(id) => {
+                setSelectedId(id);
+                setBookingId(id);
+              }}
             />
           </div>
           <FaresTable
@@ -110,6 +117,11 @@ export function CruiseDetail({
           <Cancellation tiers={detail.cancellationTiers} includesFlights={detail.includesFlights} />
         </div>
       </div>
+      <BookingRequestDialog
+        detail={detail}
+        departure={booking}
+        onClose={() => setBookingId(null)}
+      />
     </CurrencyProvider>
   );
 }

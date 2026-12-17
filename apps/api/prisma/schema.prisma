@@ -682,6 +682,7 @@ model Package {
   cancellationTiers PackageCancellationTier[]
   extras            PackageExtra[]
   notifications     Notification[]
+  bookingRequests   BookingRequest[]
   flightSegments    PackageFlightSegment[]
 
   @@index([shipId])
@@ -1121,4 +1122,64 @@ model Notification {
   @@index([userId, readAt])
   @@index([packageId])
   @@map("notifications")
+}
+
+// ─── Módulo bookings ───
+
+enum BookingDocuments {
+  US_VISA
+  PASSPORT_ONLY
+  US_VISA_AND_PASSPORT
+  NONE
+  NOT_SURE
+}
+
+enum BookingTravelerType {
+  NEW
+  FREQUENT
+  TRAVEL_AGENT
+}
+
+enum BookingRequestStatus {
+  NEW
+  CONTACTED
+  CLOSED
+  DISCARDED
+}
+
+/// D-93 Solicitud de pre-reserva enviada desde la ficha del crucero. Guarda una copia de los datos
+/// del crucero al enviarla, para que no cambie si después se edita o se borra el paquete.
+model BookingRequest {
+  id              String               @id @default(cuid())
+  status          BookingRequestStatus @default(NEW)
+  /// null si el paquete se borró definitivamente.
+  packageId       String?              @map("package_id")
+  packageSlug     String               @map("package_slug") @db.VarChar(160)
+  packageTitle    String               @map("package_title") @db.VarChar(120)
+  departureId     String               @map("departure_id")
+  departureDate   DateTime             @map("departure_date") @db.Date
+  returnDate      DateTime             @map("return_date") @db.Date
+  departurePort   String               @map("departure_port") @db.VarChar(160)
+  nights          Int                  @db.UnsignedSmallInt
+  cabinCategoryId String?              @map("cabin_category_id")
+  cabinName       String?              @map("cabin_name") @db.VarChar(120)
+  adults          Int                  @db.UnsignedTinyInt
+  minors          Int                  @db.UnsignedTinyInt
+  documents       BookingDocuments
+  travelerType    BookingTravelerType  @map("traveler_type")
+  fullName        String               @map("full_name") @db.VarChar(120)
+  email           String               @db.VarChar(191)
+  phone           String               @db.VarChar(40)
+  consentAt       DateTime             @map("consent_at")
+  ip              String?              @db.VarChar(45)
+  userAgent       String?              @map("user_agent") @db.VarChar(255)
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+
+  package Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([packageId])
+  @@map("booking_requests")
 }

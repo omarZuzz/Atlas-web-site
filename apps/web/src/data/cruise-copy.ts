@@ -66,9 +66,9 @@ export const cruiseCopy = {
     noPrice: 'Consultar',
     select: (date: string) => `Ver tarifas de la salida del ${date}`,
     selected: 'Salida elegida',
-    /** Sin motor de reservas por paquete: "Reservar" llama a un asesor (D-82). */
+    /** "Reservar" abre la ventana de pre-reserva (D-93). */
     book: 'Reservar',
-    bookLabel: (date: string) => `Reservar la salida del ${date} con un asesor por teléfono`,
+    bookLabel: (date: string) => `Pre-reservar la salida del ${date}`,
   },
 
   fares: {

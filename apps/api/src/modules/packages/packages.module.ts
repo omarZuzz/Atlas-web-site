@@ -64,6 +64,7 @@ import {
   SavePackageInclusionsUseCase,
   SavePackageTermsUseCase,
 } from './application/package-content.use-cases.js';
+import { PackageBookingLookupService } from './application/package-booking-lookup.service.js';
 import { PACKAGE_REPOSITORY } from './domain/package.js';
 import { PrismaPackageRepository } from './infrastructure/prisma-package.repository.js';
 import { AdminPackagesController } from './interface/admin-packages.controller.js';
@@ -138,6 +139,7 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     ListPublicPackagesUseCase,
     GetPublicPackageFiltersUseCase,
     GetPublicPackageUseCase,
+    PackageBookingLookupService,
     { provide: PUBLIC_PACKAGE_REPOSITORY, useClass: PrismaPublicPackageRepository },
     { provide: PLAIN_TEXT_SANITIZER, useClass: SanitizeHtmlPlainTextSanitizer },
     { provide: PACKAGE_STATUS_REPOSITORY, useClass: PrismaPackageStatusRepository },
@@ -145,8 +147,8 @@ import { PrismaPackagesMediaUsageProvider } from './infrastructure/prisma-packag
     PrismaPackagesDestinationUsageProvider,
     PrismaPackagesCatalogUsageProvider,
   ],
-  /** Para las tareas programadas (HU-CRU-31). */
-  exports: [PackagePricingService],
+  /** Precios para las tareas programadas (HU-CRU-31) y la salida a pre-reservar para bookings (D-93). */
+  exports: [PackagePricingService, PackageBookingLookupService],
 })
 export class PackagesModule implements OnModuleInit {
   constructor(

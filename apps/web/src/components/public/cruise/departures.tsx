@@ -2,7 +2,6 @@
 
 import type { PublicPackageDetail } from '@atlas/shared';
 import { cruiseCopy } from '@/data/cruise-copy';
-import { contact } from '@/data/public-layout';
 import { formatShortDate } from '@/lib/cruise-detail';
 import { CurrencyToggle } from '../currency/currency-toggle';
 import { PublicPrice } from '../currency/public-price';
@@ -13,16 +12,18 @@ type Departure = PublicPackageDetail['departures'][number];
 
 /**
  * "Cotización en tiempo real": las salidas a la venta con su precio "desde". Elegir una cambia las
- * tarifas, el hotel y las fechas del itinerario; "Reservar" llama a un asesor (D-82).
+ * tarifas, el hotel y las fechas del itinerario; "Reservar" abre la pre-reserva (D-93).
  */
 export function Departures({
   departures,
   selectedId,
   onSelect,
+  onBook,
 }: {
   departures: Departure[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onBook: (id: string) => void;
 }) {
   const copy = cruiseCopy.quote;
   return (
@@ -76,14 +77,16 @@ export function Departures({
                   )}
                 </small>
               </p>
-              <a
-                href={contact.phoneHref}
+              <button
+                type="button"
+                onClick={() => onBook(departure.id)}
+                aria-haspopup="dialog"
                 aria-label={copy.bookLabel(date)}
                 className="inline-flex h-[37px] items-center justify-center gap-1.5 rounded-pill bg-navy px-5 text-sm font-black text-white transition hover:brightness-110"
               >
                 <span className="optical-center">{copy.book}</span>
                 <PlusIcon className="size-3" />
-              </a>
+              </button>
             </li>
           );
         })}

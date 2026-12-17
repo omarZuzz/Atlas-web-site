@@ -64,3 +64,14 @@ export const formatMonth = (month: string): string => {
   const name = monthName.format(new Date(`${month}-01T12:00:00Z`));
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${month.slice(0, 4)}`;
 };
+
+const longDate = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Fecha de calendario `AAAA-MM-DD` como `10 de enero de 2027`. */
+export const formatLongDate = (value: string): string =>
+  longDate.format(new Date(`${value}T12:00:00Z`));

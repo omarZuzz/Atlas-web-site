@@ -14,6 +14,8 @@ export const PermissionKey = {
   PACKAGES_PURGE: 'packages.purge',
   SETTINGS_EXCHANGE: 'settings.exchange',
   SETTINGS_PACKAGES: 'settings.packages',
+  BOOKINGS_VIEW: 'bookings.view',
+  BOOKINGS_MANAGE: 'bookings.manage',
 } as const;
 
 export type PermissionKey = (typeof PermissionKey)[keyof typeof PermissionKey];
@@ -32,14 +34,22 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
   'packages.purge': 'Borrar definitivamente y vaciar la papelera',
   'settings.exchange': 'Configurar el tipo de cambio USD → CLP',
   'settings.packages': 'Configurar reglas de vigencia y avisos de paquetes',
+  'bookings.view': 'Ver las solicitudes de pre-reserva del sitio',
+  'bookings.manage': 'Cambiar el estado de las solicitudes de pre-reserva',
 };
 
 /** Asignación inicial por rol (HU-CRU-51 con D-19). El seed la aplica a roles sin permisos. */
 export const DEFAULT_ROLE_PERMISSIONS: Record<RoleName, readonly PermissionKey[]> = {
   ADMIN: PERMISSION_KEYS,
-  AGENTE: [PermissionKey.PACKAGES_VIEW, PermissionKey.PACKAGES_CREATE, PermissionKey.PACKAGES_EDIT],
-  // P-01: los permisos del vendedor se definirán más adelante.
-  VENDEDOR: [],
+  AGENTE: [
+    PermissionKey.PACKAGES_VIEW,
+    PermissionKey.PACKAGES_CREATE,
+    PermissionKey.PACKAGES_EDIT,
+    PermissionKey.BOOKINGS_VIEW,
+    PermissionKey.BOOKINGS_MANAGE,
+  ],
+  // P-01: el resto de los permisos del vendedor se definirán más adelante (D-93: pre-reservas).
+  VENDEDOR: [PermissionKey.BOOKINGS_VIEW, PermissionKey.BOOKINGS_MANAGE],
 };
 
 /**

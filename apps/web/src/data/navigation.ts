@@ -18,6 +18,11 @@ export const adminNav: readonly {
     label: 'Paquetes',
     permissions: ['packages.view', 'packages.create', 'packages.edit'],
   },
+  {
+    href: '/admin/pre-reservas',
+    label: 'Pre-reservas',
+    permissions: ['bookings.view'],
+  },
   { href: '/admin', label: 'Destinos', soon: true },
   {
     href: '/admin/catalogos',

@@ -43,7 +43,15 @@ describe('UpdateRolePermissionsUseCase (HU-CRU-51)', () => {
         action: 'role.permissions.update',
         entity: 'role',
         entityId: 'AGENTE',
-        before: { permissions: ['packages.create', 'packages.edit', 'packages.view'] },
+        before: {
+          permissions: [
+            'bookings.manage',
+            'bookings.view',
+            'packages.create',
+            'packages.edit',
+            'packages.view',
+          ],
+        },
         after: { permissions: ['packages.publish', 'packages.view'] },
       }),
     ]);
@@ -57,6 +65,8 @@ describe('UpdateRolePermissionsUseCase (HU-CRU-51)', () => {
         PermissionKey.PACKAGES_EDIT,
         PermissionKey.PACKAGES_VIEW,
         PermissionKey.PACKAGES_CREATE,
+        PermissionKey.BOOKINGS_VIEW,
+        PermissionKey.BOOKINGS_MANAGE,
       ],
     });
     expect(audit.entries).toHaveLength(0);

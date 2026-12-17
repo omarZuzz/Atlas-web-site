@@ -42,6 +42,7 @@ export const rolesCopy = {
         'packages.purge',
       ],
     },
+    { title: 'Pre-reservas', keys: ['bookings.view', 'bookings.manage'] },
     { title: 'Configuración', keys: ['settings.exchange', 'settings.packages'] },
   ] satisfies { title: string; keys: PermissionKey[] }[],
   permissionLabels: {
@@ -54,5 +55,7 @@ export const rolesCopy = {
     'packages.purge': 'Borrar definitivamente',
     'settings.exchange': 'Configurar el tipo de cambio',
     'settings.packages': 'Configurar vigencia y avisos',
+    'bookings.view': 'Ver solicitudes de pre-reserva',
+    'bookings.manage': 'Cambiar el estado de las solicitudes',
   } satisfies Record<PermissionKey, string>,
 } as const;
