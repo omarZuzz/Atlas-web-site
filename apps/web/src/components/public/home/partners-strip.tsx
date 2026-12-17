@@ -12,7 +12,7 @@ export function PartnersStrip() {
 
   return (
     <div className="relative mx-auto mt-12 max-w-[1589px] px-[clamp(16px,4vw,40px)]">
-      <div className="rounded-strip bg-black/25 px-[72px] md:px-[70px]">
+      <div className="rounded-strip bg-white px-[72px] md:px-[70px]">
         <ul ref={trackRef} className="scroll-track flex justify-between gap-7">
           {partnersCopy.logos.map((logo) => (
             <li key={logo.name} className="shrink-0 snap-start">
