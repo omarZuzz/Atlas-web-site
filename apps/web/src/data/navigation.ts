@@ -1,6 +1,7 @@
 import type { PermissionKey, RoleName } from '@atlas/shared';
 
 /**
+ * `soon`: sección aún sin construir; no se muestra en el menú (D-94). Al construirla, quita `soon`.
  * `roles` / `permissions`: si se indican, el ítem solo se muestra a quien tenga alguno de esos roles
  * o permisos. Es solo para ocultar: la API valida igual.
  */
@@ -44,5 +45,4 @@ export const adminNav: readonly {
 
 export const layoutCopy = {
   adminTitle: 'Panel administrador',
-  soonBadge: 'Pronto',
 } as const;

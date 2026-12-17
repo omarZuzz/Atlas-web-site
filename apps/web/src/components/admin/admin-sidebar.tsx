@@ -37,6 +37,8 @@ export function AdminSidebar({
       </div>
       <nav aria-label="Panel" className="flex flex-1 flex-col pb-6 text-sm">
         {adminNav
+          // Las secciones sin construir no se muestran (D-94).
+          .filter((item) => !item.soon)
           .filter((item) => !item.roles || item.roles.some((role) => user.roles.includes(role)))
           .filter((item) => !item.permissions || can(session, ...item.permissions))
           .map((item) => (
@@ -46,11 +48,6 @@ export function AdminSidebar({
               className="flex items-center justify-between px-6 py-2 hover:bg-white/10"
             >
               {item.label}
-              {item.soon ? (
-                <span className="rounded-pill bg-white/10 px-2 text-[10px] uppercase">
-                  {layoutCopy.soonBadge}
-                </span>
-              ) : null}
             </Link>
           ))}
       </nav>
