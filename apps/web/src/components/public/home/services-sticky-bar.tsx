@@ -6,9 +6,10 @@ import { servicesCopy } from '@/data/home-copy';
 import { contact } from '@/data/public-layout';
 
 /**
- * Versión fija de "Compra en línea" (D-91): aparece arriba cuando la barra del inicio sale de la
- * pantalla al bajar y se va cuando vuelve a verse. En PC ocupa todo el ancho con el título a la
- * izquierda; en pantallas angostas el título va en una franja dorada y los servicios se deslizan.
+ * Versión fija de "Compra en línea" (D-91): aparece debajo de la franja de reservas (D-92)
+ * cuando la barra del inicio sale de la pantalla al bajar y se va cuando vuelve a verse. En PC
+ * ocupa todo el ancho con el título a la izquierda; en pantallas angostas el título va en una
+ * franja dorada y los servicios se deslizan.
  */
 export function ServicesStickyBar({ targetId }: { targetId: string }) {
   const [visible, setVisible] = useState(false);
@@ -29,8 +30,8 @@ export function ServicesStickyBar({ targetId }: { targetId: string }) {
       aria-label={servicesCopy.label}
       aria-hidden={!visible}
       inert={!visible}
-      className={`fixed inset-x-0 top-0 z-40 border-b-2 border-gold bg-navy text-white shadow-lg transition-transform duration-300 motion-reduce:transition-none ${
-        visible ? 'translate-y-0' : '-translate-y-full'
+      className={`fixed inset-x-0 top-11 z-40 border-b-2 border-gold bg-navy text-white shadow-lg transition-transform duration-300 motion-reduce:transition-none ${
+        visible ? 'translate-y-0' : '-translate-y-[calc(100%+2.75rem)]'
       }`}
     >
       <div className="flex flex-col xl:flex-row xl:items-center">

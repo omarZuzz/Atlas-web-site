@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { contact, headerCopy, headerNav, socialLinks } from '@/data/public-layout';
+import { BookingTopBar } from './booking-top-bar';
 import { MegaMenu } from './mega-menu';
 import { SearchIcon } from './public-icons';
 
@@ -20,6 +21,7 @@ export function SiteHeader({ filters }: { filters: PublicPackageFilters | null }
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const navId = useId();
 
@@ -52,8 +54,12 @@ export function SiteHeader({ filters }: { filters: PublicPackageFilters | null }
       className={`absolute inset-x-0 top-0 z-50 text-white ${menuOpen ? 'bg-navy' : ''}`}
     >
       <div className="site-container">
+        <BookingTopBar targetRef={topBarRef} />
         {/* Barra superior */}
-        <div className="mt-4 grid h-10 grid-cols-[1fr_auto_1fr] items-center rounded-panel bg-glass px-6 backdrop-blur-[2px] max-lg:grid-cols-[1fr_auto]">
+        <div
+          ref={topBarRef}
+          className="mt-4 grid h-10 grid-cols-[1fr_auto_1fr] items-center rounded-panel bg-glass px-6 backdrop-blur-[2px] max-lg:grid-cols-[1fr_auto]"
+        >
           <ul className="flex gap-4 max-lg:hidden">
             {socialLinks.map((social) => (
               <li key={social.name}>

@@ -23,6 +23,13 @@ export const socialLinks: readonly { name: string; icon: string; href?: string }
   { name: 'TikTok', icon: '/icons/social-tiktok.svg' },
 ];
 
+/** D-92 · Franja fija que aparece al bajar y lleva al motor de reservas. */
+export const bookingBarCopy = {
+  title: 'Reserva tu viaje en línea, tú mismo y al instante',
+  short: 'Reserva en línea al instante',
+  cta: 'Comprar ahora',
+} as const;
+
 export const headerCopy = {
   logoAlt: 'Atlas Travel',
   homeLabel: 'Atlas Travel, ir al inicio',
