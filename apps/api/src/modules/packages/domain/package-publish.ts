@@ -30,8 +30,11 @@ export const packagePublishIssues = (pkg: PackageRecord, now: Date): PackagePubl
     issues.push('ITINERARY_NOT_PORT_TO_PORT');
   }
 
-  if (pkg.cancellationTiers.length === 0) issues.push('CANCELLATION_MISSING');
-  else if (validateCancellationTiers(pkg.cancellationTiers).length > 0) {
+  // D-89: la política de cancelación es opcional; si se cargó, debe cumplir las reglas de D-34.
+  if (
+    pkg.cancellationTiers.length > 0 &&
+    validateCancellationTiers(pkg.cancellationTiers).length > 0
+  ) {
     issues.push('CANCELLATION_INVALID');
   }
 

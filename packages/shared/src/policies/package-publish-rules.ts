@@ -5,7 +5,6 @@ export const PACKAGE_PUBLISH_ISSUE_STEPS = {
   NO_SELLABLE_DEPARTURE: 2,
   ITINERARY_MISSING: 3,
   ITINERARY_NOT_PORT_TO_PORT: 3,
-  CANCELLATION_MISSING: 7,
   CANCELLATION_INVALID: 7,
   DEADLINE_MISSING: 8,
   DEADLINE_PAST: 8,
@@ -13,8 +12,8 @@ export const PACKAGE_PUBLISH_ISSUE_STEPS = {
 } as const;
 
 /**
- * Lo que falta para publicar (D-63). No se exigen ítems en "Incluye" (D-60), vuelos (D-56) ni
- * tarjetas "Lo mejor del viaje".
+ * Lo que falta para publicar (D-63). No se exigen ítems en "Incluye" (D-60), vuelos (D-56),
+ * tarjetas "Lo mejor del viaje" ni política de cancelación (D-89); si la hay, debe ser válida.
  */
 export type PackagePublishIssueCode = keyof typeof PACKAGE_PUBLISH_ISSUE_STEPS;
 export const PACKAGE_PUBLISH_ISSUE_CODES = Object.keys(

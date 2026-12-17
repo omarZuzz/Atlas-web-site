@@ -650,7 +650,7 @@ export const IMPORT_SHEETS: readonly ImportSheet[] = [
   {
     key: 'cancellation',
     name: 'Cancelación',
-    help: 'Opcional. Si el crucero trae filas aquí, reemplazan la política de la naviera. Los tramos van seguidos desde el día 0, sin huecos, y el último queda abierto ("Hasta" vacío). Si el folleto termina en un tramo cerrado (por ejemplo 61 a 90 días), agrega uno más desde el día siguiente (91), con "Hasta" vacío y valor 0.',
+    help: 'Opcional. Si el crucero trae filas aquí, reemplazan la política de la naviera. Los tramos van seguidos desde el día 0, sin huecos, y el último queda abierto ("Hasta" vacío). Si el folleto termina en un tramo cerrado (por ejemplo 61 a 90 días), agrega uno más desde el día siguiente (91), con "Hasta" vacío y valor 0. Si el folleto no trae la política completa, deja la hoja vacía.',
     columns: [
       CODE,
       {
@@ -760,7 +760,7 @@ export const IMPORT_AI_PROMPT = [
   '- Fechas en formato AAAA-MM-DD; horas en HH:MM (24 horas); montos en USD sin símbolo, con punto decimal.',
   '- Usa exactamente los valores permitidos de las columnas con opciones (por ejemplo "Puerto" o "Navegación").',
   '- Escribe el país de los puertos con su código de 2 letras (US, IT, ES…).',
-  '- Política de cancelación: tramos seguidos desde el día 0 y el último con "Hasta" vacío. Si el PDF termina en un tramo cerrado (por ejemplo 61 a 90 días), agrega una fila desde el día siguiente con "Hasta" vacío y valor 0.',
+  '- Política de cancelación: tramos seguidos desde el día 0 y el último con "Hasta" vacío. Si el PDF termina en un tramo cerrado (por ejemplo 61 a 90 días), agrega una fila desde el día siguiente con "Hasta" vacío y valor 0. Si el PDF no trae la política o trae tramos sueltos que no empiezan en el día 0, deja la hoja "Cancelación" vacía.',
   '- Itinerario: el día 1 (embarque) no lleva hora de llegada y el último día (desembarque) no lleva hora de salida.',
   '- Si un dato no aparece en el PDF, deja la celda vacía. No inventes precios ni fechas.',
   '- No incluyas imágenes: las fotos se suben después en el panel.',

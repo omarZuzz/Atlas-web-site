@@ -602,7 +602,8 @@ Ejemplo MSC (menos de 15 noches): 60 o más → USD 50 por pasajero · 59 a 30 �
 
 1. Dado el barco del paquete, cuando se carga, entonces se copia la política de la naviera que corresponde a la duración (menos de 15 noches o 15 o más) y luego se puede editar.
 2. Dados tramos que se solapan o que no cubren desde el día 0, cuando guardo, entonces se rechaza indicando el hueco o el solape.
-3. Dado "Incluye vuelo", cuando se muestra la política, entonces se añade: "Si la reserva incluye vuelo, se cobrará el costo del vuelo según las penalidades de la aerolínea, más los gastos de cancelación de los servicios terrestres".
+3. Dado un folleto sin política de cancelación, cuando dejo la lista vacía, entonces el paquete se puede publicar y la ficha no muestra la sección (D-89).
+4. Dado "Incluye vuelo", cuando se muestra la política, entonces se añade: "Si la reserva incluye vuelo, se cobrará el costo del vuelo según las penalidades de la aerolínea, más los gastos de cancelación de los servicios terrestres".
 
 ### HU-CRU-23 Propinas y adicionales
 

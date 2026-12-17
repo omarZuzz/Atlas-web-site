@@ -171,7 +171,6 @@ export const PACKAGE_PUBLISH_MESSAGES = {
       'Falta al menos una salida activa con zarpe desde hoy y con precio (propio o de tarifas).',
     ITINERARY_MISSING: () => 'Falta el itinerario: agrega al menos un día.',
     ITINERARY_NOT_PORT_TO_PORT: () => 'El itinerario debe empezar y terminar en un día de puerto.',
-    CANCELLATION_MISSING: () => 'Faltan los tramos de la política de cancelación.',
     CANCELLATION_INVALID: () =>
       'Los tramos de cancelación tienen huecos o solapes: revísalos en el paso 7.',
     DEADLINE_MISSING: () => 'Falta la fecha límite de venta.',

@@ -636,7 +636,7 @@ export const packageCopy = {
     conditionsTooLong: (max: number) => `Las condiciones admiten hasta ${max} caracteres.`,
     cancellationTitle: 'Política de cancelación',
     cancellationHint:
-      'Días antes del zarpe. Empieza en el día 0, sin huecos ni solapes; deja "Hasta" vacío en el tramo más alto ("o más").',
+      'Opcional: si el folleto no trae la política, deja la lista vacía y la ficha no la mostrará. Si la cargas, cuenta los días antes del zarpe, empieza en el día 0, sin huecos ni solapes, y deja "Hasta" vacío en el tramo más alto ("o más").',
     reloadPolicy: 'Recargar política de la naviera',
     confirmReloadPolicy: 'Se reemplazarán los tramos por los de la naviera. ¿Continuar?',
     noPolicy: 'La naviera no tiene una política para las noches de este paquete.',
@@ -652,7 +652,7 @@ export const packageCopy = {
     addTier: 'Agregar tramo',
     removeTier: (n: number) => `Quitar el tramo ${n}`,
     tierNumbers: (rows: string) => `Revisa los números del tramo ${rows}.`,
-    noTiers: 'Sin tramos. Se exigirán al publicar.',
+    noTiers: 'Sin política de cancelación: la ficha no mostrará esta sección.',
     preview: 'Vista previa',
     previewTier: (min: number, max: number | null, penalty: string) =>
       max === null
