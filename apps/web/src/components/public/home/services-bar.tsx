@@ -2,10 +2,11 @@ import Image from 'next/image';
 import { servicesCopy } from '@/data/home-copy';
 import { contact } from '@/data/public-layout';
 import { CheckCircleIcon } from '../public-icons';
+import { ServicesStickyBar } from './services-sticky-bar';
 
 /**
  * Barra "Compra en línea" (Group 6 del Figma): sube sobre el final del hero. Cada servicio abre el
- * motor de reservas de Atlas en la misma pestaña (D-85).
+ * motor de reservas de Atlas en la misma pestaña (D-85). Al bajar, queda fija arriba (D-91).
  */
 export function ServicesBar() {
   return (
@@ -64,6 +65,7 @@ export function ServicesBar() {
           </ul>
         </div>
       </div>
+      <ServicesStickyBar targetId="servicios" />
     </div>
   );
 }
