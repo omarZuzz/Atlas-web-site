@@ -55,6 +55,42 @@ export const itineraryDate = (departureDate: string, dayNumber: number): string 
   return `${weekday.format(toUtc(date))} ${day}/${month}/${year}`;
 };
 
+type ItineraryDay = PublicPackageDetail['itineraryDays'][number];
+
+/** Una pestaña del itinerario: uno o varios días seguidos en el mismo lugar. */
+export interface ItineraryStop {
+  firstDay: number;
+  lastDay: number;
+  days: ItineraryDay[];
+}
+
+const stopKey = (day: ItineraryDay) =>
+  day.dayType === 'AT_SEA' || !day.port ? 'AT_SEA' : `PORT:${day.port.name}`;
+
+/**
+ * Agrupa los días seguidos en el mismo puerto o en navegación ("Día 05 - 06"), para que el
+ * itinerario horizontal no repita pestañas con el mismo lugar.
+ */
+export const groupItineraryDays = (days: ItineraryDay[]): ItineraryStop[] => {
+  const stops: ItineraryStop[] = [];
+  for (const day of days) {
+    const last = stops.at(-1);
+    const previous = last?.days.at(-1);
+    if (
+      last &&
+      previous &&
+      stopKey(previous) === stopKey(day) &&
+      day.dayNumber === last.lastDay + 1
+    ) {
+      last.days.push(day);
+      last.lastDay = day.dayNumber;
+    } else {
+      stops.push({ firstDay: day.dayNumber, lastDay: day.dayNumber, days: [day] });
+    }
+  }
+  return stops;
+};
+
 /** `10 ene 2027` para la lista de salidas. */
 export const formatShortDate = (date: string): string =>
   shortDate.format(toUtc(date)).replace(/\./g, '');

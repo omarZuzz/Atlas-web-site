@@ -51,7 +51,6 @@ export function CruiseDetail({
       <div className="site-container grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
         <div className="flex flex-col gap-10">
           <Overview detail={detail} />
-          <Itinerary days={detail.itineraryDays} departureDate={selected?.departureDate ?? null} />
           {detail.routeMap && (
             <picture>
               {detail.routeMapMobile && (
@@ -71,6 +70,11 @@ export function CruiseDetail({
           <Gallery images={images} />
           <ShipCard ship={detail.ship} cruiseLine={detail.cruiseLine} />
         </div>
+      </div>
+
+      {/* A todo el ancho: pestañas horizontales por día (no deja huecos junto a la galería). */}
+      <div className="site-container pb-14">
+        <Itinerary days={detail.itineraryDays} departureDate={selected?.departureDate ?? null} />
       </div>
 
       <div className="bg-bg-soft py-14">

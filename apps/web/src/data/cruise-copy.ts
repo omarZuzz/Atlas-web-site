@@ -18,6 +18,12 @@ export const cruiseCopy = {
   itinerary: {
     title: 'Tu experiencia día a día',
     day: (n: number) => `Día ${String(n).padStart(2, '0')}`,
+    /** Pestaña de uno o varios días seguidos en el mismo lugar ("Día 05 - 06"). */
+    days: (first: number, last: number) =>
+      first === last
+        ? `Día ${String(first).padStart(2, '0')}`
+        : `Día ${String(first).padStart(2, '0')} - ${String(last).padStart(2, '0')}`,
+    tabsLabel: 'Días del itinerario',
     atSea: 'Navegación',
     arrival: 'Llegada',
     departure: 'Salida',

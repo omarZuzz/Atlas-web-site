@@ -6,6 +6,7 @@ import {
   discountPercent,
   faresFor,
   formatShortDate,
+  groupItineraryDays,
   hotelStayLabel,
   itineraryDate,
   penaltyLabel,
@@ -37,6 +38,40 @@ describe('fechas del itinerario', () => {
 
   it('formatea la salida corta', () => {
     expect(formatShortDate('2027-01-10')).toBe('10 ene 2027');
+  });
+});
+
+describe('itinerario horizontal', () => {
+  const day = (dayNumber: number, port: string | null) => ({
+    dayNumber,
+    dayType: port ? ('PORT' as const) : ('AT_SEA' as const),
+    port: port ? { name: port, countryCode: 'FR' } : null,
+    arrivalTime: null,
+    departureTime: null,
+    note: null,
+    image: null,
+    description: null,
+  });
+
+  it('agrupa los días seguidos en el mismo puerto o en navegación', () => {
+    const stops = groupItineraryDays([
+      day(1, 'Arles'),
+      day(2, 'Arles'),
+      day(3, 'Aviñón'),
+      day(4, null),
+      day(5, null),
+      day(6, 'Arles'),
+    ]);
+    expect(stops.map((s) => [s.firstDay, s.lastDay])).toEqual([
+      [1, 2],
+      [3, 3],
+      [4, 5],
+      [6, 6],
+    ]);
+  });
+
+  it('sin días no hay pestañas', () => {
+    expect(groupItineraryDays([])).toEqual([]);
   });
 });
 
