@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/public/site-footer';
 import { SiteHeader } from '@/components/public/site-header';
+import { WhatsAppBubble } from '@/components/public/whatsapp-bubble';
 import { getPublicPackageFilters } from '@/lib/public-packages';
 
 /**
@@ -14,6 +15,7 @@ export default async function PublicLayout({ children }: { children: ReactNode }
       <SiteHeader filters={filters} />
       <main>{children}</main>
       <SiteFooter />
+      <WhatsAppBubble />
     </>
   );
 }

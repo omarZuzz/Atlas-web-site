@@ -14,6 +14,10 @@ export const contact = {
   phoneHref: 'tel:+56983218980',
   bookingDomain: 'atlastravel.e-agencias.com',
   bookingUrl: 'https://atlastravel.e-agencias.com',
+  /** D-95 · Burbuja flotante: chat con el mensaje de cotización ya escrito (enlace entregado por Atlas). */
+  whatsappUrl:
+    'https://api.whatsapp.com/send/?phone=56983218980&text=Hola%21+%EF%BF%BD%0AQuiero+cotizar+un+viaje+%EF%BF%BD%EF%BF%BD%0A%0AMi+destino+ideal+es%3A%0AFecha+aproximada%3A%0ACantidad+de+personas%3A%0A%0A%5Bref%3AWC6F3FVTZ6%5D&type=phone_number&app_absent=0',
+  whatsappLabel: 'Escríbenos por WhatsApp (se abre en una pestaña nueva)',
 } as const;
 
 /** TODO(contenido): perfiles reales de Atlas Travel. */
