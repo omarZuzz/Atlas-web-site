@@ -120,12 +120,14 @@ Tests: la API usa **Jest**, con tests unitarios `*.spec.ts` y e2e en `apps/api/t
 
 Producción corre en **Hostinger** (plan web con Node.js) como **dos Web Apps** conectadas a este repositorio de GitHub:
 
-| Web App | Dominio              | Root directory | Framework | Build command     | Entry file     |
-| ------- | -------------------- | -------------- | --------- | ----------------- | -------------- |
-| API     | `api.atlastravel.cl` | `apps/api`     | NestJS    | `build:hostinger` | `dist/main.js` |
-| Web     | `atlastravel.cl`     | `apps/web`     | Next.js   | `build:hostinger` | (automático)   |
+| Web App | Dominio              | Root directory | Framework | Build command   | Output directory | Entry file  | `DEPLOY_TARGET` |
+| ------- | -------------------- | -------------- | --------- | --------------- | ---------------- | ----------- | --------------- |
+| API     | `api.atlastravel.cl` | `./`           | NestJS    | `npm run build` | `apps/api/dist`  | `main.js`   | `api`           |
+| Web     | `atlastravel.cl`     | `./`           | Next.js   | `npm run build` | `apps/web/.next` | (se ignora) | `web`           |
 
 Ambas usan **Node.js 22** y la rama **`production`**.
+
+**Por qué la raíz (`./`) y `DEPLOY_TARGET`:** con un subdirectorio como Root directory, Hostinger construye solo esa carpeta y deja afuera `packages/shared`. Para monorepos que necesitan el repositorio completo, Hostinger indica mantener la raíz y usar un build que compile una sola app. Por eso `npm run build` (`scripts/build.mjs`) lee `DEPLOY_TARGET` y compila solo la API o solo la web. Sin esa variable (CI y desarrollo) compila todo.
 
 ### Cómo llega un cambio a producción
 
@@ -159,6 +161,7 @@ mysql://USUARIO:CLAVE@HOST:3306/BASE?connection_limit=5
 
 | Variable                                         | Valor en producción                           |
 | ------------------------------------------------ | --------------------------------------------- |
+| `DEPLOY_TARGET`                                  | `api`                                         |
 | `NODE_ENV`                                       | `production`                                  |
 | `DATABASE_URL`                                   | la URL del paso 1                             |
 | `TWO_FACTOR_ENCRYPTION_KEY`                      | 64 caracteres hex (generar)                   |
@@ -177,6 +180,7 @@ No definas `PORT`: lo asigna Hostinger.
 
 | Variable               | Valor en producción                 |
 | ---------------------- | ----------------------------------- |
+| `DEPLOY_TARGET`        | `web`                               |
 | `NEXT_PUBLIC_API_URL`  | `https://api.atlastravel.cl/api/v1` |
 | `NEXT_PUBLIC_SITE_URL` | `https://atlastravel.cl`            |
 | `REVALIDATE_SECRET`    | el mismo que en la API              |
@@ -228,7 +232,7 @@ Decisiones que el prompt original dejaba abiertas o que hubo que ajustar:
 14. **`/_internal/revalidate`.** En App Router las carpetas que empiezan con `_` son privadas y no generan ruta. Por eso la carpeta se llama `%5Finternal` (`_` codificado), y la URL queda `/_internal/revalidate`. El secreto se compara en tiempo constante.
 15. **CSP con `'unsafe-inline'`** en scripts y estilos, porque Next.js la necesita sin nonces. TODO: migrar a nonces en `proxy.ts`.
 16. **Imágenes.** Se configuró `images.unoptimized: true` (sin CPU del hosting). `sharp` se excluye del paquete de despliegue.
-17. **Despliegue en Hostinger con CI/CD.** Dos Web Apps (API y web) conectadas a la rama `production`, que solo mueve `deploy.yml` cuando el CI de `main` pasa. Hostinger compila cada app desde el monorepo (`build:hostinger`) y la API aplica las migraciones en su build. La API vive en `api.atlastravel.cl`, por eso la cookie de sesión usa `COOKIE_DOMAIN=atlastravel.cl` y la web está en `CORS_ORIGINS`. Antes se desplegaba en cPanel con un paquete armado a mano (`build-deploy.mjs`), ya retirado.
+17. **Despliegue en Hostinger con CI/CD.** Dos Web Apps (API y web) conectadas a la rama `production`, que solo mueve `deploy.yml` cuando el CI de `main` pasa. Las dos se despliegan desde la raíz del repositorio: `npm run build` (`scripts/build.mjs`) compila solo la app que indica `DEPLOY_TARGET`, con el `build:hostinger` de cada una, y la API aplica las migraciones en su build. La API vive en `api.atlastravel.cl`, por eso la cookie de sesión usa `COOKIE_DOMAIN=atlastravel.cl` y la web está en `CORS_ORIGINS`. Antes se desplegaba en cPanel con un paquete armado a mano (`build-deploy.mjs`), ya retirado.
 18. **Swagger** solo fuera de producción. Helmet aplica su CSP solo en producción, para no romper Swagger UI en desarrollo.
 19. **Usuarios desde la consola.** `npm run user:create` crea o restablece usuarios del panel (en el servidor: `node dist/create-user.js`). La contraseña se pide oculta y nunca va como argumento. Por defecto el usuario deberá cambiarla en su primer ingreso (HU-PWD-02; `--no-force-change` lo evita). El admin del seed también.
 20. **Política de contraseñas (HU-PWD-04).** Reglas en `@atlas/shared` (`PASSWORD_POLICY`): mínimo 10 caracteres para el equipo interno (8 para clientes), máximo 128, al menos una letra y un número, distinta del correo. La API además rechaza las contraseñas comunes (lista SecLists top 10.000) y es la que valida de verdad.
