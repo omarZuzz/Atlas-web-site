@@ -56,8 +56,31 @@ export const envSchema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'Debe tener 64 caracteres hexadecimales (32 bytes)'),
   CORS_ORIGINS: originList,
+  /**
+   * Dominio de la cookie de sesión. Vacío = solo el host de la API (desarrollo).
+   * En producción la API vive en api.atlastravel.cl y la web en atlastravel.cl: con
+   * `atlastravel.cl` la cookie llega a ambos (la web la lee en proxy.ts y en los Server Components).
+   */
+  COOKIE_DOMAIN: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim().replace(/^\./, '') || undefined),
   WEB_REVALIDATE_URL: z.url(),
   REVALIDATE_SECRET: secret,
+  // ── Biblioteca de archivos (HU-CRU-50). Hoy solo disco local; S3/R2 queda como decisión abierta.
+  MEDIA_STORAGE_DRIVER: z.enum(['local']).default('local'),
+  /** Carpeta de los archivos subidos (relativa al directorio de trabajo de la API o absoluta). */
+  MEDIA_STORAGE_DIR: z.string().min(1).default('storage'),
+  /** Opcional: URL base pública si los archivos se publican con un CDN o dominio propio. */
+  MEDIA_PUBLIC_URL: z.url().optional(),
+  // ── Tareas programadas (Cron Jobs de cPanel, D-13): encabezado X-Cron-Token.
+  CRON_TOKEN: secret,
+  // ── Tipo de cambio USD → CLP (HU-CRU-40). Si hay credenciales del Banco Central se usa su
+  // API oficial (dólar observado); si no, mindicador.cl, que publica el mismo indicador.
+  FX_API_URL: z.url().default('https://mindicador.cl/api/dolar'),
+  BCCH_API_URL: z.url().default('https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx'),
+  BCCH_API_USER: z.string().min(1).optional(),
+  BCCH_API_PASSWORD: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
 });
 

@@ -20,6 +20,10 @@ export interface UserAccountRepository {
   recordLogin(id: string, at: Date): Promise<void>;
   /** Guarda el nuevo hash y quita la marca «debe cambiar contraseña» (HU-PWD-02). */
   changePassword(id: string, passwordHash: string): Promise<void>;
+  /** Ids de los usuarios activos que tienen el rol. */
+  findActiveIdsByRole(role: RoleName): Promise<string[]>;
+  /** Nombre visible de cada cuenta (listados del panel). */
+  namesByIds(ids: readonly string[]): Promise<Map<string, string>>;
 }
 
 export const USER_ACCOUNT_REPOSITORY = Symbol('USER_ACCOUNT_REPOSITORY');

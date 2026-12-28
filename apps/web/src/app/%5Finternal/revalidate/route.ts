@@ -42,7 +42,9 @@ export async function POST(request: NextRequest) {
 
   const { path, tag } = parsed.data;
   if (path) revalidatePath(path);
-  if (tag) revalidateTag(tag, 'max');
+  // Vence al instante (D-82): con 'max' se entregaba la versión anterior mientras se buscaba la
+  // nueva, y un paquete despublicado (404, que no se guarda en caché) seguía visible.
+  if (tag) revalidateTag(tag, { expire: 0 });
 
   return NextResponse.json({
     revalidated: true,

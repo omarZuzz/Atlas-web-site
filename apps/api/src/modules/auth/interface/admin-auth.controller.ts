@@ -17,6 +17,7 @@ import { Public } from '../../../shared/decorators/public.decorator.js';
 import { SensitiveRateLimit } from '../../../shared/decorators/sensitive-rate-limit.decorator.js';
 import type { AuthenticatedUser } from '../../../shared/types/authenticated-user.js';
 import { ChangePasswordUseCase } from '../application/change-password.use-case.js';
+import { GetSessionProfileUseCase } from '../application/get-session-profile.use-case.js';
 import { LoginUseCase } from '../application/login.use-case.js';
 import { LogoutUseCase } from '../application/logout.use-case.js';
 import { AdminLoginResponseDto, AdminMeResponseDto } from './auth-response.dto.js';
@@ -38,6 +39,7 @@ export class AdminAuthController {
     private readonly loginUseCase: LoginUseCase,
     private readonly logoutUseCase: LogoutUseCase,
     private readonly changePasswordUseCase: ChangePasswordUseCase,
+    private readonly getSessionProfile: GetSessionProfileUseCase,
     private readonly cookie: SessionCookie,
   ) {}
 
@@ -79,13 +81,13 @@ export class AdminAuthController {
     this.cookie.clear(response);
   }
 
-  /** Usuario de la sesión actual. TODO(HU-ROL-01): agregar los permisos del rol. */
+  /** Usuario de la sesión actual con los permisos de sus roles (HU-CRU-51). */
   @AllowPendingPasswordChange()
   @Get('me')
   @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: AdminMeResponseDto })
-  me(@CurrentUser() user: AuthenticatedUser): AdminMeResponseDto {
-    return toMeResponse(user);
+  async me(@CurrentUser() user: AuthenticatedUser): Promise<AdminMeResponseDto> {
+    return toMeResponse(await this.getSessionProfile.execute(user));
   }
 
   /** HU-PWD-02 (cambio forzado) y base de HU-PWD-03. Cierra las demás sesiones del usuario. */

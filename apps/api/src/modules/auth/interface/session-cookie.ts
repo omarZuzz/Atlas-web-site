@@ -5,17 +5,22 @@ import { SESSION_COOKIES } from '@atlas/shared';
 import type { Env } from '../../../config/env.schema.js';
 import type { Session } from '../domain/session.js';
 
-/** Cookie de sesión del panel (RNF-02): HttpOnly, Secure en producción, SameSite=Lax. */
+/**
+ * Cookie de sesión del panel (RNF-02): HttpOnly, Secure en producción, SameSite=Lax.
+ * Con COOKIE_DOMAIN se comparte entre la API (api.atlastravel.cl) y la web (atlastravel.cl).
+ */
 @Injectable()
 export class SessionCookie {
   private readonly base: CookieOptions;
 
   constructor(config: ConfigService<Env, true>) {
+    const domain = config.get('COOKIE_DOMAIN', { infer: true });
     this.base = {
       httpOnly: true,
       secure: config.get('NODE_ENV', { infer: true }) === 'production',
       sameSite: 'lax',
       path: '/',
+      ...(domain ? { domain } : {}),
     };
   }
 

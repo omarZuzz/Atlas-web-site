@@ -1,4 +1,10 @@
-import { RoleName } from '@atlas/shared';
+import {
+  DEFAULT_ROLE_PERMISSIONS,
+  LOCKED_PERMISSION_ROLES,
+  PERMISSION_DESCRIPTIONS,
+  PERMISSION_KEYS,
+  RoleName,
+} from '@atlas/shared';
 import * as argon2 from 'argon2';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaAdapter } from '../shared/prisma/prisma-adapter.js';
@@ -19,7 +25,45 @@ const requireEnv = (name: string): string => {
 };
 
 /**
- * Seed idempotente: crea los roles base y el usuario administrador inicial.
+ * HU-CRU-51 · Permisos del módulo (D-19). Idempotente y sin pisar lo que se cambió en el panel:
+ * - Crea las claves que falten (las existentes conservan su id, aunque sea un UUID del script).
+ * - Los roles bloqueados (Administrador, D-21) reciben siempre todas las claves.
+ * - Los demás roles reciben la asignación por defecto solo si aún no tienen ningún permiso
+ *   del módulo; si ya se configuraron desde la pantalla de roles, no se tocan.
+ */
+const seedPermissions = async (prisma: PrismaClient): Promise<void> => {
+  for (const key of PERMISSION_KEYS) {
+    await prisma.permission.upsert({
+      where: { key },
+      update: { description: PERMISSION_DESCRIPTIONS[key] },
+      create: { key, description: PERMISSION_DESCRIPTIONS[key] },
+    });
+  }
+  const permissions = await prisma.permission.findMany({
+    where: { key: { in: PERMISSION_KEYS } },
+    select: { id: true, key: true },
+  });
+  const idOf = new Map(permissions.map((permission) => [permission.key, permission.id]));
+
+  for (const name of Object.values(RoleName)) {
+    const role = await prisma.role.findUniqueOrThrow({ where: { name }, select: { id: true } });
+    const assigned = await prisma.rolePermission.count({
+      where: { roleId: role.id, permissionId: { in: [...idOf.values()] } },
+    });
+    const locked = LOCKED_PERMISSION_ROLES.includes(name);
+    if (!locked && assigned > 0) continue;
+
+    const keys = locked ? PERMISSION_KEYS : DEFAULT_ROLE_PERMISSIONS[name];
+    await prisma.rolePermission.createMany({
+      data: keys.map((key) => ({ roleId: role.id, permissionId: idOf.get(key) ?? '' })),
+      skipDuplicates: true,
+    });
+  }
+};
+
+/**
+ * Seed idempotente: crea los roles base, los permisos del módulo de cruceros y el usuario
+ * administrador inicial.
  * Email y contraseña del admin vienen SIEMPRE de variables de entorno.
  */
 export const runSeed = async (): Promise<void> => {
@@ -33,7 +77,7 @@ export const runSeed = async (): Promise<void> => {
         create: { name, description: ROLE_DESCRIPTIONS[name] },
       });
     }
-    // TODO(roles): definir el catálogo de permisos `recurso.accion` y su asignación a cada rol.
+    await seedPermissions(prisma);
 
     const email = requireEnv('SEED_ADMIN_EMAIL').toLowerCase();
     const password = requireEnv('SEED_ADMIN_PASSWORD');

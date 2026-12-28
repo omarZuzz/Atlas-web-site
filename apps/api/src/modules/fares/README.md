@@ -2,7 +2,7 @@
 
 **Responsabilidad:** Tarifas por salida y tipo de pasajero (adulto/niño, base doble, etc.), en USD.
 
-**Tablas propias:** TODO
+**Tablas propias:** ninguna por ahora. Las tarifas del módulo de cruceros viven en `packages` (`package_fares`, D-04).
 
 **Depende de (solo vía servicios públicos exportados):** departures, audit
 

@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  PERMISSION_KEYS,
   RoleName,
+  type PermissionKey,
   type AdminLoginResponse,
   type AdminMeResponse,
   type SessionUser,
@@ -25,6 +27,7 @@ class SessionInfoDto {
 
 export class AdminMeResponseDto implements AdminMeResponse {
   @ApiProperty({ type: SessionUserDto }) user!: SessionUserDto;
+  @ApiProperty({ enum: PERMISSION_KEYS, isArray: true }) permissions!: PermissionKey[];
   @ApiProperty() mustChangePassword!: boolean;
   @ApiProperty({ type: SessionInfoDto }) session!: SessionInfoDto;
 }

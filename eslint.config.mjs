@@ -53,9 +53,9 @@ export default tseslint.config(
     files: [`${webDir}/**/*.{ts,tsx}`],
     languageOptions: { globals: { ...globals.browser } },
   },
-  // Scripts de Node en la raíz
+  // Archivos de configuración .mjs de la raíz
   {
-    files: ['scripts/**/*.mjs', '*.mjs'],
+    files: ['*.mjs'],
     rules: { 'no-console': 'off' },
   },
   prettier,

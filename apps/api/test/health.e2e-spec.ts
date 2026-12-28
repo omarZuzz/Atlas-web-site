@@ -26,6 +26,7 @@ describe('GET /api/v1/health (e2e)', () => {
       TWO_FACTOR_ENCRYPTION_KEY: 'f'.repeat(64),
       WEB_REVALIDATE_URL: 'http://localhost:3000/_internal/revalidate',
       REVALIDATE_SECRET: 'c'.repeat(32),
+      CRON_TOKEN: 'k'.repeat(32),
     });
 
     const moduleRef = await Test.createTestingModule({

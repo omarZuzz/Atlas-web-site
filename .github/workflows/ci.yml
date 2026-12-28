@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 concurrency:
@@ -44,6 +44,3 @@ jobs:
 
       - name: Build
         run: npm run build
-
-      - name: Paquete de despliegue
-        run: npm run build:deploy -- --skip-build

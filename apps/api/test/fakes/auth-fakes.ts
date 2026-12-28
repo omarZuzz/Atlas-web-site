@@ -57,6 +57,21 @@ export class FakeUsers {
     return Promise.resolve();
   }
 
+  findActiveIdsByRole(role: RoleName): Promise<string[]> {
+    return Promise.resolve(
+      this.users
+        .filter((user) => user.status === UserStatus.ACTIVE && user.roles.includes(role))
+        .map((user) => user.id),
+    );
+  }
+  namesByIds(ids: readonly string[]): Promise<Map<string, string>> {
+    return Promise.resolve(
+      new Map(
+        this.users.filter((user) => ids.includes(user.id)).map((user) => [user.id, user.name]),
+      ),
+    );
+  }
+
   changePassword(id: string, passwordHash: string): Promise<void> {
     const user = this.users.find((candidate) => candidate.id === id);
     if (user) Object.assign(user, { passwordHash, mustChangePassword: false });

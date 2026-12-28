@@ -88,7 +88,7 @@ Cada módulo es dueño de sus tablas y no consulta las de otro (`AGENTS.md` §2)
 | Paquete   | `packages`, `package_badges`, `package_slug_redirects`, `package_revisions`, `package_status_changes`, `package_departures`, `package_fare_variants`, `package_fares`, `package_itinerary_days`, `package_flight_segments`, `package_hotel_stays`, `package_transfers`, `package_inclusions`, `package_highlights`, `package_cancellation_tiers`, `package_extras` |
 | Sistema   | `exchange_rates`, `system_settings`, `notifications`                                                                                                                                                                                                                                                                                                               |
 
-Estados del paquete (`packages.status`): `DRAFT` Borrador · `PENDING_REVIEW` Pendiente · `REJECTED` Rechazado · `PUBLISHED` Publicado · `EXPIRED` Vencido · `TRASHED` Papelera. Las transiciones están en el diagrama de la Épica EP-CRU-05 del documento de historias. **Toda transición pasa por un único punto del módulo `packages`** (caso de uso o servicio de dominio de transición de estado) que valida la transición, guarda `package_status_changes` y registra la auditoría.
+Estados del paquete (`packages.status`): **ver D-17 y D-22 de `decisiones.md`, que mandan sobre el diagrama de la Épica EP-CRU-05.** En pantalla solo hay Publicado (`PUBLISHED`) e Inactivo (`DRAFT` o `EXPIRED`), más la Papelera (`TRASHED`); `PENDING_REVIEW` y `REJECTED` no se usan. **Toda transición pasa por un único punto del módulo `packages`** (`TransitionPackageStatusUseCase`) que valida la transición, guarda `package_status_changes` y registra la auditoría.
 
 ## Convenciones de API
 
@@ -99,7 +99,7 @@ Estados del paquete (`packages.status`): `DRAFT` Borrador · `PENDING_REVIEW` Pe
   3. Validación de entrada con DTO (`class-validator` + `@ApiProperty`); el `ValidationPipe` global rechaza campos no declarados.
   4. Un caso de uso por endpoint.
   5. Respuesta mapeada con su mapper.
-- Claves de permiso del módulo (formato `recurso.accion`): `catalogs.manage`, `packages.view`, `packages.create`, `packages.edit`, `packages.submit`, `packages.approve`, `packages.publish`, `packages.trash`, `packages.purge`, `settings.exchange`, `settings.packages`.
+- Claves de permiso del módulo (formato `recurso.accion`): `catalogs.manage`, `packages.view`, `packages.create`, `packages.edit`, `packages.publish`, `packages.trash`, `packages.purge`, `settings.exchange`, `settings.packages`. (D-19: sin `packages.submit` ni `packages.approve`).
 - Errores: lanza las `HttpException` de NestJS; el filtro global responde con la forma `ApiError` de `@atlas/shared` (`statusCode`, `error`, `message`, `path`, `timestamp`). Códigos HTTP: 400 validación, 401 sin sesión, 403 sin permiso, 404, 409 conflicto (duplicado o edición concurrente), 422 regla de negocio. Si se necesitan errores por campo para el formulario, ver la decisión pendiente en `decisiones.md`.
 - Listados paginados: `?page=1&pageSize=20` con `PaginationQueryDto`; respuesta `{ data, meta: { page, pageSize, totalItems, totalPages } }` (`buildPaginationMeta`).
 - Concurrencia: los PUT de paquete envían el `updatedAt` leído; si cambió, responde 409 (RNF-CRU-15).

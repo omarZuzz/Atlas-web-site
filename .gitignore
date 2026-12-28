@@ -12,6 +12,9 @@ coverage/
 # Prisma (cliente generado)
 apps/api/src/generated/
 
+# Archivos subidos en desarrollo (MEDIA_STORAGE_DIR)
+apps/api/storage/
+
 # Variables de entorno: nunca se suben
 .env
 .env.*

@@ -24,13 +24,23 @@ Ya se ejecutó: la documentación quedó alineada con el repo, con códigos `HU-
 4. Revisa el informe, decide las preguntas y aprueba. Claude ajusta la documentación a las convenciones del repo, crea `decisiones.md` y `progreso.md` y conecta `CONTEXTO.md` desde el `CLAUDE.md` de la raíz.
 5. Commit.
 
+## Ramas
+
+- `main`: producción. Solo recibe lo que ya se probó en `develop`.
+- `develop`: desarrollo. Junta los módulos terminados para probarlos juntos.
+- `feat/cruceros-NN-<tema>`: una rama por módulo, creada desde `develop`. Se borra después de unirla a `develop`.
+
+Nunca se trabaja directo en `main` ni en `develop`.
+
 ## Por cada módulo
 
-1. Rama nueva (ej. `feat/cruceros-01-fundamentos`).
+1. Desde `develop` actualizada, crea la rama del módulo (ej. `feat/cruceros-01-fundamentos`) y súbela a GitHub.
 2. Conversación nueva, modo **Plan**.
 3. Escribe `/cruceros 01` (o el número que sigue).
 4. Revisa el plan, responde y aprueba.
-5. Al terminar, revisa `progreso.md` y `decisiones.md` y haz el commit.
+5. Al terminar, revisa `progreso.md` y `decisiones.md`, haz el commit en la rama del módulo y súbela.
+6. Con lint, tipos, pruebas y build en verde, une la rama a `develop`, súbela y borra la rama del módulo.
+7. Prueba `develop`. Cuando todo esté bien, pásala a `main` y despliega.
 
 | Orden | Prompt                                | Historias                                                                      |
 | ----- | ------------------------------------- | ------------------------------------------------------------------------------ |

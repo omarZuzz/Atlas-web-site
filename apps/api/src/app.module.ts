@@ -8,15 +8,21 @@ import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { SessionAuthGuard } from './modules/auth/interface/session-auth.guard.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
+import { CatalogsModule } from './modules/catalogs/catalogs.module.js';
 import { DeparturesModule } from './modules/departures/departures.module.js';
 import { DestinationsModule } from './modules/destinations/destinations.module.js';
+import { ExchangeRatesModule } from './modules/exchange-rates/exchange-rates.module.js';
 import { FaresModule } from './modules/fares/fares.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { MediaModule } from './modules/media/media.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PackagesModule } from './modules/packages/packages.module.js';
 import { PartnersModule } from './modules/partners/partners.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { PromotionsModule } from './modules/promotions/promotions.module.js';
+import { PermissionsGuard } from './modules/roles/interface/permissions.guard.js';
 import { RolesModule } from './modules/roles/roles.module.js';
+import { SettingsModule } from './modules/settings/settings.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { AppInfoModule } from './shared/app-info/app-info.module.js';
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js';
@@ -66,14 +72,22 @@ import { SecurityModule } from './shared/security/security.module.js';
     PaymentsModule,
     PartnersModule,
     AuditModule,
+    // Módulo de cruceros (docs/cruceros)
+    MediaModule,
+    CatalogsModule,
+    ExchangeRatesModule,
+    SettingsModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
-    // Orden de los guards globales: rate limit → origen (CSRF) → sesión (salvo @Public) → roles (@Roles).
+    // Orden de los guards globales: rate limit → origen (CSRF) → sesión (salvo @Public) → roles (@Roles)
+    // → permisos (@RequirePermission, HU-CRU-51).
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: SessionAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
 export class AppModule {}

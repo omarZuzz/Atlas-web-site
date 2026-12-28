@@ -1,0 +1,57 @@
+# Despliegue continuo a Hostinger.
+#
+# Flujo: feat/* → develop → main. Cuando el workflow "CI" termina en verde sobre un push a main,
+# este workflow mueve la rama `production` al commit exacto que el CI validó. Hostinger vigila
+# `production` (una Web App para la API y otra para la web) y reconstruye ambas apps al recibir el push.
+#
+# Los secretos de producción NO viven en GitHub: están en las variables de entorno de cada Web App (hPanel).
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    # Solo si el CI pasó y fue por un push a main (no por un pull request).
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Permite exigir aprobación manual en Settings › Environments › production (si el plan lo permite).
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Mover production al commit validado
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          echo "Publicando $SHA en production"
+          # Sin --force: si production tuviera commits que no están en main, el push falla en vez de borrarlos.
+          git push origin "$SHA:refs/heads/production"
+
+      - name: Resumen
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          {
+            echo "### Publicado en production"
+            echo ""
+            echo "Commit: \`$SHA\`"
+            echo ""
+            echo "Hostinger reconstruye la API y la web. Revisa el avance en hPanel › Web Apps."
+          } >> "$GITHUB_STEP_SUMMARY"

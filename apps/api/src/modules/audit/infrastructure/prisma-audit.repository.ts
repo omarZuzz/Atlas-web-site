@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../shared/prisma/prisma.service.js';
-import type { AuditData, AuditEntry, AuditRepository } from '../domain/audit-entry.js';
+import type { AuditData, AuditEntry, AuditPage, AuditRepository } from '../domain/audit-entry.js';
 
 const toJson = (
   data: AuditData | null | undefined,
 ): Prisma.InputJsonValue | typeof Prisma.DbNull =>
   data ? (JSON.parse(JSON.stringify(data)) as Prisma.InputJsonObject) : Prisma.DbNull;
+
+const fromJson = (value: Prisma.JsonValue | null): AuditData | null =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as AuditData)
+    : null;
 
 @Injectable()
 export class PrismaAuditRepository implements AuditRepository {
@@ -25,5 +30,37 @@ export class PrismaAuditRepository implements AuditRepository {
         userAgent: entry.userAgent?.slice(0, 512) ?? null,
       },
     });
+  }
+
+  async findByEntity(
+    entity: string,
+    entityId: string,
+    { skip, take }: { skip: number; take: number },
+  ): Promise<AuditPage> {
+    const where = { entity, entityId };
+    const [rows, totalItems] = await this.prisma.$transaction([
+      this.prisma.auditLog.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip,
+        take,
+      }),
+      this.prisma.auditLog.count({ where }),
+    ]);
+    return {
+      totalItems,
+      items: rows.map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        action: row.action,
+        entity: row.entity,
+        entityId: row.entityId,
+        before: fromJson(row.before),
+        after: fromJson(row.after),
+        ip: row.ip,
+        userAgent: row.userAgent,
+        createdAt: row.createdAt,
+      })),
+    };
   }
 }

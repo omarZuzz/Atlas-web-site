@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../config/env.schema.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { RolesModule } from '../roles/roles.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { ChangePasswordUseCase } from './application/change-password.use-case.js';
+import { GetSessionProfileUseCase } from './application/get-session-profile.use-case.js';
 import { LoginUseCase } from './application/login.use-case.js';
 import { LogoutUseCase } from './application/logout.use-case.js';
 import { ValidateSessionUseCase } from './application/validate-session.use-case.js';
@@ -21,12 +23,13 @@ import { SessionCookie } from './interface/session-cookie.js';
  * Exporta `SessionAuthGuard`, que AppModule registra como guard global.
  */
 @Module({
-  imports: [UsersModule, AuditModule],
+  imports: [UsersModule, RolesModule, AuditModule],
   controllers: [AdminAuthController],
   providers: [
     LoginUseCase,
     LogoutUseCase,
     ChangePasswordUseCase,
+    GetSessionProfileUseCase,
     ValidateSessionUseCase,
     SessionCookie,
     SessionAuthGuard,
