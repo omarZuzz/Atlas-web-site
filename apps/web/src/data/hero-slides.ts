@@ -32,7 +32,7 @@ export const heroSlides: HeroSlide[] = [
     id: 'punta-cana',
     eyebrow: 'Por el Caribe',
     title: 'Punta Cana',
-    image: { desktop: '/images/hero-punta-cana.webp' },
+    image: { desktop: '/images/hero/hero-principal.webp' },
     cta: { label: 'Ver cruceros', link: { kind: 'search', region: 'caribe' } },
   },
   // TODO(contenido): los demás banners (imágenes, textos y enlace) los define Atlas.
