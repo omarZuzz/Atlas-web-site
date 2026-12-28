@@ -129,6 +129,8 @@ Ambas usan **Node.js 22** y la rama **`production`**.
 
 **Por qué la raíz (`./`) y `DEPLOY_TARGET`:** con un subdirectorio como Root directory, Hostinger construye solo esa carpeta y deja afuera `packages/shared`. Para monorepos que necesitan el repositorio completo, Hostinger indica mantener la raíz y usar un build que compile una sola app. Por eso `npm run build` (`scripts/build.mjs`) lee `DEPLOY_TARGET` y compila solo la API o solo la web. Sin esa variable (CI y desarrollo) compila todo.
 
+**Por qué `scripts/vendor-shared.mjs`:** Hostinger lleva a producción solo la salida (`apps/api/dist`) y `node_modules`, no `packages/`. El enlace de workspace `node_modules/@atlas/shared` queda roto y la API no arrancaría (`Cannot find module '@atlas/shared'`). Por eso `build:hostinger` de la API copia `@atlas/shared` compilado en `apps/api/dist/node_modules/@atlas/shared`, que sí viaja con la salida.
+
 ### Cómo llega un cambio a producción
 
 ```
