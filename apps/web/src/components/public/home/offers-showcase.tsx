@@ -17,7 +17,7 @@ const pickers = {
 } as const;
 
 /**
- * Columna editorial + chips + carrusel de cruceros ("Ofertas únicas del mes" y "La expresión más
+ * Columna editorial + chips + carrusel de cruceros ("Viajes y cruceros 2027" y "La expresión más
  * refinada de viajar"). Los chips salen de las tarjetas cargadas y filtran sin otra petición.
  */
 export function OffersShowcase({

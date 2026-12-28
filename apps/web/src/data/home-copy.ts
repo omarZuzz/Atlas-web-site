@@ -59,7 +59,7 @@ export const packageCardCopy = {
 
 export const monthlyOffersCopy = {
   eyebrow: 'Cupos Confirmados',
-  title: 'Ofertas únicas del mes',
+  title: 'Viajes y cruceros 2027',
   note: 'Cupos Confirmados • Proveedor Mayorista',
   filterLabel: 'Filtrar por destino',
   all: 'Todos',
