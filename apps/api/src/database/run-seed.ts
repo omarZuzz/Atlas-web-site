@@ -5,10 +5,9 @@ import {
   PERMISSION_KEYS,
   RoleName,
 } from '@atlas/shared';
-import * as argon2 from 'argon2';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaAdapter } from '../shared/prisma/prisma-adapter.js';
-import { ARGON2_OPTIONS } from '../shared/security/argon2-password-hasher.js';
+import { hashPassword } from '../shared/security/argon2-password-hasher.js';
 
 const ROLE_DESCRIPTIONS: Record<RoleName, string> = {
   ADMIN: 'Acceso total al panel administrador',
@@ -96,7 +95,7 @@ export const runSeed = async (): Promise<void> => {
       data: {
         email,
         name: 'Administrador',
-        passwordHash: await argon2.hash(password, ARGON2_OPTIONS),
+        passwordHash: await hashPassword(password),
         // HU-PWD-02: la contraseña viene de una variable de entorno; se cambia al primer ingreso.
         mustChangePassword: true,
         roles: { create: { roleId: adminRole.id } },

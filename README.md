@@ -36,10 +36,10 @@ cp apps/web/.env.example apps/web/.env.local
 Completa los secretos. Cada `.env.example` explica cómo generar cada valor.
 **`REVALIDATE_SECRET` debe ser idéntico en api y web.**
 
-> npm 11.16 o superior solo ejecuta los scripts de instalación aprobados en `allowScripts` (`package.json`). Si actualizas Prisma, argon2 o esbuild y npm muestra el aviso `allow-scripts`, ejecuta:
+> npm 11.16 o superior solo ejecuta los scripts de instalación aprobados en `allowScripts` (`package.json`). Si actualizas Prisma o esbuild y npm muestra el aviso `allow-scripts`, ejecuta:
 >
 > ```bash
-> npm approve-scripts prisma @prisma/engines argon2 esbuild
+> npm approve-scripts prisma @prisma/engines esbuild
 > ```
 
 ## Base de datos local (Docker)
