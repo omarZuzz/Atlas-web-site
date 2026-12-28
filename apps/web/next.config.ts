@@ -37,8 +37,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Salida autocontenida para cPanel (server.js + node_modules mínimos).
-  output: 'standalone',
   // Incluir el monorepo en el trazado de archivos (para @atlas/shared).
   outputFileTracingRoot: path.join(__dirname, '../..'),
   poweredByHeader: false,

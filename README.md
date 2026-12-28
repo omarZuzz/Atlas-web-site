@@ -2,12 +2,12 @@
 
 Sistema de venta de paquetes turísticos y cruceros de **Atlas Travel**, organizado como monolito modular en un solo repositorio:
 
-| Parte                              | Carpeta             | Tecnología                                      | En producción               |
-| ---------------------------------- | ------------------- | ----------------------------------------------- | --------------------------- |
-| API REST                           | `apps/api`          | NestJS 11 · Prisma 7 · MySQL 8 / MariaDB        | `atlastravel.cl/api/v1/...` |
-| Sitio público + panel `/admin`     | `apps/web`          | Next.js 16 (App Router) · React 19 · Tailwind 4 | `atlastravel.cl/`           |
-| Contratos compartidos              | `packages/shared`   | Zod 4 · TypeScript                              | (se incluye en ambas)       |
-| Front anterior (referencia visual) | `legacy/vite-front` | Vite · React 18                                 | no se despliega             |
+| Parte                              | Carpeta             | Tecnología                                      | En producción                   |
+| ---------------------------------- | ------------------- | ----------------------------------------------- | ------------------------------- |
+| API REST                           | `apps/api`          | NestJS 11 · Prisma 7 · MySQL 8 / MariaDB        | `api.atlastravel.cl/api/v1/...` |
+| Sitio público + panel `/admin`     | `apps/web`          | Next.js 16 (App Router) · React 19 · Tailwind 4 | `atlastravel.cl/`               |
+| Contratos compartidos              | `packages/shared`   | Zod 4 · TypeScript                              | (se incluye en ambas)           |
+| Front anterior (referencia visual) | `legacy/vite-front` | Vite · React 18                                 | no se despliega                 |
 
 > **Estado:** estructura base (scaffolding). Solo el módulo `health` está implementado de punta a punta. Los demás módulos tienen sus carpetas y un README que describe su responsabilidad.
 > Las convenciones obligatorias están en **[AGENTS.md](AGENTS.md)**.
@@ -71,14 +71,13 @@ Para comprobar que funciona:
 
 ## Scripts (raíz)
 
-| Script                                                                       | Qué hace                                                                                             |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                                | shared (watch) + API + web en paralelo                                                               |
-| `npm run build`                                                              | Compila shared, api y web                                                                            |
-| `npm run lint` · `typecheck` · `test`                                        | Ejecuta la tarea en todos los workspaces                                                             |
-| `npm run format` · `format:check`                                            | Prettier                                                                                             |
-| `npm run db:generate` · `db:migrate` · `db:deploy` · `db:seed` · `db:studio` | Atajos de Prisma (API)                                                                               |
-| `npm run build:deploy`                                                       | Compila todo y arma `/deploy/api` y `/deploy/web` para cPanel (`-- --skip-build` reutiliza el build) |
+| Script                                                                       | Qué hace                                 |
+| ---------------------------------------------------------------------------- | ---------------------------------------- |
+| `npm run dev`                                                                | shared (watch) + API + web en paralelo   |
+| `npm run build`                                                              | Compila shared, api y web                |
+| `npm run lint` · `typecheck` · `test`                                        | Ejecuta la tarea en todos los workspaces |
+| `npm run format` · `format:check`                                            | Prettier                                 |
+| `npm run db:generate` · `db:migrate` · `db:deploy` · `db:seed` · `db:studio` | Atajos de Prisma (API)                   |
 
 Tests: la API usa **Jest**, con tests unitarios `*.spec.ts` y e2e en `apps/api/test`. La web usa **Vitest** (`*.test.ts`).
 
@@ -91,7 +90,7 @@ Tests: la API usa **Jest**, con tests unitarios `*.spec.ts` y e2e en `apps/api/t
 │   │   ├── prisma/               schema.prisma · migrations/ · seed.ts
 │   │   ├── prisma.config.ts      configuración de Prisma 7 (DATABASE_URL)
 │   │   ├── src/
-│   │   │   ├── main.ts           entrada (Passenger: dist/main.js)
+│   │   │   ├── main.ts           entrada (producción: dist/main.js)
 │   │   │   ├── seed.ts           seed compilado para producción (dist/seed.js)
 │   │   │   ├── app.module.ts
 │   │   │   ├── config/           validación de variables de entorno con Zod
@@ -111,102 +110,97 @@ Tests: la API usa **Jest**, con tests unitarios `*.spec.ts` y e2e en `apps/api/t
 │           └── proxy.ts          protege /admin/*
 ├── packages/shared/              @atlas/shared: enums, esquemas Zod, contratos
 ├── legacy/vite-front/            front anterior (réplica del Figma), solo referencia
-├── scripts/build-deploy.mjs
 ├── docker-compose.yml  docker/mysql/init.sql
-└── .github/workflows/ci.yml
+└── .github/workflows/        ci.yml (verificación) · deploy.yml (promueve a production)
 ```
 
 ---
 
-## Despliegue en cPanel
+## Despliegue en Hostinger (CI/CD)
 
-En el hosting quedan **dos aplicaciones Node.js** ("Setup Node.js App", Phusion Passenger) en el mismo dominio:
+Producción corre en **Hostinger** (plan web con Node.js) como **dos Web Apps** conectadas a este repositorio de GitHub:
 
-| App | Application root (ejemplo) | Application URL      | Startup file         |
-| --- | -------------------------- | -------------------- | -------------------- |
-| API | `atlas-api`                | `atlastravel.cl/api` | `dist/main.js`       |
-| Web | `atlas-web`                | `atlastravel.cl`     | `apps/web/server.js` |
+| Web App | Dominio              | Root directory | Framework | Build command     | Entry file     |
+| ------- | -------------------- | -------------- | --------- | ----------------- | -------------- |
+| API     | `api.atlastravel.cl` | `apps/api`     | NestJS    | `build:hostinger` | `dist/main.js` |
+| Web     | `atlastravel.cl`     | `apps/web`     | Next.js   | `build:hostinger` | (automático)   |
 
-> Las carpetas de las apps deben quedar **fuera de `public_html`**.
+Ambas usan **Node.js 22** y la rama **`production`**.
 
-### 1. Preparar el paquete (en tu equipo)
+### Cómo llega un cambio a producción
 
-Las variables `NEXT_PUBLIC_*` se incrustan al compilar. Antes de compilar, pon en `apps/web/.env.local` los valores de producción:
-
-```bash
-NEXT_PUBLIC_API_URL=https://atlastravel.cl/api/v1
-NEXT_PUBLIC_SITE_URL=https://atlastravel.cl
+```
+feat/* ──PR──▶ develop ──PR──▶ main ──(CI ✅)──▶ production ──▶ Hostinger reconstruye API y web
 ```
 
-Luego genera el paquete:
+1. `ci.yml` corre formato, lint, typecheck, tests y build en cada PR y en cada push a `develop` y `main`.
+2. Cuando el CI de un push a `main` termina en verde, `deploy.yml` mueve `production` al commit validado.
+3. Hostinger detecta el push a `production` y reconstruye las dos Web Apps.
+   - **API:** compila `@atlas/shared`, genera el cliente de Prisma, compila la API y aplica las migraciones (`prisma migrate deploy`).
+   - **Web:** compila `@atlas/shared` y ejecuta `next build`.
 
-```bash
-npm run build:deploy
+Reglas:
+
+- **Nadie hace commits ni push directo a `production`.** Solo la mueve `deploy.yml`.
+- Para deshacer un cambio en producción: `git revert` del commit en `main`. El pipeline publica la corrección.
+- Los secretos de producción **no van en GitHub**: viven en las variables de entorno de cada Web App en hPanel.
+
+### Configuración inicial (una sola vez)
+
+**1. Base de datos** (hPanel › Bases de datos › MySQL): crea la base y el usuario. Arma la URL con el host que muestra hPanel y codifica los caracteres especiales de la clave con `%XX`:
+
+```
+mysql://USUARIO:CLAVE@HOST:3306/BASE?connection_limit=5
 ```
 
-Esto deja:
+**2. Carpeta de archivos subidos.** Por SSH, crea una carpeta fuera de la carpeta del dominio, por ejemplo `mkdir -p ~/atlas-storage`. Cada despliegue reemplaza la carpeta de la app, así que **`MEDIA_STORAGE_DIR` debe ser esa ruta absoluta**. Si no, las imágenes del panel se pierden en cada despliegue.
 
-- `deploy/api`: `dist`, `prisma`, `prisma.config.ts`, `package.json`, `package-lock.json` y `vendor/atlas-shared`.
-- `deploy/web`: salida _standalone_ de Next.js con `public` y `.next/static`; incluye su `node_modules` dentro de `apps/web/`.
+**3. Web App de la API** (hPanel › Sitios web › Agregar › Web App › Importar repositorio de GitHub), con la tabla de arriba. Variables de entorno (ver `apps/api/.env.example`):
 
-El script elimina cualquier archivo `.env` de la salida.
+| Variable                                         | Valor en producción                           |
+| ------------------------------------------------ | --------------------------------------------- |
+| `NODE_ENV`                                       | `production`                                  |
+| `DATABASE_URL`                                   | la URL del paso 1                             |
+| `TWO_FACTOR_ENCRYPTION_KEY`                      | 64 caracteres hex (generar)                   |
+| `CORS_ORIGINS`                                   | `https://atlastravel.cl`                      |
+| `COOKIE_DOMAIN`                                  | `atlastravel.cl`                              |
+| `WEB_REVALIDATE_URL`                             | `https://atlastravel.cl/_internal/revalidate` |
+| `REVALIDATE_SECRET`                              | ≥ 32 caracteres (el mismo que en la web)      |
+| `MEDIA_STORAGE_DIR`                              | `/home/<usuario>/atlas-storage`               |
+| `CRON_TOKEN`                                     | ≥ 32 caracteres (generar)                     |
+| `LOG_LEVEL`                                      | `info`                                        |
+| `BCCH_API_USER` / `BCCH_API_PASSWORD` (opcional) | credenciales del Banco Central                |
 
-### 2. Base de datos (cPanel → MySQL® Databases)
+No definas `PORT`: lo asigna Hostinger.
 
-1. Crea la base (`cpusuario_atlas`) y un usuario con una contraseña fuerte.
-2. Asigna el usuario a la base con **ALL PRIVILEGES**.
-3. Arma la URL de conexión: `mysql://cpusuario_atlas:CLAVE@localhost:3306/cpusuario_atlas?connection_limit=5`. Codifica los caracteres especiales de la clave con `%XX`.
+**4. Web App de la web**, con la tabla de arriba. Variables (ver `apps/web/.env.example`); las `NEXT_PUBLIC_*` se incrustan al compilar:
 
-### 3. App de la API
+| Variable               | Valor en producción                 |
+| ---------------------- | ----------------------------------- |
+| `NEXT_PUBLIC_API_URL`  | `https://api.atlastravel.cl/api/v1` |
+| `NEXT_PUBLIC_SITE_URL` | `https://atlastravel.cl`            |
+| `REVALIDATE_SECRET`    | el mismo que en la API              |
 
-1. En **Setup Node.js App → Create Application**, configura:
-   - Node.js 22
-   - Application mode `Production`
-   - Root `atlas-api`
-   - URL `atlastravel.cl/api`
-   - Startup file `dist/main.js`
-2. Agrega las **Environment variables** de `apps/api/.env.example` con los valores de producción:
-   - `NODE_ENV=production`
-   - `DATABASE_URL`
-   - la clave de cifrado 2FA y los tiempos de sesión
-   - `WEB_REVALIDATE_URL=https://atlastravel.cl/_internal/revalidate`
-   - `REVALIDATE_SECRET`
-   - `CORS_ORIGINS` vacío (mismo dominio)
+**5. Vistas previas de pull requests.** Desactívalas, o dales una base de datos aparte: el build de la API aplica migraciones y no debe correr contra la base de producción desde un PR.
 
-   No hace falta definir `PORT`.
+**6. Cron Jobs** del módulo de cruceros: ver [docs/cruceros/cron-cpanel.md](docs/cruceros/cron-cpanel.md).
 
-3. Sube el contenido de `deploy/api` a `~/atlas-api` (File Manager con un .zip, o SFTP/rsync).
-4. Por **SSH**, activa el entorno virtual con el comando que muestra cPanel arriba del formulario de la app y ejecuta:
-   ```bash
-   source /home/USUARIO/nodevenv/atlas-api/22/bin/activate && cd ~/atlas-api
-   npm install --omit=dev
-   export DATABASE_URL='mysql://...'           # las variables de cPanel no llegan a la sesión SSH
-   npx prisma migrate deploy
-   SEED_ADMIN_EMAIL='admin@atlastravel.cl' SEED_ADMIN_PASSWORD='...' node dist/seed.js   # solo la primera vez
-   ```
-5. Pulsa **Restart** en la app.
-6. Comprueba que `https://atlastravel.cl/api/v1/health` responde `"db": "ok"`.
-   - Si responde 404 y `https://atlastravel.cl/api/api/v1/health` sí funciona, Passenger está entregando la ruta sin el `/api`. En ese caso cambia `API_PREFIX` a `v1` y reinicia la app.
+**7. Primer usuario administrador** (solo la primera vez), por SSH en la carpeta de la build actual de la API, con las mismas `DATABASE_URL` y variables de producción exportadas:
 
-### 4. App de la web
+```bash
+SEED_ADMIN_EMAIL='admin@atlastravel.cl' SEED_ADMIN_PASSWORD='...' node dist/seed.js
+```
 
-1. Crea la segunda aplicación:
-   - Node.js 22
-   - `Production`
-   - Root `atlas-web`
-   - URL `atlastravel.cl`
-   - Startup file `apps/web/server.js`
-2. Agrega las variables `NODE_ENV=production` y `REVALIDATE_SECRET` (el mismo que en la API).
-3. Sube el contenido de `deploy/web` a `~/atlas-web`. **No ejecutes `npm install`**: las dependencias ya vienen en `apps/web/node_modules`.
-   - Van ahí y no en la raíz porque el NodeJS Selector de CloudLinux reserva `node_modules` en la raíz de la app.
-4. Pulsa **Restart**.
-5. Comprueba que `/` carga y que `/admin` redirige a `/admin/login`.
+**8. Comprobaciones**
 
-### Actualizaciones
+- `https://api.atlastravel.cl/api/v1/health` responde `"db": "ok"`.
+- `/admin` redirige a `/admin/login`, y el login mantiene la sesión al navegar por el panel (cookie en `atlastravel.cl`).
+- Una imagen subida en el panel se sigue viendo después de otro despliegue.
 
-1. Ejecuta `npm run build:deploy` y sube de nuevo la carpeta correspondiente.
-2. En la API, si cambiaron las dependencias, ejecuta `npm install --omit=dev`, y después `npx prisma migrate deploy`.
-3. Pulsa **Restart**.
+### GitHub
+
+- **Settings › Rules:** `main` exige pull request y que pase el check `verify` del CI.
+- **Settings › Environments › production:** opcionalmente, _Required reviewers_ para aprobar cada salida a producción.
 
 ---
 
@@ -234,7 +228,7 @@ Decisiones que el prompt original dejaba abiertas o que hubo que ajustar:
 14. **`/_internal/revalidate`.** En App Router las carpetas que empiezan con `_` son privadas y no generan ruta. Por eso la carpeta se llama `%5Finternal` (`_` codificado), y la URL queda `/_internal/revalidate`. El secreto se compara en tiempo constante.
 15. **CSP con `'unsafe-inline'`** en scripts y estilos, porque Next.js la necesita sin nonces. TODO: migrar a nonces en `proxy.ts`.
 16. **Imágenes.** Se configuró `images.unoptimized: true` (sin CPU del hosting). `sharp` se excluye del paquete de despliegue.
-17. **Despliegue de la web.** Su `node_modules` va en `apps/web/node_modules` por la restricción de CloudLinux. La API se instala en el servidor con `npm install --omit=dev`, y `@atlas/shared` viaja en `vendor/`.
+17. **Despliegue en Hostinger con CI/CD.** Dos Web Apps (API y web) conectadas a la rama `production`, que solo mueve `deploy.yml` cuando el CI de `main` pasa. Hostinger compila cada app desde el monorepo (`build:hostinger`) y la API aplica las migraciones en su build. La API vive en `api.atlastravel.cl`, por eso la cookie de sesión usa `COOKIE_DOMAIN=atlastravel.cl` y la web está en `CORS_ORIGINS`. Antes se desplegaba en cPanel con un paquete armado a mano (`build-deploy.mjs`), ya retirado.
 18. **Swagger** solo fuera de producción. Helmet aplica su CSP solo en producción, para no romper Swagger UI en desarrollo.
 19. **Usuarios desde la consola.** `npm run user:create` crea o restablece usuarios del panel (en el servidor: `node dist/create-user.js`). La contraseña se pide oculta y nunca va como argumento. Por defecto el usuario deberá cambiarla en su primer ingreso (HU-PWD-02; `--no-force-change` lo evita). El admin del seed también.
 20. **Política de contraseñas (HU-PWD-04).** Reglas en `@atlas/shared` (`PASSWORD_POLICY`): mínimo 10 caracteres para el equipo interno (8 para clientes), máximo 128, al menos una letra y un número, distinta del correo. La API además rechaza las contraseñas comunes (lista SecLists top 10.000) y es la que valida de verdad.

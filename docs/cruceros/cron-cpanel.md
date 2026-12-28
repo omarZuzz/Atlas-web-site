@@ -1,13 +1,14 @@
-# Tareas programadas en cPanel
+# Tareas programadas (Cron Jobs de hPanel)
 
-Guía para crear los Cron Jobs del módulo de cruceros en cPanel (**Avanzado › Cron Jobs**).
+Guía para crear los Cron Jobs del módulo de cruceros en Hostinger (**hPanel › Avanzado › Cron Jobs**).
 
 ## Antes de empezar
 
 - En el `.env` de producción de la API debe estar `CRON_TOKEN`, con al menos 32 caracteres. Sin él, la API no arranca.
-- En cada comando, reemplaza `<CRON_TOKEN>` por ese mismo valor y `<dominio>` por el dominio del sitio.
+- En cada comando, reemplaza `<CRON_TOKEN>` por ese mismo valor y `<dominio-api>` por el dominio de la API (`api.atlastravel.cl`).
 - Todas las tareas son idempotentes: si una corre dos veces seguidas, la segunda no repite nada.
-- Si el token falta o no coincide, la API responde 401 y `curl -f` hace que cPanel registre el error.
+- Las Web Apps de Hostinger se duermen sin tráfico: la primera llamada del cron la despierta y puede tardar unos segundos más.
+- Si el token falta o no coincide, la API responde 401 y `curl -f` hace que el cron registre el error.
 
 ## Las tres tareas
 
@@ -17,27 +18,27 @@ Guía para crear los Cron Jobs del módulo de cruceros en cPanel (**Avanzado ›
 | `expire-packages`    | Cada 15 minutos            | `*/15 * * * *` | Publica los programados, vence salidas pasadas o con la venta cerrada, y apaga los paquetes con la fecha límite cumplida o sin salidas (HU-CRU-30 y HU-CRU-31). |
 | `purge-trash`        | Una vez al día, a las 4:00 | `0 4 * * *`    | Borra definitivamente lo que lleva más de `packages.trash_retention_days` días en la papelera (HU-CRU-35).                                                      |
 
-cPanel usa la hora del servidor. Si el servidor no está en hora de Chile, ajusta la hora de `purge-trash`; las otras dos no dependen de la hora.
+El cron usa la hora del servidor. Si el servidor no está en hora de Chile, ajusta la hora de `purge-trash`; las otras dos no dependen de la hora.
 
 ## Comandos
 
 ```
-curl -fsS -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<dominio>/api/v1/internal/cron/sync-exchange-rate
+curl -fsS -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<dominio-api>/api/v1/internal/cron/sync-exchange-rate
 ```
 
 ```
-curl -fsS -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<dominio>/api/v1/internal/cron/expire-packages
+curl -fsS -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<dominio-api>/api/v1/internal/cron/expire-packages
 ```
 
 ```
-curl -fsS -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<dominio>/api/v1/internal/cron/purge-trash
+curl -fsS -X POST -H "X-Cron-Token: <CRON_TOKEN>" https://<dominio-api>/api/v1/internal/cron/purge-trash
 ```
 
-Para no recibir un correo de cPanel en cada ejecución, agrega al final de cada comando `> /dev/null`. Los errores igual llegan, porque `curl -fsS` los escribe en la salida de error.
+Para no recibir un correo en cada ejecución, agrega al final de cada comando `> /dev/null`. Los errores igual llegan, porque `curl -fsS` los escribe en la salida de error.
 
 ## Cómo verificar que corrieron
 
-Cada ejecución queda en la tabla `audit_logs` con `user_id` vacío. En phpMyAdmin:
+Cada ejecución queda en la tabla `audit_logs` con `user_id` vacío. En phpMyAdmin (hPanel › Bases de datos):
 
 ```sql
 SELECT action, created_at, after
@@ -53,4 +54,4 @@ LIMIT 20;
 
 Cada paquete que la tarea publica o apaga queda además en su historial (Paquetes › Historial) con "Sistema" como origen y su motivo.
 
-También puedes probar una tarea a mano desde la terminal de cPanel con el mismo comando: debe responder un JSON con los contadores.
+También puedes probar una tarea a mano por SSH con el mismo comando: debe responder un JSON con los contadores.

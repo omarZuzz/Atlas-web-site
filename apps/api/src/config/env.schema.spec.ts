@@ -21,6 +21,14 @@ describe('validateEnv', () => {
     expect(env.CORS_ORIGINS).toEqual(['http://localhost:3000', 'https://atlastravel.cl']);
   });
 
+  it('COOKIE_DOMAIN es opcional y se normaliza', () => {
+    expect(validateEnv(validEnv).COOKIE_DOMAIN).toBeUndefined();
+    expect(validateEnv({ ...validEnv, COOKIE_DOMAIN: '' }).COOKIE_DOMAIN).toBeUndefined();
+    expect(validateEnv({ ...validEnv, COOKIE_DOMAIN: ' .atlastravel.cl ' }).COOKIE_DOMAIN).toBe(
+      'atlastravel.cl',
+    );
+  });
+
   it('normaliza las barras del prefijo', () => {
     expect(validateEnv({ ...validEnv, API_PREFIX: '/v1/' }).API_PREFIX).toBe('v1');
   });
