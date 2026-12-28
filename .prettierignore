@@ -7,3 +7,5 @@ legacy
 package-lock.json
 apps/api/src/generated
 apps/api/prisma/migrations
+# Lo genera Next.js al correr el servidor de desarrollo o el build
+apps/web/next-env.d.ts

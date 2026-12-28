@@ -56,6 +56,15 @@ export const envSchema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, 'Debe tener 64 caracteres hexadecimales (32 bytes)'),
   CORS_ORIGINS: originList,
+  /**
+   * Dominio de la cookie de sesión. Vacío = solo el host de la API (desarrollo).
+   * En producción la API vive en api.atlastravel.cl y la web en atlastravel.cl: con
+   * `atlastravel.cl` la cookie llega a ambos (la web la lee en proxy.ts y en los Server Components).
+   */
+  COOKIE_DOMAIN: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim().replace(/^\./, '') || undefined),
   WEB_REVALIDATE_URL: z.url(),
   REVALIDATE_SECRET: secret,
   // ── Biblioteca de archivos (HU-CRU-50). Hoy solo disco local; S3/R2 queda como decisión abierta.
