@@ -1,11 +1,10 @@
 import { PASSWORD_POLICY, RoleName, UserStatus } from '@atlas/shared';
-import * as argon2 from 'argon2';
 import { createInterface } from 'node:readline/promises';
 import { PASSWORD_VIOLATION_MESSAGES } from '../modules/auth/application/auth-messages.js';
 import { internalPasswordViolations } from '../modules/auth/domain/password-policy.js';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { createPrismaAdapter } from '../shared/prisma/prisma-adapter.js';
-import { ARGON2_OPTIONS } from '../shared/security/argon2-password-hasher.js';
+import { hashPassword } from '../shared/security/argon2-password-hasher.js';
 
 /**
  * Herramienta de consola para crear (o restablecer) un usuario del panel.
@@ -206,7 +205,7 @@ export const runCreateUser = async (argv: string[]): Promise<void> => {
     }
     if (!existing && !options.name) throw new Error('El nombre es obligatorio');
 
-    const passwordHash = await argon2.hash(await askPassword(options.email), ARGON2_OPTIONS);
+    const passwordHash = await hashPassword(await askPassword(options.email));
 
     if (existing) {
       const now = new Date();
