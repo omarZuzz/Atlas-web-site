@@ -1,5 +1,6 @@
-import path from 'node:path';
-import type { NextConfig } from 'next';
+// Configuración de Next.js en JavaScript (ESM) y no en TypeScript: así Next no necesita el
+// compilador SWC para leerla. En Hostinger (CloudLinux 8, GLIBC 2.28) el SWC nativo no carga y
+// Next cae a la versión WebAssembly, que trata next.config.ts como módulo ES sin `__dirname`.
 
 const isDev = process.env.NODE_ENV !== 'production';
 const apiOrigin = (() => {
@@ -36,9 +37,8 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
 ];
 
-const nextConfig: NextConfig = {
-  // Incluir el monorepo en el trazado de archivos (para @atlas/shared).
-  outputFileTracingRoot: path.join(__dirname, '../..'),
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   // Sin optimización de imágenes en el servidor: no consume CPU del hosting compartido.
